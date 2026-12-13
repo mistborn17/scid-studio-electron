@@ -13,7 +13,7 @@ vi.mock('fs', async (orig) => {
   return { ...real, existsSync: (p: string) => (missing.has(p) ? false : p.startsWith('/opt/homebrew') ? true : real.existsSync(p)) }
 })
 
-import { UciEngine, detectEngines, builtinEngine, builtinStockfishPath, BUILTIN_STOCKFISH, EngineUpdate } from '../../src/main/uci'
+import { UciEngine, EvalEngine, detectEngines, builtinEngine, builtinStockfishPath, BUILTIN_STOCKFISH, EngineUpdate } from '../../src/main/uci'
 
 const engines: UciEngine[] = []
 function make(path = FAKE, options?: Record<string, string>) {
@@ -96,5 +96,47 @@ describe('detectEngines', () => {
   it('leaves out the built-in engine when it is missing', () => {
     missing.add(builtinStockfishPath())
     expect(detectEngines().some((e) => e.id === 'builtin')).toBe(false)
+  })
+})
+
+describe('EvalEngine', () => {
+  const evals: EvalEngine[] = []
+  const makeEval = (path = FAKE, options?: Record<string, string>) => { const e = new EvalEngine({ id: 'e', name: 'Eval', path, options }); evals.push(e); return e }
+  afterEach(() => { evals.splice(0).forEach((e) => e.quit()) })
+
+  it('scores positions one after another', async () => {
+    const e = makeEval(FAKE, { Skill: '5' })
+    await e.start()
+    expect(e.name).toBe('FakeFish 1')
+    const [a, b, c] = await Promise.all([e.evaluate('start', 5), e.evaluate('mate', 100), e.evaluate('odd', 100)])
+    expect(a).toEqual({ depth: 7, scoreCp: 42, best: 'g1f3' })
+    expect(b).toEqual({ depth: 3, mate: 2, best: '' })
+    expect(c).toEqual({ depth: 0, best: '' })
+  })
+
+  it('fails the search when the engine stops, and every later one', async () => {
+    const e = makeEval()
+    await e.start()
+    await expect(e.evaluate('die', 50)).rejects.toThrow('The engine stopped.')
+    await expect(e.evaluate('start', 50)).rejects.toThrow('The engine stopped.')
+    e.quit() // already gone
+  })
+
+  it('reports engines that are missing, broken or silent', async () => {
+    await expect(makeEval('/nowhere/engine').start()).rejects.toThrow('Engine not found')
+    await expect(makeEval(resolve('test/fixtures/sample.pgn')).start()).rejects.toThrow()
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const p = makeEval('/bin/cat').start()
+    vi.advanceTimersByTime(10000)
+    vi.useRealTimers()
+    await expect(p).rejects.toThrow('did not answer')
+  })
+
+  it('quits the engine', async () => {
+    const e = makeEval()
+    await e.start()
+    e.quit()
+    await new Promise((r) => setTimeout(r, 700))
+    await expect(e.evaluate('start', 10)).rejects.toThrow('The engine stopped.')
   })
 })

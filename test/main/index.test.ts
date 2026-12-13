@@ -9,6 +9,16 @@ let env: ReturnType<typeof makeElectron>
 let scid: any
 let engines: any[]
 let startFails = false
+let evals: any[] = []
+let syncFails = false
+const sync = vi.fn(async () => { if (syncFails) throw new Error('offline'); return { added: 1 } })
+
+class FakeEval {
+  quit = vi.fn()
+  evaluate = vi.fn(async (fen: string) => ({ best: fen, depth: 1 }))
+  constructor(public config: any) { evals.push(this) }
+  async start() { if (this.config.path === '/bad') throw new Error('no eval') }
+}
 
 class FakeEngine extends EventEmitter {
   name = 'Fake'
@@ -32,9 +42,13 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
   }
   vi.doMock('electron', () => env.electron)
   vi.doMock('../../src/main/scidcore', () => ({ ScidCore: vi.fn(function () { return scid }) }))
-  vi.doMock('../../src/main/uci', () => ({ UciEngine: FakeEngine, detectEngines: () => [{ id: 'd' }] }))
+  evals = []
+  vi.doMock('../../src/main/uci', () => ({ UciEngine: FakeEngine, EvalEngine: FakeEval, detectEngines: () => [{ id: 'd' }] }))
+  vi.doMock('../../src/main/lichessSync', () => ({ syncLichess: sync, defaultSyncBase: (u: string) => `/docs/${u}.si4` }))
   vi.doMock('../../src/main/polyglot', () => ({ bookLookup: vi.fn(async () => [{ move: 1 }]) }))
-  vi.doMock('../../src/main/lichess', () => ({ explorer: vi.fn(async () => 'ex'), setLichessToken: vi.fn(() => true), hasLichessToken: () => false }))
+  vi.doMock('../../src/main/lichess', () => ({ explorer: vi.fn(async () => 'ex'), setLichessToken: vi.fn(() => true), hasLichessToken: () => false,
+    lichessAccount: vi.fn(async () => ({ username: 'kish' })), userGames: vi.fn(async () => 'a\n\nb'), splitPgn: (t: string) => t.split('\n\n'),
+    tablebase: vi.fn(async (f: string) => ({ tb: f })), wikibook: vi.fn(async (s: string[]) => ({ wiki: s })) }))
   const plat = Object.getOwnPropertyDescriptor(process, 'platform')!
   if (opts.platform) Object.defineProperty(process, 'platform', { value: opts.platform, configurable: true })
   const argv = process.argv
@@ -52,7 +66,7 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
   return env
 }
 
-afterEach(() => { startFails = false })
+afterEach(() => { startFails = false; syncFails = false; sync.mockClear() })
 
 describe('main process', () => {
   beforeEach(async () => { await boot({ platform: 'linux' }) })
@@ -142,6 +156,63 @@ describe('main process', () => {
     expect(await call('lichess:setToken', 't')).toBe(true)
     expect(await call('lichess:hasToken')).toBe(false)
     expect(await call('book:lookup', '/b.bin', 'ab')).toEqual([{ move: 1 }])
+  })
+
+  it('passes Lichess, tablebase and Wikibooks requests on', async () => {
+    const { call } = env
+    expect(await call('lichess:account')).toEqual({ username: 'kish' })
+    expect(await call('lichess:games', 'kish', 5)).toEqual(['a', 'b'])
+    expect(await call('lichess:defaultSyncBase', 'kish')).toBe('/docs/kish.si4')
+    expect(await call('lichess:tablebase', 'f')).toEqual({ tb: 'f' })
+    expect(await call('lichess:wikibook', ['e4'])).toEqual({ wiki: ['e4'] })
+  })
+
+  it('pulls Lichess games one pull at a time', async () => {
+    const { call } = env
+    const [a, b] = [call('lichess:sync'), call('lichess:sync')]
+    expect(await a).toEqual({ added: 1 })
+    expect(await b).toEqual({ added: 1 })
+    expect(sync).toHaveBeenCalledTimes(1)
+    await call('lichess:sync')
+    expect(sync).toHaveBeenCalledTimes(2)
+  })
+
+  it('pulls on its own only when automatic pulling is on, and reports the result', async () => {
+    const M = await import('../../src/main/index')
+    const S = await import('../../src/main/settings')
+    M.autoSync()
+    expect(sync).not.toHaveBeenCalled()
+    S.saveSettings({ lichessSync: { enabled: true, username: 'kish', base: '', since: 0 } })
+    M.autoSync()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(env.windows[0].sent).toContainEqual(['lichess:synced', { added: 1 }])
+    syncFails = true
+    M.autoSync()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(env.windows[0].sent).toContainEqual(['log', 'Lichess: offline'])
+  })
+
+  it('opens only safe web pages', async () => {
+    const M = await import('../../src/main/index')
+    expect(M.externalAllowed('https://ko-fi.com/x')).toBe(true)
+    expect(M.externalAllowed('http://lichess.org/')).toBe(false)
+    expect(M.externalAllowed('https://lichess.org.evil.com/')).toBe(false)
+    expect(M.externalAllowed('not a url')).toBe(false)
+  })
+
+  it('runs a separate engine for game review', async () => {
+    const { call } = env
+    expect(await call('review:eval', { path: '/a' }, 'f1', 100)).toEqual({ best: 'f1', depth: 1 })
+    await call('review:eval', { path: '/a' }, 'f2', 100)
+    expect(evals).toHaveLength(1)
+    await call('review:eval', { path: '/b' }, 'f3', 100)
+    expect(evals[0].quit).toHaveBeenCalled()
+    expect(evals).toHaveLength(2)
+    await expect(call('review:eval', { path: '/bad' }, 'f', 1)).rejects.toThrow('no eval')
+    expect(await call('review:stop')).toBe(true)
+    await call('review:eval', { path: '/a' }, 'f', 1)
+    env.appEvents.get('before-quit')!()
+    expect(evals.at(-1).quit).toHaveBeenCalled()
   })
 
   it('runs one engine at a time and forwards its updates', async () => {

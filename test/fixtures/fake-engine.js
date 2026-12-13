@@ -3,6 +3,7 @@
 const rl = require('readline').createInterface({ input: process.stdin })
 const out = (s) => process.stdout.write(s + '\n')
 let searching = false
+let fen = ''
 rl.on('line', (line) => {
   const cmd = line.trim()
   if (cmd === 'uci') {
@@ -22,6 +23,17 @@ rl.on('line', (line) => {
     out('info depth 1 multipv 2 score mate 3 nodes 1300 pv d2d4')
     out('info depth 2 multipv 1 score cp 30 lowerbound nodes 1400 pv e2e4')
     out('info depth 2 multipv 1 score cp 31 upperbound pv e2e4')
+  } else if (cmd.startsWith('position fen ')) {
+    fen = cmd.slice(13)
+  } else if (cmd.startsWith('go movetime ')) {
+    if (fen === 'die') process.exit(1)
+    if (fen === 'mate') { out('info depth 3 score mate 2 pv h5f7'); out('bestmove (none)'); return }
+    if (fen === 'odd') { out('info depth x score wdl 1 2 3'); out('bestmove'); return }
+    out('info depth 5 multipv 1 score cp 40 pv e2e4')
+    out('info depth 6 multipv 2 score cp 10 pv d2d4')
+    out('info depth 6 score cp 41 lowerbound pv e2e4')
+    out('info depth 7 score cp 42 pv g1f3')
+    out('bestmove g1f3')
   } else if (cmd === 'stop') {
     if (searching) { searching = false; out('bestmove e2e4') }
   } else if (cmd === 'quit') {
