@@ -13,6 +13,9 @@ export interface LichessSync {
   lastRun?: number
   lastAdded?: number
 }
+/** A correspondence server reached over Xfcc; `pass` is sealed with the OS keychain where there is one. */
+export interface XfccServer { id: string; name: string; uri: string; user: string; pass: string }
+
 export interface Settings {
   engines: EngineConfig[]
   books: string[]
@@ -39,6 +42,9 @@ export interface Settings {
   annotate?: { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
   /** Move sounds: on or off, and how loud (0 to 1). */
   sound?: { on: boolean; volume: number }
+  xfcc?: XfccServer[]
+  /** Correspondence games played by email. */
+  ccEmail?: unknown[]
 }
 /** A game and a position in it, kept to come back to. */
 export interface Bookmark {

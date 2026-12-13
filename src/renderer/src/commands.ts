@@ -18,6 +18,7 @@ import * as Mk from './maskActions'
 import * as Tn from './tournamentActions'
 import * as Rp from './reportActions'
 import * as Nv from './noveltyActions'
+import * as Cc from './corrActions'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
 const mod = mac ? '⌘' : 'Ctrl+'
@@ -79,6 +80,7 @@ export const COMMANDS: Command[] = [
   { id: 'setup.open', label: 'Board: Set Up a Position…', key: `${mod}⇧N`, run: () => Su.openSetup() },
   { id: 'guess.open', label: 'Guess the Move: Play Through a Master Game', key: `${mod}⇧M`, run: () => Gu.openGuess() },
   { id: 'play.open', label: 'Play: Play the Engine', key: `${mod}⇧G`, run: () => Pl.openPlay() },
+  { id: 'cc.open', label: 'Play: Correspondence Chess', key: `${mod}${alt}C`, run: () => void Cc.openCorrespondence() },
   { id: 'rep.open', label: 'Repertoire: Train My Repertoire', key: `${mod}⇧Y`, run: () => Rep.openRep() },
   { id: 'rep.addLine', label: 'Repertoire: Add Moves Up to Here (side at the bottom)', run: () => Rep.addGameToRep(false) },
   { id: 'rep.addGame', label: 'Repertoire: Add Whole Game with Variations (side at the bottom)', run: () => Rep.addGameToRep(true) },

@@ -1,3 +1,4 @@
+import type { CcServer, XfccGame, XfccMove, EmailGame } from './lib/corr'
 import type { RepCard } from './lib/repertoire'
 export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; memoryOnly?: boolean; clipbase: boolean }
 export interface TreeRow { san: string; total: number; pct: number; score: number; draws: number; elo: number | null; perf: number | null; year: number | null; eco: string }
@@ -28,6 +29,8 @@ export interface Settings {
   maskFile?: string
   /** Move sounds: on or off, and how loud (0 to 1). */
   sound?: { on: boolean; volume: number }
+  /** Correspondence games played by email. */
+  ccEmail?: EmailGame[]
 }
 /** How the engine annotates games: search depth, which side, and what to clear first. */
 export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
@@ -44,6 +47,14 @@ export interface ExplorerResult { white: number; draws: number; black: number; m
 type Unsub = () => void
 interface StudioApi {
   platform: string
+  cc: {
+    servers(): Promise<CcServer[]>
+    saveServer(s: { id?: string; name: string; uri: string; user: string; password?: string }): Promise<CcServer[]>
+    removeServer(id: string): Promise<CcServer[]>
+    games(): Promise<{ server: string; games: XfccGame[]; error?: string }[]>
+    move(server: string, m: XfccMove): Promise<void>
+    mail(to: string, subject: string, body: string): Promise<void>
+  }
   scid: {
     version(): Promise<string>
     status(): Promise<{ version: string; error: string }>

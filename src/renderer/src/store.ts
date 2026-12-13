@@ -5,6 +5,7 @@ import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
 import type { StatsReport } from './lib/stats'
 import type { OpeningReport } from './lib/report'
+import type { CcServer, CcGame } from './lib/corr'
 import type { GuessResult } from './lib/guess'
 import type { AnnotateSummary } from './lib/annotate'
 import type { RepCard, Deviation } from './lib/repertoire'
@@ -101,9 +102,34 @@ export interface TournamentState {
   plies: number
   error: string
 }
+export const initialCorr = (): CorrState => ({ servers: [], xfcc: [], serverErrors: {}, selected: null, model: null, node: null, draft: null, note: '', offerDraw: false, acceptDraw: false, resign: false, loading: false, sending: false, error: '', info: '', view: 'games', rev: 0 })
 export const initialTournament = (): TournamentState => ({ entrants: [], cycles: 2, ms: 250, maxMoves: 150, chess960: false, slot: null, status: 'setup', games: [], current: -1, fen: '', plies: 0, error: '' })
 export interface BookmarksTab { kind: 'bookmarks'; id: string; preview: false }
 export interface ReportTab { kind: 'report'; id: string; preview: false }
+export interface CorrTab { kind: 'correspondence'; id: string; preview: false }
+/** The correspondence window: games from Xfcc servers and by email, and the move being got ready. */
+export interface CorrState {
+  servers: CcServer[]
+  xfcc: CcGame[]
+  /** Each server's error from the last time games were fetched. */
+  serverErrors: Record<string, string>
+  selected: string | null
+  model: GameModel | null
+  /** The position shown: the game's last move, or the move you are about to send. */
+  node: MoveNode | null
+  /** The move you made on the board, not sent yet. */
+  draft: MoveNode | null
+  note: string
+  offerDraw: boolean
+  acceptDraw: boolean
+  resign: boolean
+  loading: boolean
+  sending: boolean
+  error: string
+  info: string
+  view: 'games' | 'servers' | 'email'
+  rev: number
+}
 /** The opening report: a position, the database it is read from, and what was found. */
 export interface OpeningReportState {
   slot: number | null
@@ -118,7 +144,7 @@ export interface OpeningReportState {
 }
 export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab | ReportTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab | ReportTab | CorrTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -343,6 +369,7 @@ export interface State {
   maskOnly: boolean
   tournament: TournamentState
   openingReport: OpeningReportState
+  corr: CorrState
   busy: string | null
   /** Practising an endgame: the computer answers with tablebase moves in this game. */
   practice: { tabId: string; color: 'white' | 'black' } | null
@@ -395,6 +422,7 @@ export const initialState = (): State => ({
   maskOnly: false,
   tournament: initialTournament(),
   openingReport: { slot: null, startFen: '', ucis: [], sans: [], startPly: 0, fen: '', loading: false, error: '', data: null },
+  corr: initialCorr(),
   busy: null,
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },

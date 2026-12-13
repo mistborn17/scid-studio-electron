@@ -106,7 +106,7 @@ export function PlayEditor() {
   )
 }
 
-function MoveList({ moves }: { moves: MoveNode[] }) {
+export function MoveList({ moves }: { moves: MoveNode[] }) {
   const rows: { no: number; w?: string; b?: string }[] = []
   for (const m of moves) {
     const no = Math.ceil(m.ply / 2)

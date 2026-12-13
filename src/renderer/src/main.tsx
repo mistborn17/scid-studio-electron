@@ -26,4 +26,5 @@ import { startSounds } from './sounds'
 import * as Mk from './maskActions'
 import * as Tn from './tournamentActions'
 import * as Rp from './reportActions'
-;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, N, getState, setState, runCommand, Mk, Tn, Rp }
+import * as Cc from './corrActions'
+;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, N, getState, setState, runCommand, Mk, Tn, Rp, Cc }

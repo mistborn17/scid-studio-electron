@@ -23,6 +23,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Merge games](docs/screenshots/merge-games.png) | ![Tree mask](docs/screenshots/tree-mask.png) |
 | ![Engine tournament](docs/screenshots/engine-tournament.png) | ![Chess960](docs/screenshots/chess960.png) |
 | ![Opening report](docs/screenshots/opening-report.png) | ![Game exported as a web page](docs/screenshots/export-html.png) |
+| ![Correspondence chess](docs/screenshots/correspondence.png) | |
 
 ## What it does
 
@@ -46,7 +47,8 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Opening and player reports** (Game > Opening Report, ⌘⌥P): everything a database says about the position in front: the opening's name, how often White wins, the average rating, how long wins take, the moves played, results over the years, who plays it on each side, and the strongest, quickest and latest games. Click a game to open it at this position. Save the report as a PDF or a web page, and save a player's stats the same way from Player Stats.
 - **Export to web pages and LaTeX** (File > Export Game as Web Page, PDF or LaTeX, and File > Export Database as Web Page or LaTeX): games with their comments, variations and diagrams. Mark a move with the ⊞ button to put a board after it; a game with no marks ends with its final position. The LaTeX file builds with pdflatex and the chessboard package that TeX Live and MiKTeX include.
 - **Move sounds**: a knock for each move, a heavier one for captures, two for castling, a bell for check and a chime for mate, in games, Play, puzzles, Guess the Move and engine tournaments. Stepping back stays quiet. Turn them on or off with View > Move Sounds (⌘⌥S), and set the volume in View > Board, Pieces and Sound. The sounds are made by the app itself, so there are no sound files.
-- **Board and pieces** (View > Board and Pieces…): eight board colours and seven piece sets from Lichess, used on every board in the app.
+- **Correspondence chess** (Engine > Correspondence Chess…, ⌘⌥C): play slow games on ICCF or any other server that speaks Xfcc, or by email with anyone. Get my games fetches every game from every server and lists the ones waiting for your move first, with the time you have left. Make your move on the board, add a note or a draw offer, and send it when you're sure; Analyse opens a copy with the engine, tree and books. For an email game, Send by email opens your mail program with the move and the whole game as PGN, and pasting their answer adds their move. Server passwords stay on your computer, sealed by the system keychain.
+- **Board, pieces and sound** (View > Board, Pieces and Sound…): eight board colours and seven piece sets from Lichess, used on every board in the app, and the move sounds.
 - **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, 35 opening lessons in four families (open games, other answers to 1.e4, queen's pawn openings and flank openings) and 12 endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.
 - **Puzzles** (⌘⇧J): puzzles from Lichess online, the free Lichess puzzle set downloaded to your computer, and your own mistakes from game reviews, with hints, a puzzle rating and streaks.

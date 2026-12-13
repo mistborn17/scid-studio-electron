@@ -61,6 +61,14 @@ export function makeStudio() {
       pendingOpen: vi.fn(async () => [] as string[]),
       openExternal: vi.fn(async () => {})
     },
+    cc: {
+      servers: vi.fn(async () => [] as any[]),
+      saveServer: vi.fn(async (sv: any) => [{ id: sv.id ?? 's1', name: sv.name, uri: sv.uri, user: sv.user, hasPassword: true }]),
+      removeServer: vi.fn(async () => [] as any[]),
+      games: vi.fn(async () => [] as any[]),
+      move: vi.fn(async () => {}),
+      mail: vi.fn(async () => {})
+    },
     settings: {
       get: vi.fn(async () => current),
       set: vi.fn(async (p: any) => { current = { ...current, ...p }; return current })

@@ -14,6 +14,7 @@ import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
 import { gamesHtml } from './pdf'
 import { readGames, gamesPage, gamesTex } from './gameExport'
+import * as Xfcc from './xfcc'
 import { ecoBook } from './ecobook'
 
 const scid = new ScidCore()
@@ -190,6 +191,7 @@ function buildMenu() {
         { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
         { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') },
         { label: 'Play the Engine', accelerator: 'CmdOrCtrl+Shift+G', click: cmd('play.open') },
+        { label: 'Correspondence Chess…', accelerator: 'CmdOrCtrl+Alt+C', click: cmd('cc.open') },
         { label: 'Guess the Move', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('guess.open') },
         { label: 'Player Stats…', accelerator: 'CmdOrCtrl+Shift+A', click: cmd('stats.open') }
       ]
@@ -352,9 +354,9 @@ function registerIpc() {
   h('app:pendingOpen', () => pendingOpen.splice(0))
 
   // Settings
-  const pub = (s: ReturnType<typeof loadSettings>) => ({ ...s, lichessToken: undefined })
+  const pub = (s: ReturnType<typeof loadSettings>) => ({ ...s, lichessToken: undefined, xfcc: undefined })
   h('settings:get', () => pub(loadSettings()))
-  h('settings:set', (patch) => { delete patch.lichessToken; return pub(saveSettings(patch)) })
+  h('settings:set', (patch) => { delete patch.lichessToken; delete patch.xfcc; return pub(saveSettings(patch)) })
 
   // Lichess opening explorer
   h('lichess:explorer', (db: 'masters' | 'lichess', fen: string, play: string[]) => explorer(db, fen, play))
@@ -366,6 +368,15 @@ function registerIpc() {
   h('lichess:defaultSyncBase', (username: string) => defaultSyncBase(username))
   h('lichess:tablebase', (fen: string) => tablebase(fen))
   h('lichess:wikibook', (sans: string[]) => wikibook(sans))
+  h('cc:servers', () => Xfcc.listServers())
+  h('cc:saveServer', (s: { id?: string; name: string; uri: string; user: string; password?: string }) => Xfcc.saveServer(s))
+  h('cc:removeServer', (id: string) => Xfcc.removeServer(id))
+  h('cc:games', () => Xfcc.allGames())
+  h('cc:move', (server: string, m: Xfcc.XfccMove) => Xfcc.sendMove(server, m))
+  h('cc:mail', (to: string, subject: string, body: string) => {
+    if (!/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(to.trim())) throw new Error('That email address doesn’t look right.')
+    return shell.openExternal(`mailto:${encodeURIComponent(to.trim()).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`)
+  })
   h('app:openExternal', (url: string) => { if (externalAllowed(url)) shell.openExternal(url) })
 
   // Game review: a second engine process, so live analysis keeps running.

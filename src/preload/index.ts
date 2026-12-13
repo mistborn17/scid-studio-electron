@@ -58,6 +58,7 @@ const api = {
     openExternal: inv('app:openExternal')
   },
   settings: { get: inv('settings:get'), set: inv('settings:set') },
+  cc: { servers: inv('cc:servers'), saveServer: inv('cc:saveServer'), removeServer: inv('cc:removeServer'), games: inv('cc:games'), move: inv('cc:move'), mail: inv('cc:mail') },
   book: { lookup: inv('book:lookup') },
   eco: { book: inv('eco:book') },
   lichess: {

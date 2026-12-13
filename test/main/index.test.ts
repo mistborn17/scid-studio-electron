@@ -254,6 +254,25 @@ describe('main process', () => {
     expect(electron.shell.openExternal).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps Xfcc passwords in the main process and opens mail for email games', async () => {
+    const { call, electron } = env
+    const [sv] = await call('cc:saveServer', { name: 'ICCF', uri: 'https://cc.example/x', user: 'me', password: 'pw' })
+    expect(sv).toMatchObject({ name: 'ICCF', hasPassword: true })
+    expect(await call('cc:servers')).toHaveLength(1)
+    expect((await call('settings:get')).xfcc).toBeUndefined()
+    await call('settings:set', { xfcc: [], multiPv: 2 })
+    expect(await call('cc:servers')).toHaveLength(1)
+    electron.net.fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => '<XfccGame><id>7</id><myTurn>true</myTurn></XfccGame>' })
+    const [row] = await call('cc:games')
+    expect(row.games[0]).toMatchObject({ id: '7', myTurn: true })
+    electron.net.fetch.mockResolvedValueOnce({ ok: true, status: 200, text: async () => '<MakeAMoveResult>Success</MakeAMoveResult>' })
+    await call('cc:move', sv.id, { gameId: '7', moveCount: 1, move: 'e4' })
+    expect(await call('cc:removeServer', sv.id)).toEqual([])
+    await call('cc:mail', ' ana@example.com ', 'Game: 1.e4', 'My move & more')
+    expect(electron.shell.openExternal).toHaveBeenLastCalledWith('mailto:ana@example.com?subject=Game%3A%201.e4&body=My%20move%20%26%20more')
+    expect(() => call('cc:mail', 'ana@example.com?cc=x@y.z', 's', 'b')).toThrow('doesn’t look right')
+  })
+
   it('never hands the Lichess token to the window', async () => {
     const { call } = env
     const out = await call('settings:set', { lichessToken: 'secret', multiPv: 4 })

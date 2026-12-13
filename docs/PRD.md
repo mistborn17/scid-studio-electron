@@ -60,10 +60,10 @@ Status: Done, In progress, Planned.
 | Virtualized game list that scrolls smoothly through millions of games | Done |
 | Quick text filter on players, event, site and date | Done |
 | Reopen the databases that were open last time | Done |
-| Header search (players, Elo, dates, ECO, result) | Planned |
-| Position and material search | Planned |
+| Header search (players, Elo, dates, ECO, result) | Done |
+| Position and material search | Done |
 | Delete games (mark, then remove for good in Clean up) | Done |
-| Flag games (Scid's white, black, endgame and custom flags) | Planned |
+| Flag games (Scid's white, black, endgame and custom flags) | Done |
 | Export filtered games to PGN | Done |
 | Sort the game list by any column (date, players, ratings, average rating, result, ECO, length, event, site, round), remembered per database | Done |
 
@@ -76,8 +76,8 @@ Status: Done, In progress, Planned.
 | Edit comments, NAGs and game headers | Done |
 | Save to the current database, or save as a new game | Done |
 | Copy and paste FEN and PGN | Done |
-| Board arrows and square highlights from PGN ([%cal], [%csl]) | Planned |
-| Undo and redo | Planned |
+| Board arrows and square highlights from PGN ([%cal], [%csl]) | Done |
+| Undo and redo | Done |
 
 ### 6.4 Opening study
 | Feature | Status |
@@ -86,7 +86,7 @@ Status: Done, In progress, Planned.
 | Polyglot .bin opening books, with Scid's bundled books added on first run | Done |
 | Lichess opening explorer (Masters and Lichess games), with a personal access token | Done |
 | ECO code and opening name for each position | In progress |
-| Repertoire builder | Planned |
+| Repertoire builder | Done |
 
 ### 6.5 Engines
 | Feature | Status |
@@ -154,7 +154,7 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 | 13 | Opening and player reports | A printable report on an opening or a player, from a database | Done: Game > Opening Report (⌘⌥P) reports on the position in front from any database, with moves, results by year, players and key games; reports save as PDF or web pages, and Player Stats saves the same way |
 | 14 | Export to HTML and LaTeX | Games with diagrams for a web page or a printed book | Done: File > Export Game and Export Database write web pages and LaTeX (and a PDF for one game), with a diagram at each move marked ⊞ or at the final position; LaTeX uses the chessboard package |
 | 15 | Move sounds | Sounds for moves, captures and checks | Done: sounds for moves, captures, castling, check and mate, made with Web Audio; on by default, switched with View > Move Sounds (⌘⌥S), volume in Board, Pieces and Sound |
-| 16 | Correspondence chess | Play correspondence games by ICCF's Xfcc or email | Planned |
+| 16 | Correspondence chess | Play correspondence games by ICCF's Xfcc or email | Done: Engine > Correspondence Chess (⌘⌥C). Xfcc servers (GetMyGames, MakeAMove) with passwords sealed by the OS keychain; games grouped by whose move it is with time left; draw offers, accepting, resigning and notes; email games send the move and PGN through the mail program and read the pasted reply |
 
 ## Screenshots
 
