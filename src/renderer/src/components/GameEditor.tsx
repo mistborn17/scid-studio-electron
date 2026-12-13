@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react'
 import * as X from '../crosstableActions'
+import { FlagChips } from './GameFlags'
 import * as H from '../history'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
@@ -67,6 +68,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
             <span className="res">{prettyResult(h.get('Result')) || '*'}</span>
             <span className="pl"><span className="dot black" />{h.get('Black') || '?'}{belo && belo !== '0' ? <em> {belo}</em> : null}</span>
           </div>
+          {tab.slot != null && tab.gameNumber ? <FlagChips slot={tab.slot} n={tab.gameNumber} compact /> : null}
           <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO'), h.get('Opening')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
         </div>
         <AnnotateStrip tabId={tab.id} />

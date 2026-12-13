@@ -6,8 +6,11 @@ import * as A from '../actions'
 import { SearchPanel } from './SearchPanel'
 import { searchFen } from '../lib/search'
 import * as C from '../cleanupActions'
+import * as F from '../flagActions'
+import { FlagChips, CustomFlagNames } from './GameFlags'
+import { describeFlags, shownFlags } from '../lib/flags'
 
-interface Row { deleted: boolean; n: number; white: string; black: string; result: string; date: string; event: string; moves: string; welo: string; belo: string; eco: string; site: string; round: string }
+interface Row { deleted: boolean; flags: string; n: number; white: string; black: string; result: string; date: string; event: string; moves: string; welo: string; belo: string; eco: string; site: string; round: string }
 
 const PAGE = 200
 const COLS: { key: keyof Row; label: string; w: number; align?: 'right' | 'center' }[] = [
@@ -22,11 +25,12 @@ const COLS: { key: keyof Row; label: string; w: number; align?: 'right' | 'cente
   { key: 'date', label: 'Date', w: 96 },
   { key: 'event', label: 'Event', w: 200 },
   { key: 'site', label: 'Site', w: 160 },
-  { key: 'round', label: 'Round', w: 60 }
+  { key: 'round', label: 'Round', w: 60 },
+  { key: 'flags', label: 'Flags', w: 64 }
 ]
 
 /** The sort key behind each column. */
-const SORT_KEY: Record<keyof Row, string> = { n: 'n', white: 'white', welo: 'welo', black: 'black', belo: 'belo', result: 'result', moves: 'moves', eco: 'eco', date: 'date', event: 'event', site: 'site', round: 'round', deleted: 'n' }
+const SORT_KEY: Record<keyof Row, string> = { n: 'n', white: 'white', welo: 'welo', black: 'black', belo: 'belo', result: 'result', moves: 'moves', eco: 'eco', date: 'date', event: 'event', site: 'site', round: 'round', deleted: 'n', flags: '' }
 
 /** A name for a sort the menu doesn't list, such as "Event, Z to A" from a second click. */
 function sortLabel(sort: string): string {
@@ -44,7 +48,7 @@ function parseRows(text: string): Row[] {
   for (const line of text.split('\n')) {
     if (!line.trim()) continue
     const f = line.split('\t').map((x) => x.trim())
-    out.push({ n: Number(f[0]), white: f[1], black: f[2], result: RESULTS[f[3]] ?? f[3], date: f[4], event: f[5], moves: f[6], welo: f[7], belo: f[8], eco: f[9], site: f[10], round: f[11], deleted: f[13] === 'D' })
+    out.push({ n: Number(f[0]), white: f[1], black: f[2], result: RESULTS[f[3]] ?? f[3], date: f[4], event: f[5], moves: f[6], welo: f[7], belo: f[8], eco: f[9], site: f[10], round: f[11], flags: f[13] ?? '', deleted: (f[13] ?? '').includes('D') })
   }
   return out
 }
@@ -56,6 +60,8 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
   const [selected, setSelected] = useState(0)
   const [query, setQuery] = useState(tab.filter)
   const [error, setError] = useState('')
+  const [menu, setMenu] = useState<{ index: number; n: number; x: number; y: number } | null>(null)
+  const [names, setNames] = useState(0)
   const pages = useRef(new Map<number, Row[] | 'loading'>())
   const [, force] = useState(0)
   const gen = useRef(0)
@@ -125,6 +131,14 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
     } catch (e) { setError(A.errText(e)) }
   }
 
+  /** Opens the flag menu for row `i`, at the pointer or under the row. */
+  const openFlags = (i: number, x?: number, y?: number) => {
+    const r = rowAt(i)
+    if (!r) return
+    const box = scroller.current?.getBoundingClientRect()
+    setMenu({ index: i, n: r.n, x: x ?? (box?.left ?? 0) + 80, y: y ?? (box?.top ?? 0) + 48 })
+  }
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
@@ -139,6 +153,10 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
       open(selected, false)
     } else if (e.key === ' ') {
       e.preventDefault(); open(selected, true)
+    } else if (e.key === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault(); openFlags(selected)
+    } else if (e.key === 'Escape' && menu) {
+      setMenu(null)
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && !base?.readOnly && !base?.clipbase) {
       e.preventDefault(); toggleDelete(selected)
     }
@@ -168,6 +186,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
         <button className={tab.searchOpen ? 'on' : ''} onClick={() => updateTab(tab.id, { searchOpen: !tab.searchOpen })} title="Search by rating, date, result, opening or position (⌘⇧F)">Search…</button>
         <button onClick={() => A.newGame()} title="New game (⌘N)">New game</button>
         {!base.readOnly && <button onClick={() => A.importPgnInto(tab.slot)}>Import PGN…</button>}
+        <button disabled={count === 0} onClick={() => openFlags(selected)} title="Flag the selected game: white or black opening, endgame, tactics and others (F, or right-click a game)">Flags…</button>
         <button onClick={() => C.openCleanup(tab.slot)} title="Repeated games, player names, opening codes, deleted games and export">Clean up…</button>
       </div>
       {tab.searchOpen && <SearchPanel tab={tab} />}
@@ -176,6 +195,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
         <div className="list-head" style={{ width: totalW }}>
           {COLS.map((c) => {
             const k = SORT_KEY[c.key]
+            if (!k) return <div key={c.label + c.key} className="cell" style={{ width: c.w, textAlign: c.align }} title="Scid's game flags. Search them with flag:WT or noflag:T.">{c.label}</div>
             const dir = tab.sort === `${k}+` ? 'asc' : tab.sort === `${k}-` ? 'desc' : ''
             return (
               <button key={c.label + c.key} className={'cell sortable' + (dir ? ' sorted' : '')} style={{ width: c.w, textAlign: c.align }}
@@ -198,16 +218,31 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
                 style={{ transform: `translateY(${it.start}px)`, height: it.size }}
                 onClick={() => { setSelected(it.index); open(it.index, true) }}
                 onDoubleClick={() => open(it.index, false)}
+                onContextMenu={(e) => { e.preventDefault(); setSelected(it.index); openFlags(it.index, e.clientX, e.clientY) }}
               >
                 {r ? COLS.map((c) => (
-                  <div key={c.label + c.key} className={'cell' + (c.key === 'result' ? ' res' : '')} style={{ width: c.w, textAlign: c.align }}>
-                    {String(r[c.key] ?? '').replace(/^\?+$/, '').replace(/\.\?\?/g, '')}
-                  </div>
+                  c.key === 'flags'
+                    ? <div key={c.label + c.key} className="cell flags mono" style={{ width: c.w }} title={describeFlags(r.flags) || undefined}>{shownFlags(r.flags)}</div>
+                    : <div key={c.label + c.key} className={'cell' + (c.key === 'result' ? ' res' : '')} style={{ width: c.w, textAlign: c.align }}>
+                      {String(r[c.key] ?? '').replace(/^\?+$/, '').replace(/\.\?\?/g, '')}
+                    </div>
                 )) : <div className="cell loading" style={{ width: totalW }}>…</div>}
               </div>
             )
           })}
         </div>
+        {menu && (
+          <>
+            <div className="menu-shade" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null) }} />
+            <div className="flag-menu" role="dialog" aria-label={`Flags of game ${menu.n}`} style={{ left: Math.min(menu.x, window.innerWidth - 300), top: Math.min(menu.y, window.innerHeight - 420) }}
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(null) } }}>
+              <div className="flag-menu-head">Flags of game {menu.n.toLocaleString()}<button className="x" aria-label="Close" onClick={() => setMenu(null)}>×</button></div>
+              {!F.canFlag(tab.slot) && <div className="dim small">{base.readOnly ? 'This database is open read-only.' : 'Flags are kept in Scid databases. Import these games into one to flag them.'}</div>}
+              <FlagChips slot={tab.slot} n={menu.n} rev={tab.rev + names} refresh={false} onChange={(f) => { const r = rowAt(menu.index); if (r && r.n === menu.n) { r.flags = f; force((x) => x + 1) } }} />
+              <CustomFlagNames slot={tab.slot} onSaved={() => setNames((x) => x + 1)} />
+            </div>
+          </>
+        )}
         {count === 0 && !error && <div className="empty-hint pad">{query ? 'No games match.' : 'This database has no games yet. Import a PGN file or save a game into it.'}</div>}
       </div>
     </div>

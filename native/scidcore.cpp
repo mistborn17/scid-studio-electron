@@ -298,8 +298,19 @@ Info info(int slot) {
 //   elo:2500 (both at least)  elo:2400-2600  welo:  belo:
 //   date:2019  date:2010-2020  date:2019.03.01-2019.06.30  (year: also works)
 //   result:1-0,draw  eco:B  eco:B20-B99  moves:20-40 (full moves)
+//   flag:WT (every listed flag set)  noflag:D (none of them)
 //   fen:"<FEN>"  with  pos:exact (default), pos:pawns or pos:material
 // Values with spaces go in quotes: white:"Carlsen, M".
+
+// Scid's game flags, in the order Scid lists them: D deleted, W white opening, B black
+// opening, M middlegame, E endgame, N novelty, P pawn structure, T tactics, K kingside,
+// Q queenside, ! brilliancy, ? blunder, U user, 1-6 custom.
+const char * FLAG_CHARS = "DWBMENPTKQ!?U123456";
+
+uint flagMask(char ch) {
+    if (!ch || !strchr(FLAG_CHARS, std::toupper((unsigned char)ch))) throw std::runtime_error(std::string("There is no game flag called ") + ch + ".");
+    return 1u << IndexEntry::CharToFlag(ch);
+}
 
 struct Range { uint lo = 0, hi = 0; bool set = false; };
 
@@ -311,6 +322,7 @@ struct Query {
     bool results[NUM_RESULT_TYPES] = {true, true, true, true}; bool resultSet = false;
     ecoT ecoLo = 0, ecoHi = 0; bool ecoSet = false;
     std::string fen; gameExactMatchT posType = GAME_EXACT_MATCH_Exact;
+    std::vector<uint> flagsOn, flagsOff;     // flag:WT needs every flag, noflag:D none of them
 };
 
 std::string lower(std::string s) { for (auto & c : s) c = (char)std::tolower((unsigned char)c); return s; }
@@ -359,7 +371,7 @@ Query parseQuery(const std::string & q) {
         size_t j = i;
         while (j < q.size() && std::isalpha((unsigned char)q[j])) j++;
         std::string key = lower(q.substr(i, j - i));
-        static const char * keys[] = { "white", "black", "player", "event", "site", "elo", "welo", "belo", "date", "year", "result", "eco", "moves", "fen", "pos" };
+        static const char * keys[] = { "white", "black", "player", "event", "site", "elo", "welo", "belo", "date", "year", "result", "eco", "moves", "fen", "pos", "flag", "noflag" };
         bool known = j < q.size() && q[j] == ':' && std::find(std::begin(keys), std::end(keys), key) != std::end(keys);
         if (!known) {
             // A plain word (quotes kept out).
@@ -416,6 +428,9 @@ Query parseQuery(const std::string & q) {
             out.ecoLo = ecoBound(a, false);
             out.ecoHi = ecoBound(b, true);
             out.ecoSet = true;
+        } else if (key == "flag" || key == "noflag") {
+            if (v.empty()) throw std::runtime_error("Give flag letters after " + key + ":, such as " + key + ":WT.");
+            for (char c : v) (key == "flag" ? out.flagsOn : out.flagsOff).push_back(flagMask(c));
         } else if (key == "fen") out.fen = v;
         else if (key == "pos") {
             std::string t = lower(v);
@@ -511,6 +526,8 @@ uint applyFilter(Base * b, const std::string & text) {
         if (keep && q.dateSet) keep = ie->GetDate() >= q.dateLo && ie->GetDate() <= q.dateHi && date_GetYear(ie->GetDate()) > 0;
         if (keep && q.resultSet) keep = q.results[ie->GetResult()];
         if (keep && q.ecoSet) keep = ie->GetEcoCode() >= q.ecoLo && ie->GetEcoCode() <= q.ecoHi;
+        for (uint m : q.flagsOn) keep = keep && ie->GetFlag(m);
+        for (uint m : q.flagsOff) keep = keep && !ie->GetFlag(m);
         if (keep && pt) keep = pt->match(b, ie);
         if (!keep) b->filter->Set(g, 0);
     }
@@ -625,12 +642,14 @@ std::string listGames(Base * b, uint start, uint count, const std::string & sort
     if (start < 1 || start > total) return out;
     char line[2048];
     char custom[16];
+    char flags[32];
     b->idx.GetCustomFlagChars(custom);
     auto print = [&](uint index) {
         IndexEntry * ie = b->idx.FetchEntry(index);
         ie->PrintGameInfo(line, start, index + 1, &b->nb, fmt, "", custom);
         out += utf8(line);
-        out += ie->GetDeleteFlag() ? "\tD\n" : "\t\n";
+        ie->GetFlagStr(flags, FLAG_CHARS);
+        out += "\t"; out += flags; out += "\n";
     };
     if (!sort.empty()) {
         const std::vector<uint> & order = sortedOrder(b, sort);
@@ -805,12 +824,50 @@ void setupPosition(Position & pos, const std::string & fen, const std::vector<st
 // player name editing, ECO classification and PGN export.
 
 void requireWritable(Base * b) {
-    if (b->memoryOnly) throw std::runtime_error("This database is only in memory (a PGN file or the clipbase). Import it into a Scid database to clean it up.");
+    if (b->memoryOnly) throw std::runtime_error("This database is only in memory (a PGN file or the clipbase). Import it into a Scid database to change it.");
     if (b->fileMode == FMODE_ReadOnly) throw std::runtime_error("This database is read-only.");
 }
 
 void writeEntry(Base * b, uint index, IndexEntry * ie) {
     if (b->idx.WriteEntries(ie, index, 1) != OK) throw std::runtime_error("Could not write the index file.");
+}
+
+uint setFlag(Base * b, const std::vector<uint> & nums, const std::string & flag, bool on) {
+    if (flag.size() != 1) throw std::runtime_error("Give one flag letter, such as W or T.");
+    uint mask = flagMask(flag[0]);
+    requireWritable(b);
+    uint changed = 0;
+    for (uint n : nums) {
+        if (n < 1 || n > b->numGames()) continue;
+        IndexEntry * ie = b->idx.FetchEntry(n - 1);
+        if ((ie->GetFlag(mask) != 0) == on) continue;
+        ie->SetFlag(mask, on);
+        writeEntry(b, n - 1, ie);
+        changed++;
+    }
+    if (changed) { b->idx.WriteHeader(); b->changed(); }
+    return changed;
+}
+
+std::string gameFlags(Base * b, uint n) {
+    if (n < 1 || n > b->numGames()) throw std::runtime_error("There is no game " + std::to_string(n) + ".");
+    char flags[32];
+    b->idx.FetchEntry(n - 1)->GetFlagStr(flags, FLAG_CHARS);
+    return flags;
+}
+
+std::vector<std::string> customFlagNames(Base * b) {
+    std::vector<std::string> out;
+    char d[64];
+    for (byte c = 1; c <= 6; c++) { b->idx.GetCustomFlagDesc(d, c); out.push_back(utf8(d)); }
+    return out;
+}
+
+void setCustomFlagName(Base * b, uint c, const std::string & name) {
+    if (c < 1 || c > 6) throw std::runtime_error("Custom flags are numbered 1 to 6.");
+    requireWritable(b);
+    b->idx.SetCustomFlagDesc(name.c_str(), (byte)c);
+    b->changed();
 }
 
 uint setDeleted(Base * b, const std::vector<uint> & nums, bool on) {
@@ -1274,6 +1331,48 @@ Napi::Value SetDeleted(const Napi::CallbackInfo & a) {
     });
 }
 
+Napi::Value SetFlagFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::vector<uint> nums = numList(a, 1);
+    std::string f = str(a, 2);
+    bool on = flag(a, 3);
+    return run(a.Env(), [=]() -> Job {
+        uint n = setFlag(getBase(slot), nums, f, on);
+        return [n](Napi::Env env) -> Napi::Value { return Napi::Number::New(env, n); };
+    });
+}
+
+Napi::Value GameFlagsFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    uint n = (uint)num(a, 1);
+    return run(a.Env(), [=]() -> Job {
+        std::string f = gameFlags(getBase(slot), n);
+        return [f](Napi::Env env) -> Napi::Value { return Napi::String::New(env, f); };
+    });
+}
+
+Napi::Value CustomFlagsFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [=]() -> Job {
+        std::vector<std::string> names = customFlagNames(getBase(slot));
+        return [names](Napi::Env env) -> Napi::Value {
+            Napi::Array arr = Napi::Array::New(env, names.size());
+            for (uint i = 0; i < names.size(); i++) arr.Set(i, Napi::String::New(env, names[i]));
+            return arr;
+        };
+    });
+}
+
+Napi::Value SetCustomFlagFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    uint c = (uint)num(a, 1);
+    std::string name = str(a, 2);
+    return run(a.Env(), [=]() -> Job {
+        setCustomFlagName(getBase(slot), c, name);
+        return [](Napi::Env env) -> Napi::Value { return env.Undefined(); };
+    });
+}
+
 Napi::Value CleanupInfoFn(const Napi::CallbackInfo & a) {
     int slot = (int)num(a, 0);
     return run(a.Env(), [=]() -> Job {
@@ -1417,6 +1516,10 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("importText", Napi::Function::New(env, ImportText));
     exports.Set("tree", Napi::Function::New(env, Tree));
     exports.Set("setDeleted", Napi::Function::New(env, SetDeleted));
+    exports.Set("setFlag", Napi::Function::New(env, SetFlagFn));
+    exports.Set("gameFlags", Napi::Function::New(env, GameFlagsFn));
+    exports.Set("customFlags", Napi::Function::New(env, CustomFlagsFn));
+    exports.Set("setCustomFlag", Napi::Function::New(env, SetCustomFlagFn));
     exports.Set("cleanupInfo", Napi::Function::New(env, CleanupInfoFn));
     exports.Set("duplicates", Napi::Function::New(env, Duplicates));
     exports.Set("players", Napi::Function::New(env, Players));

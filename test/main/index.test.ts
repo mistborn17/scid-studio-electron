@@ -41,7 +41,7 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
     bases: vi.fn(async () => []), open: vi.fn(async (p: string) => ({ slot: 2, file: p })), create: vi.fn(async () => ({ slot: 3 })),
     close: vi.fn(async () => true), list: vi.fn(), filterText: vi.fn(), game: vi.fn(), save: vi.fn(),
     importFile: vi.fn(), importText: vi.fn(), tree: vi.fn(),
-    setDeleted: vi.fn(async () => 1), cleanupInfo: vi.fn(async () => ({ numGames: 1 })), duplicates: vi.fn(async () => [[1, 2]]),
+    setDeleted: vi.fn(async () => 1), setFlag: vi.fn(async () => 1), gameFlags: vi.fn(async () => 'W'), customFlags: vi.fn(async () => ['']), setCustomFlag: vi.fn(async () => undefined), cleanupInfo: vi.fn(async () => ({ numGames: 1 })), duplicates: vi.fn(async () => [[1, 2]]),
     players: vi.fn(async () => []), renamePlayer: vi.fn(async () => 3), classify: vi.fn(async () => 4), ecoLookup: vi.fn(async () => [null]), compact: vi.fn(async () => ({ removed: 1 })),
     exportPgn: vi.fn(async (_s: number, path: string) => { require('fs').writeFileSync(path, '[White "A"]\n1.e4 *\n\n[White "B"]\n1.d4 *'); return 2 })
   }
@@ -146,6 +146,12 @@ describe('main process', () => {
     const { call } = env
     expect(await call('scid:setDeleted', 2, [1], true)).toBe(1)
     expect(scid.setDeleted).toHaveBeenCalledWith(2, [1], true)
+    expect(await call('scid:setFlag', 2, [1], 'W', true)).toBe(1)
+    expect(scid.setFlag).toHaveBeenCalledWith(2, [1], 'W', true)
+    expect(await call('scid:gameFlags', 2, 1)).toBe('W')
+    expect(await call('scid:customFlags', 2)).toEqual([''])
+    await call('scid:setCustomFlag', 2, 1, 'Prep')
+    expect(scid.setCustomFlag).toHaveBeenCalledWith(2, 1, 'Prep')
     expect(await call('scid:cleanupInfo', 2)).toEqual({ numGames: 1 })
     expect(await call('scid:duplicates', 2)).toEqual([[1, 2]])
     expect(await call('scid:players', 2)).toEqual([])

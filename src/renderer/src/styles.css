@@ -476,3 +476,26 @@ table.ct .win { color: var(--fg-strong); font-weight: 600; }
 table.ct .loss { color: var(--fg-dim); }
 table.ct .draw { color: var(--fg); }
 table.ct tbody tr:hover { background: var(--hover); }
+
+/* game flags */
+.flag-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.flag-chips .flag { padding: 2px 8px; font-size: 12px; border-radius: 10px; display: inline-flex; gap: 6px; align-items: center; min-width: 26px; justify-content: center; }
+.flag-chips .flag .flag-name { color: var(--fg-dim); }
+.flag-chips .flag.on { border-color: var(--accent); background: var(--sel); color: var(--fg-strong); }
+.flag-chips .flag.on .flag-name { color: var(--fg-strong); }
+.flag-chips .flag.off { border-color: var(--fg-dim); text-decoration: line-through; color: var(--fg-dim); }
+.flag-chips.compact .flag { padding: 0 6px; font-size: 11px; min-width: 20px; }
+.game-head .flag-chips { margin: 6px 0 2px; }
+.game-head .flag-chips .flag:not(.on) { opacity: 0.55; }
+.game-head .flag-chips .flag:not(.on):hover { opacity: 1; }
+.search-grid fieldset.flags { grid-column: span 2; }
+.list-row .cell.flags { color: var(--accent); letter-spacing: 1px; }
+.menu-shade { position: fixed; inset: 0; z-index: 40; }
+.flag-menu { position: fixed; z-index: 41; width: 290px; background: var(--bg2); border: 1px solid var(--border2); border-radius: 6px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.flag-menu-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--fg-strong); }
+.flag-menu-head .x { border: none; background: none; font-size: 16px; padding: 0 4px; }
+.flag-menu .flag-chips .flag { width: calc(50% - 2px); justify-content: flex-start; }
+.custom-flags { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 8px; }
+.custom-flags > div { grid-column: span 2; }
+.custom-flags label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-dim); }
+.custom-flags input { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; }

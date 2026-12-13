@@ -22,11 +22,14 @@ export interface SearchForm {
   /** Search for this position, or '' for none. */
   fen: string
   posType: 'exact' | 'pawns' | 'material'
+  /** Flag letters every game must have, and ones it must not have. */
+  flagsOn: string
+  flagsOff: string
 }
 
 export const emptySearch = (): SearchForm => ({
   words: '', white: '', black: '', anyColor: false, event: '', site: '', eloMin: '', eloMax: '', dateFrom: '', dateTo: '',
-  results: { white: true, black: true, draw: true, none: true }, ecoFrom: '', ecoTo: '', movesMin: '', movesMax: '', fen: '', posType: 'exact'
+  results: { white: true, black: true, draw: true, none: true }, ecoFrom: '', ecoTo: '', movesMin: '', movesMax: '', fen: '', posType: 'exact', flagsOn: '', flagsOff: ''
 })
 
 /** Quotes a value when it has spaces or quotes; quotes inside are dropped, since the search can't hold them. */
@@ -60,6 +63,8 @@ export function buildQuery(f: SearchForm): string {
   if (eco) out.push(`eco:${f.ecoFrom.trim() && !f.ecoTo.trim() ? f.ecoFrom.trim().toUpperCase() + '-' : eco}`)
   const moves = f.movesMin.trim() && !f.movesMax.trim() ? `${f.movesMin.trim()}-` : range(f.movesMin, f.movesMax)
   if (moves) out.push(`moves:${moves}`)
+  if (f.flagsOn) out.push(`flag:${f.flagsOn}`)
+  if (f.flagsOff) out.push(`noflag:${f.flagsOff}`)
   if (f.fen.trim()) {
     out.push(`fen:"${f.fen.trim()}"`)
     if (f.posType !== 'exact') out.push(`pos:${f.posType}`)
@@ -67,7 +72,7 @@ export function buildQuery(f: SearchForm): string {
   return out.join(' ')
 }
 
-const KEYS = new Set(['white', 'black', 'player', 'event', 'site', 'elo', 'date', 'year', 'result', 'eco', 'moves', 'fen', 'pos'])
+const KEYS = new Set(['white', 'black', 'player', 'event', 'site', 'elo', 'date', 'year', 'result', 'eco', 'moves', 'fen', 'pos', 'flag', 'noflag'])
 
 /** The form for a query, so the form shows what the box searches. Terms the form has no field for are dropped. */
 export function formFromQuery(q: string): SearchForm {
@@ -86,6 +91,8 @@ export function formFromQuery(q: string): SearchForm {
     else if (key === 'moves') { const [a, b] = split(v); f.movesMin = a; f.movesMax = v.includes('-') ? b : '' }
     else if (key === 'date' || key === 'year') { const [a, b] = split(v); f.dateFrom = a; f.dateTo = v.includes('-') ? b : a }
     else if (key === 'eco') { const [a, b] = split(v.toUpperCase()); f.ecoFrom = a; f.ecoTo = v.includes('-') ? b : a }
+    else if (key === 'flag') f.flagsOn = [...new Set(v.toUpperCase())].join('')
+    else if (key === 'noflag') f.flagsOff = [...new Set(v.toUpperCase())].join('')
     else if (key === 'pos') { if (v === 'pawns' || v === 'material') f.posType = v }
     else {
       const r = v.toLowerCase().split(',')

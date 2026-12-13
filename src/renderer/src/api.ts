@@ -53,6 +53,10 @@ interface StudioApi {
     importText(slot: number, pgn: string): Promise<{ added: number; numGames: number; errors?: string }>
     tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
     setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
+    setFlag(slot: number, nums: number[], flag: string, on: boolean): Promise<number>
+    gameFlags(slot: number, n: number): Promise<string>
+    customFlags(slot: number): Promise<string[]>
+    setCustomFlag(slot: number, c: number, name: string): Promise<void>
     cleanupInfo(slot: number): Promise<{ numGames: number; deleted: number; noEco: number }>
     duplicates(slot: number): Promise<number[][]>
     players(slot: number): Promise<{ name: string; games: number }[]>

@@ -21,6 +21,10 @@ interface Native {
   importText(slot: number, pgn: string): Promise<{ added: number; numGames: number; errors: string }>
   tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
   setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
+  setFlag(slot: number, nums: number[], flag: string, on: boolean): Promise<number>
+  gameFlags(slot: number, n: number): Promise<string>
+  customFlags(slot: number): Promise<string[]>
+  setCustomFlag(slot: number, c: number, name: string): Promise<void>
   cleanupInfo(slot: number): Promise<CleanupInfo>
   duplicates(slot: number): Promise<number[][]>
   players(slot: number): Promise<{ name: string; games: number }[]>
@@ -97,6 +101,10 @@ export class ScidCore {
   importText(slot: number, pgn: string) { return this.m.importText(slot, pgn) }
   tree(slot: number, fen: string, uciMoves: string[]) { return this.m.tree(slot, fen, uciMoves) }
   setDeleted(slot: number, nums: number[], on: boolean) { return this.m.setDeleted(slot, nums, on) }
+  setFlag(slot: number, nums: number[], flag: string, on: boolean) { return this.m.setFlag(slot, nums, flag, on) }
+  gameFlags(slot: number, n: number) { return this.m.gameFlags(slot, n) }
+  customFlags(slot: number) { return this.m.customFlags(slot) }
+  setCustomFlag(slot: number, c: number, name: string) { return this.m.setCustomFlag(slot, c, name) }
   cleanupInfo(slot: number) { return this.m.cleanupInfo(slot) }
   duplicates(slot: number) { return this.m.duplicates(slot) }
   players(slot: number) { return this.m.players(slot) }

@@ -15,7 +15,7 @@ export async function loadTournament(slot: number, event: string, site: string):
   for (const line of r.text.split('\n')) {
     if (!line.trim()) continue
     const f = line.split('\t').map((x) => x.trim())
-    if (f[5] !== event || (known(site) && f[10] !== site) || f[13] === 'D') continue
+    if (f[5] !== event || (known(site) && f[10] !== site) || (f[13] ?? '').includes('D')) continue
     out.push({ n: Number(f[0]), white: f[1], black: f[2], result: f[3], date: f[4], welo: Number(f[7]) || 0, belo: Number(f[8]) || 0, round: f[11] ?? '' })
   }
   return out
