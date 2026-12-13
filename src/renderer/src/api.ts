@@ -70,6 +70,7 @@ interface StudioApi {
     onSynced(cb: (r: SyncResult) => void): Unsub
   }
   review: { evaluate(cfg: EngineConfig, fen: string, ms: number): Promise<Evaluation>; stop(): Promise<boolean> }
+  play: { move(cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean): Promise<string | null>; stop(): Promise<boolean> }
   repertoire: { load(): Promise<RepCard[]>; save(cards: RepCard[]): Promise<number> }
   puzzles: {
     status(): Promise<{ pack: number; mine: number }>

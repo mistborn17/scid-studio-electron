@@ -20,6 +20,8 @@ import * as R from './prepActions'
 import { PrepEditor } from './components/PrepEditor'
 import { RepertoireEditor } from './components/RepertoireEditor'
 import * as Rep from './repActions'
+import * as Pl from './playActions'
+import { PlayEditor } from './components/PlayEditor'
 import { runCommand } from './commands'
 import { baseName } from './lib/format'
 import * as A from './actions'
@@ -106,6 +108,7 @@ function TitleBar() {
     if (t.kind === 'puzzle') return 'Puzzles'
     if (t.kind === 'prep') return 'Opponent prep'
     if (t.kind === 'repertoire') return 'My repertoire'
+    if (t.kind === 'play') return 'Play the engine'
     return 'Welcome'
   })
   useEffect(() => { document.title = `${title} — Scid Studio` }, [title])
@@ -143,6 +146,7 @@ function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'support') return 'Support'
   if (t.kind === 'puzzle') return 'Puzzles'
   if (t.kind === 'repertoire') return 'Repertoire'
+  if (t.kind === 'play') return 'Play'
   if (t.kind === 'prep') return 'Prep: ' + (getState().prep.player.trim() || 'opponent')
   const n = t.gameNumber ? ` #${t.gameNumber}` : ''
   return t.model.title() + n
@@ -164,7 +168,7 @@ function EditorArea() {
             onDoubleClick={() => A.pinTab(t.id)}
             title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
           >
-            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : '★'}</span>
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : '★'}</span>
             <span className="tab-label">{tabLabel(t, bases)}</span>
             {t.kind === 'game' && t.dirty
               ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
@@ -182,6 +186,7 @@ function EditorArea() {
         {active?.kind === 'puzzle' && <PuzzleEditor />}
         {active?.kind === 'prep' && <PrepEditor />}
         {active?.kind === 'repertoire' && <RepertoireEditor />}
+        {active?.kind === 'play' && <PlayEditor />}
       </div>
     </div>
   )
@@ -204,6 +209,7 @@ function Welcome() {
           <a onClick={() => A.addEngineDialog()}>Add a UCI engine…</a>
           <a onClick={() => A.addBooksDialog()}>Add opening books…</a>
           <h3>Improve</h3>
+          <a onClick={() => Pl.openPlay()}>Play the engine</a>
           <a onClick={() => P.openPuzzles()}>Solve puzzles</a>
           <a onClick={() => A.openReviewTab()}>Review my recent games…</a>
           <a onClick={() => R.openPrep()}>Prepare for an opponent…</a>

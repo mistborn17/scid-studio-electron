@@ -318,7 +318,7 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .prep-tree { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
 .prep-board { width: 320px; height: 320px; flex: none; }
 .prep-moves { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 8px; }
-.prep-path { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono, monospace); font-size: 12px; }
+.prep-path { display: flex; flex-wrap: wrap; gap: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 .prep-path a { color: var(--accent); cursor: pointer; }
 .prep .good-for-you { color: #3a8a4a; font-weight: 600; }
 
@@ -329,3 +329,13 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .rep-checks a { color: var(--accent); cursor: pointer; }
 .rep-list td { white-space: normal; }
 .rep-list .tab-close { visibility: visible; cursor: pointer; }
+
+/* play the engine */
+.play-players { display: flex; flex-direction: column; gap: 6px; }
+.play-player { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg2); }
+.play-clock { font-family: ui-monospace, Menlo, monospace; font-size: 18px; padding: 2px 8px; border-radius: 4px; opacity: .6; }
+.play-clock.running { opacity: 1; background: var(--sel); }
+.play-clock.low.running { color: var(--err); }
+.play-moves { max-height: 220px; overflow: auto; display: grid; grid-template-columns: 1fr; font-size: 13px; }
+.play-move-row { display: grid; grid-template-columns: 36px 1fr 1fr; gap: 4px; padding: 1px 0; }
+.play-setup { border-top: 1px solid var(--border); padding-top: 10px; }

@@ -13,4 +13,5 @@ import { getState, setState } from './store'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
 import * as Rep from './repActions'
-;(window as any).__studio = { A, P, R, Rep, getState, setState }
+import * as Pl from './playActions'
+;(window as any).__studio = { A, P, R, Rep, Pl, getState, setState }

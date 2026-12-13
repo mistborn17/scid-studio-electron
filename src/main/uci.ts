@@ -270,6 +270,24 @@ export class EvalEngine {
     this.last = e
   }
 
+  private strengthKey = ''
+  /**
+   * How strongly to play: a rating where the engine supports UCI_Elo, otherwise a Skill Level
+   * from 0 to 20. With neither, the engine plays at full strength.
+   */
+  setStrength(st: { elo?: number; skill?: number } = {}) {
+    const key = JSON.stringify(st)
+    if (key === this.strengthKey) return
+    this.strengthKey = key
+    const limit = st.elo != null && !!this.opts['UCI_LimitStrength'] && !!this.opts['UCI_Elo']
+    if (this.opts['UCI_LimitStrength']) this.send(`setoption name UCI_LimitStrength value ${limit}`)
+    if (limit) this.send(`setoption name UCI_Elo value ${Math.round(st.elo!)}`)
+    if (this.opts['Skill Level']) this.send(`setoption name Skill Level value ${limit || st.skill == null ? 20 : Math.max(0, Math.min(20, Math.round(st.skill)))}`)
+  }
+
+  /** Tells the engine a new game starts, so it forgets the last one. */
+  newGame() { this.send('ucinewgame') }
+
   /** Searches one position for `ms` milliseconds. Calls queue up and run in order. */
   evaluate(fen: string, ms: number): Promise<Evaluation> {
     const run = () => new Promise<Evaluation>((resolve, reject) => {

@@ -16,6 +16,8 @@ const sync = vi.fn(async () => { if (syncFails) throw new Error('offline'); retu
 class FakeEval {
   quit = vi.fn()
   evaluate = vi.fn(async (fen: string) => ({ best: fen, depth: 1 }))
+  setStrength = vi.fn()
+  newGame = vi.fn()
   constructor(public config: any) { evals.push(this) }
   async start() { if (this.config.path === '/bad') throw new Error('no eval') }
 }
@@ -235,6 +237,23 @@ describe('main process', () => {
     await expect(call('review:eval', { path: '/bad' }, 'f', 1)).rejects.toThrow('no eval')
     expect(await call('review:stop')).toBe(true)
     await call('review:eval', { path: '/a' }, 'f', 1)
+    env.appEvents.get('before-quit')!()
+    expect(evals.at(-1).quit).toHaveBeenCalled()
+  })
+
+  it('runs its own engine for playing games', async () => {
+    const { call } = env
+    expect(await call('play:move', { path: '/a' }, 'f1', 100, { skill: 3 }, true)).toBe('f1')
+    expect(evals[0].newGame).toHaveBeenCalledTimes(1)
+    expect(evals[0].setStrength).toHaveBeenCalledWith({ skill: 3 })
+    await call('play:move', { path: '/a' }, 'f2', 100, {}, false)
+    expect(evals).toHaveLength(1)
+    expect(evals[0].newGame).toHaveBeenCalledTimes(1)
+    await call('play:move', { path: '/b' }, 'f3', 100, {}, false)
+    expect(evals[0].quit).toHaveBeenCalled()
+    await expect(call('play:move', { path: '/bad' }, 'f', 1, {}, true)).rejects.toThrow('no eval')
+    expect(await call('play:stop')).toBe(true)
+    await call('play:move', { path: '/a' }, 'f', 1, {}, true)
     env.appEvents.get('before-quit')!()
     expect(evals.at(-1).quit).toHaveBeenCalled()
   })

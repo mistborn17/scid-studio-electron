@@ -3,6 +3,7 @@ import * as A from './actions'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
 import * as Rep from './repActions'
+import * as Pl from './playActions'
 
 const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
 
@@ -32,6 +33,7 @@ export const COMMANDS: Command[] = [
   { id: 'puzzle.open', label: 'Puzzles: Solve Puzzles', key: `${mod}⇧J`, run: () => P.openPuzzles() },
   { id: 'puzzle.mine', label: 'Puzzles: Practise My Mistakes', run: () => P.openPuzzles('mine') },
   { id: 'prep.open', label: 'Opponent Prep: Prepare for an Opponent…', key: `${mod}⇧U`, run: () => R.openPrep() },
+  { id: 'play.open', label: 'Play: Play the Engine', key: `${mod}⇧G`, run: () => Pl.openPlay() },
   { id: 'rep.open', label: 'Repertoire: Train My Repertoire', key: `${mod}⇧Y`, run: () => Rep.openRep() },
   { id: 'rep.addLine', label: 'Repertoire: Add Moves Up to Here (side at the bottom)', run: () => Rep.addGameToRep(false) },
   { id: 'rep.addGame', label: 'Repertoire: Add Whole Game with Variations (side at the bottom)', run: () => Rep.addGameToRep(true) },

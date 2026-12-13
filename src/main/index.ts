@@ -15,6 +15,7 @@ const scid = new ScidCore()
 let win: BrowserWindow | null = null
 let engine: UciEngine | null = null
 let evalEngine: EvalEngine | null = null
+let playEngine: EvalEngine | null = null
 let syncing: Promise<unknown> | null = null
 const pendingOpen: string[] = []
 
@@ -131,7 +132,8 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') },
         { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
-        { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') }
+        { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') },
+        { label: 'Play the Engine', accelerator: 'CmdOrCtrl+Shift+G', click: cmd('play.open') }
       ]
     },
     {
@@ -282,6 +284,19 @@ function registerIpc() {
   h('repertoire:save', (cards: RepCard[]) => saveRepertoire(cards))
   h('review:stop', () => { evalEngine?.quit(); evalEngine = null; return true })
 
+  // Playing against the engine: a third process, so analysis and review keep their own.
+  h('play:move', async (cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean) => {
+    if (!playEngine || playEngine.config.path !== cfg.path) {
+      playEngine?.quit()
+      playEngine = new EvalEngine(cfg)
+      try { await playEngine.start() } catch (e) { playEngine = null; throw e }
+    }
+    if (fresh) playEngine.newGame()
+    playEngine.setStrength(strength)
+    return (await playEngine.evaluate(fen, ms)).best
+  })
+  h('play:stop', () => { playEngine?.quit(); playEngine = null; return true })
+
   // Opening books
   h('book:lookup', (path: string, keyHex: string) => bookLookup(path, keyHex))
 
@@ -325,4 +340,4 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => { engine?.quit(); evalEngine?.quit() })
+app.on('before-quit', () => { engine?.quit(); evalEngine?.quit(); playEngine?.quit() })

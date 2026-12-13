@@ -1,5 +1,6 @@
 import { studio } from './api'
 import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
+import { leavePlay } from './playActions'
 import type { LichessSync, SyncResult } from './api'
 import type { Lesson } from './lib/learn'
 import { reviewGame, summarize, mainline, playerColor, terminalScore, mistakePuzzles, GameReview, Score } from './lib/review'
@@ -133,6 +134,11 @@ export function closeTab(id?: string) {
   const t = s.tabs.find((x) => x.id === tid)
   if (!t) return
   if (t.kind === 'game' && t.dirty && !confirm(`"${t.model.title()}" has unsaved changes. Close it anyway?`)) return
+  if (t.kind === 'play') {
+    const st = s.play.status
+    if ((st === 'you' || st === 'thinking') && !confirm('Close the game? It counts as resigning.')) return
+    leavePlay()
+  }
   const idx = s.tabs.indexOf(t)
   const tabs = s.tabs.filter((x) => x.id !== tid)
   const next = s.activeId === tid ? tabs[Math.min(idx, tabs.length - 1)]?.id ?? null : s.activeId
@@ -456,7 +462,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)

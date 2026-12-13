@@ -114,6 +114,28 @@ describe('EvalEngine', () => {
     expect(c).toEqual({ depth: 0, best: '' })
   })
 
+  it('sets how strongly the engine plays', async () => {
+    process.env.FAKE_STRENGTH = '1'
+    const e = makeEval()
+    await e.start()
+    delete process.env.FAKE_STRENGTH
+    e.setStrength({ skill: 3 })
+    expect((await e.evaluate('opts', 10)).best).toBe('3/false/-/-')
+    e.setStrength({ skill: 3 }) // unchanged: nothing is sent again
+    e.setStrength({ skill: 99 })
+    expect((await e.evaluate('opts', 10)).best).toBe('20/false/-/-')
+    e.setStrength({ elo: 1500.4 })
+    e.newGame()
+    expect((await e.evaluate('opts', 10)).best).toBe('20/true/1500/yes')
+    e.setStrength()
+    expect((await e.evaluate('opts', 10)).best).toBe('20/false/1500/yes')
+    // An engine without these options plays at full strength and is sent nothing.
+    const plain = makeEval()
+    await plain.start()
+    plain.setStrength({ elo: 1500 })
+    expect((await plain.evaluate('opts', 10)).best).toBe('-/-/-/-')
+  })
+
   it('fails the search when the engine stops, and every later one', async () => {
     const e = makeEval()
     await e.start()

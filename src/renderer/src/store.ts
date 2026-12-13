@@ -24,7 +24,8 @@ export interface SupportTab { kind: 'support'; id: string; preview: false }
 export interface PuzzleTab { kind: 'puzzle'; id: string; preview: false }
 export interface PrepTab { kind: 'prep'; id: string; preview: false }
 export interface RepTab { kind: 'repertoire'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab
+export interface PlayTab { kind: 'play'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -48,6 +49,28 @@ export interface RepState {
   checkError: string
 }
 export const initialRep = (): RepState => ({ cards: [], loaded: false, side: 'both', card: null, fen: '', status: 'idle', message: '', tries: 0, shown: false, session: { right: 0, wrong: 0 }, checks: null, checked: 0, checking: false, checkError: '' })
+
+export interface PlayState {
+  /** The colour you choose for the next game. */
+  pick: 'white' | 'black' | 'random'
+  level: number
+  tc: string
+  engineId: string | null
+  model: GameModel | null
+  /** The last move played; the game's root before the first move. */
+  node: MoveNode | null
+  color: 'white' | 'black'
+  /** you: your move; thinking: the engine's move; over: the game ended; idle: no game yet. */
+  status: 'idle' | 'you' | 'thinking' | 'over'
+  message: string
+  /** Milliseconds left on each clock when the current turn began, or null with no clock. */
+  clocks: { white: number; black: number } | null
+  turnStarted: number
+  /** Change to put the pieces back after a refused move. */
+  rev: number
+  error: string
+}
+export const initialPlay = (): PlayState => ({ pick: 'white', level: 3, tc: 'none', engineId: null, model: null, node: null, color: 'white', status: 'idle', message: '', clocks: null, turnStarted: 0, rev: 0, error: '' })
 
 export interface PrepState {
   source: 'lichess' | 'base'
@@ -135,6 +158,7 @@ export interface State {
   puzzle: PuzzleState
   prep: PrepState
   rep: RepState
+  play: PlayState
 }
 
 export const initialState = (): State => ({
@@ -165,7 +189,8 @@ export const initialState = (): State => ({
   syncing: false,
   puzzle: initialPuzzle(),
   prep: initialPrep(),
-  rep: initialRep()
+  rep: initialRep(),
+  play: initialPlay()
 })
 let state: State = initialState()
 
