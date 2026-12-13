@@ -22,7 +22,8 @@ import { AnnotateStrip } from './AnnotateEditor'
 import { prettyResult } from '../lib/format'
 
 const NAG_BUTTONS: [number, string, string][] = [
-  [1, '!', 'Good move'], [2, '?', 'Mistake'], [3, '!!', 'Brilliant move'], [4, '??', 'Blunder'], [5, '!?', 'Interesting move'], [6, '?!', 'Dubious move']
+  [1, '!', 'Good move'], [2, '?', 'Mistake'], [3, '!!', 'Brilliant move'], [4, '??', 'Blunder'], [5, '!?', 'Interesting move'], [6, '?!', 'Dubious move'],
+  [220, '⊞', 'Show a diagram here when the game is exported']
 ]
 
 export function GameEditor({ tab }: { tab: GameTab }) {
@@ -107,7 +108,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title={bookmarked ? 'Remove the bookmark on this position (⌘D)' : 'Bookmark this position (⌘D)'} className={bookmarked ? 'on' : ''} onClick={() => void Bm.toggleBookmark()}>{bookmarked ? '★' : '☆'}</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
-            <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>
+            <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) || (n === 220 && c.nags.some((x) => x === 201 || x === 221)) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>
           ))}
         </div>
         <CommentBox key={`${tab.id}-${c.id}`} initial={visibleText(ownComment)} label={c.parent ? `Comment after ${c.san}` : 'Game comment'} />

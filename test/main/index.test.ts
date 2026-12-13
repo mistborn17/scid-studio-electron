@@ -213,6 +213,31 @@ describe('main process', () => {
     expect(await call('scid:export', 2, 'pdf', 'db', '', false)).toEqual({ path: dir + '/a.pdf', count: 2, capped: undefined })
     expect(readFileSync(dir + '/a.pdf', 'utf8')).toBe('%PDF')
     expect(electron.BrowserWindow.getAllWindows().some((w: any) => w.opts.webPreferences?.javascript === false)).toBe(false)
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: dir + '/a.html' })
+    expect(await call('scid:export', 2, 'html', 'db', '', false)).toEqual({ path: dir + '/a.html', count: 2, capped: undefined })
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].filters[0].name).toBe('Web page')
+    expect(readFileSync(dir + '/a.html', 'utf8')).toContain('<span class="mv main">1.d4</span>')
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: dir + '/a.tex' })
+    await call('scid:export', 2, 'tex', 'db', '', false)
+    expect(readFileSync(dir + '/a.tex', 'utf8')).toContain('\\section*{A -- ? \\hfill *}')
+  })
+
+  it('exports the game in front as a web page, PDF or LaTeX', async () => {
+    const { call, electron } = env
+    const { mkdtempSync, readFileSync } = require('fs')
+    const dir = mkdtempSync(require('path').join(require('os').tmpdir(), 'gx-'))
+    const pgn = '[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1. e4 $220 e5 1-0'
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true })
+    expect(await call('game:export', pgn, 'A – B', 'html')).toBeNull()
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].defaultPath).toBe('A – B.html')
+    for (const kind of ['html', 'tex', 'pdf']) {
+      electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: `${dir}/g.${kind}` })
+      expect(await call('game:export', pgn, kind === 'tex' ? '' : 'A – B', kind)).toBe(`${dir}/g.${kind}`)
+    }
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].title).toBe('Export the game as PDF')
+    expect(readFileSync(dir + '/g.html', 'utf8')).toContain('<figcaption>After 1.e4</figcaption>')
+    expect(readFileSync(dir + '/g.tex', 'utf8')).toContain('\\title{Game}')
+    expect(readFileSync(dir + '/g.pdf', 'utf8')).toBe('%PDF')
   })
 
   it('lists bundled files and handles small app requests', async () => {

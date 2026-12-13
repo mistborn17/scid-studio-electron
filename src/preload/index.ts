@@ -48,6 +48,7 @@ const api = {
     openMask: inv('dialog:openMask'),
     saveMask: inv('dialog:saveMask'),
     savePgn: inv('game:savePgn'),
+    exportGame: inv('game:export'),
     saveReport: inv('report:save')
   },
   app: {

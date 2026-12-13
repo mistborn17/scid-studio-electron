@@ -93,11 +93,11 @@ export async function compact(slot: number, deleted: number): Promise<{ removed:
   return r
 }
 
-export async function exportGames(slot: number, kind: 'pgn' | 'pdf', filter = '') {
+export async function exportGames(slot: number, kind: 'pgn' | 'pdf' | 'html' | 'tex', filter = '') {
   const b = getState().bases.find((x) => x.slot === slot)
   const r = await studio.scid.export(slot, kind, b?.name ?? 'games', filter, !!filter)
   if (!r) return null
-  toast(`Exported ${r.count.toLocaleString()} ${r.count === 1 ? 'game' : 'games'}${r.capped ? ' (the first ones only; a PDF holds at most 2,000)' : ''}`)
+  toast(`Exported ${r.count.toLocaleString()} ${r.count === 1 ? 'game' : 'games'}${r.capped ? ' (the first ones only; an export holds at most 2,000)' : ''}`)
   return r
 }
 

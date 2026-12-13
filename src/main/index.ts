@@ -13,6 +13,7 @@ import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
 import { gamesHtml } from './pdf'
+import { readGames, gamesPage, gamesTex } from './gameExport'
 import { ecoBook } from './ecobook'
 
 const scid = new ScidCore()
@@ -67,6 +68,9 @@ function createWindow() {
 /** Development aid: STUDIO_SHOT=out.png [STUDIO_SCRIPT=steps.js] runs renderer steps and saves screenshots. */
 function devScreenshots(w: BrowserWindow, shot: string, script?: string) {
   const { readFileSync, writeFileSync } = require('fs') as typeof import('fs')
+  // STUDIO_SAVE_DIR answers every save dialog with that folder, so scripts can save files.
+  const saveDir = process.env.STUDIO_SAVE_DIR
+  if (saveDir) Object.assign(dialog, { showSaveDialog: async (_w: unknown, o: Electron.SaveDialogOptions) => ({ canceled: false, filePath: join(saveDir, o.defaultPath ?? 'file') }) })
   w.webContents.once('did-finish-load', async () => {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
     await wait(Number(process.env.STUDIO_DELAY ?? 2500))
@@ -101,9 +105,14 @@ function buildMenu() {
         { label: 'Save Game', accelerator: 'CmdOrCtrl+S', click: cmd('game.save') },
         { label: 'Save Game As New', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('game.saveAsNew') },
         { label: 'Save Game as PGN File…', click: cmd('game.savePgn') },
+        { label: 'Export Game as Web Page…', click: cmd('game.exportHtml') },
+        { label: 'Export Game as PDF…', click: cmd('game.exportPdf') },
+        { label: 'Export Game as LaTeX…', click: cmd('game.exportTex') },
         { label: 'Import PGN into Database…', click: cmd('base.importPgn') },
         { label: 'Export Database as PGN…', click: cmd('base.exportPgn') },
         { label: 'Export Database as PDF…', click: cmd('base.exportPdf') },
+        { label: 'Export Database as Web Page…', click: cmd('base.exportHtml') },
+        { label: 'Export Database as LaTeX…', click: cmd('base.exportTex') },
         { label: 'Clean Up Database…', click: cmd('base.cleanup') },
         { type: 'separator' },
         { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: cmd('tab.close') },
@@ -274,7 +283,7 @@ function registerIpc() {
   h('scid:classify', (slot: number, all: boolean) => scid.classify(slot, all))
   h('scid:eco', (fens: string[]) => scid.ecoLookup(fens))
   h('scid:compact', (slot: number) => scid.compact(slot))
-  h('scid:export', (slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean) => exportGames(slot, kind, name, filter, filterOnly))
+  h('scid:export', (slot: number, kind: ExportKind, name: string, filter: string, filterOnly: boolean) => exportGames(slot, kind, name, filter, filterOnly))
 
   // Files and dialogs
   h('dialog:openBase', async () => {
@@ -306,23 +315,25 @@ function registerIpc() {
     return r.canceled ? null : r.filePath
   })
   h('game:savePgn', async (text: string, name: string) => {
-    const safe = (name || 'Game').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Game'
-    const r = await dialog.showSaveDialog(win!, { title: 'Save the game as a PGN file', defaultPath: `${safe}.pgn`, filters: [{ name: 'PGN', extensions: ['pgn'] }] })
+    const r = await dialog.showSaveDialog(win!, { title: 'Save the game as a PGN file', defaultPath: `${safeName(name, 'Game')}.pgn`, filters: [{ name: 'PGN', extensions: ['pgn'] }] })
     if (r.canceled || !r.filePath) return null
     writeFileNow(r.filePath, text.endsWith('\n') ? text : text + '\n')
     return r.filePath
   })
   h('report:save', async (html: string, name: string, kind: 'html' | 'pdf') => {
-    const safe = (name || 'Report').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Report'
-    const pdf = kind === 'pdf'
-    const r = await dialog.showSaveDialog(win!, { title: pdf ? 'Save the report as PDF' : 'Save the report as a web page', defaultPath: `${safe}.${pdf ? 'pdf' : 'html'}`, filters: [pdf ? { name: 'PDF', extensions: ['pdf'] } : { name: 'Web page', extensions: ['html'] }] })
+    const r = await dialog.showSaveDialog(win!, { title: `Save the report as ${KIND[kind].title}`, defaultPath: `${safeName(name, 'Report')}.${kind}`, filters: [KIND[kind].filter] })
     if (r.canceled || !r.filePath) return null
-    if (!pdf) { writeFileNow(r.filePath, html); return r.filePath }
-    const page = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
-    try {
-      await page.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-      writeFileNow(r.filePath, await page.webContents.printToPDF({ pageSize: 'A4', printBackground: true }))
-    } finally { page.destroy() }
+    if (kind === 'pdf') await printPdf(html, r.filePath)
+    else writeFileNow(r.filePath, html)
+    return r.filePath
+  })
+  h('game:export', async (pgn: string, name: string, kind: 'html' | 'pdf' | 'tex') => {
+    const r = await dialog.showSaveDialog(win!, { title: `Export the game as ${KIND[kind].title}`, defaultPath: `${safeName(name, 'Game')}.${kind}`, filters: [KIND[kind].filter] })
+    if (r.canceled || !r.filePath) return null
+    const games = readGames(pgn)
+    if (kind === 'tex') writeFileNow(r.filePath, gamesTex(games, name || 'Game'))
+    else if (kind === 'html') writeFileNow(r.filePath, gamesPage(games, name || 'Game'))
+    else await printPdf(gamesPage(games, name || 'Game'), r.filePath)
     return r.filePath
   })
   h('dialog:chooseBook', async () => {
@@ -466,30 +477,47 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => { for (const e of engines) e?.quit(); stopEvalPool(); playEngine?.quit(); for (const e of matchEngines) e?.quit() })
 
 /** Asks where to save, then writes the games as PGN, or lays them out and prints a PDF. Deleted games are left out. */
-export async function exportGames(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null> {
-  const base = name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'games'
-  const r = await dialog.showSaveDialog(win!, {
-    title: kind === 'pdf' ? 'Export games as PDF' : 'Export games as PGN',
-    defaultPath: `${base}.${kind}`,
-    filters: [kind === 'pdf' ? { name: 'PDF', extensions: ['pdf'] } : { name: 'PGN', extensions: ['pgn'] }]
-  })
-  if (r.canceled || !r.filePath) return null
-  if (kind === 'pgn') return { path: r.filePath, count: await scid.exportPgn(slot, r.filePath, filter, filterOnly) }
-  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = require('fs') as typeof import('fs')
+export type ExportKind = 'pgn' | 'pdf' | 'html' | 'tex'
+
+const KIND: Record<ExportKind, { title: string; filter: { name: string; extensions: string[] } }> = {
+  pgn: { title: 'PGN', filter: { name: 'PGN', extensions: ['pgn'] } },
+  pdf: { title: 'PDF', filter: { name: 'PDF', extensions: ['pdf'] } },
+  html: { title: 'a web page', filter: { name: 'Web page', extensions: ['html'] } },
+  tex: { title: 'LaTeX', filter: { name: 'LaTeX', extensions: ['tex'] } }
+}
+
+const safeName = (name: string, fallback: string) => name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || fallback
+
+/** Prints a page to a PDF file in a hidden window that runs no scripts. */
+async function printPdf(html: string, path: string, background = true) {
+  const { mkdtempSync, rmSync } = require('fs') as typeof import('fs')
   const { tmpdir } = require('os') as typeof import('os')
   const dir = mkdtempSync(join(tmpdir(), 'scid-pdf-'))
+  const page = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
+  try {
+    writeFileNow(join(dir, 'page.html'), html)
+    await page.loadFile(join(dir, 'page.html'))
+    writeFileNow(path, await page.webContents.printToPDF({ pageSize: 'A4', printBackground: background }))
+  } finally { page.destroy(); rmSync(dir, { recursive: true, force: true }) }
+}
+
+export async function exportGames(slot: number, kind: ExportKind, name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null> {
+  const base = safeName(name, 'games')
+  const r = await dialog.showSaveDialog(win!, { title: `Export games as ${KIND[kind].title}`, defaultPath: `${base}.${kind}`, filters: [KIND[kind].filter] })
+  if (r.canceled || !r.filePath) return null
+  if (kind === 'pgn') return { path: r.filePath, count: await scid.exportPgn(slot, r.filePath, filter, filterOnly) }
+  const { mkdtempSync, readFileSync, rmSync } = require('fs') as typeof import('fs')
+  const { tmpdir } = require('os') as typeof import('os')
+  const dir = mkdtempSync(join(tmpdir(), 'scid-export-'))
   try {
     await scid.exportPgn(slot, join(dir, 'games.pgn'), filter, filterOnly)
     const all = splitPgn(readFileSync(join(dir, 'games.pgn'), 'utf8'))
     const games = all.slice(0, PDF_MAX_GAMES)
-    const html = join(dir, 'games.html')
-    writeFileSync(html, gamesHtml(games, base))
-    const page = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
-    try {
-      await page.loadFile(html)
-      const pdf = await page.webContents.printToPDF({ pageSize: 'A4', printBackground: false })
-      writeFileSync(r.filePath, pdf)
-    } finally { page.destroy() }
+    if (kind === 'pdf') await printPdf(gamesHtml(games, base), r.filePath, false)
+    else {
+      const read = readGames(games.join('\n\n'))
+      writeFileNow(r.filePath, kind === 'html' ? gamesPage(read, base) : gamesTex(read, base))
+    }
     return { path: r.filePath, count: games.length, capped: all.length > games.length || undefined }
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }

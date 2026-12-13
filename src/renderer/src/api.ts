@@ -71,7 +71,7 @@ interface StudioApi {
     /** The ECO code and opening name of each position, or null where the ECO book has none. */
     eco(fens: string[]): Promise<({ eco: string; name: string } | null)[]>
     compact(slot: number): Promise<{ removed: number; numGames: number }>
-    export(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null>
+    export(slot: number, kind: 'pgn' | 'pdf' | 'html' | 'tex', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null>
   }
   dialog: {
     openBase(): Promise<string[]>
@@ -83,6 +83,7 @@ interface StudioApi {
     saveMask(): Promise<string | null>
     /** Asks where to save, writes the PGN there and returns the path, or null when cancelled. */
     savePgn(text: string, name: string): Promise<string | null>
+    exportGame(pgn: string, name: string, kind: 'html' | 'pdf' | 'tex'): Promise<string | null>
     /** Saves a report page as HTML, or prints it to PDF; the path, or null when cancelled. */
     saveReport(html: string, name: string, kind: 'html' | 'pdf'): Promise<string | null>
   }

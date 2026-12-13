@@ -72,7 +72,9 @@ describe('clean-up actions', () => {
     expect(getState().toast?.text).toBe('Exported 10 games')
     S.scid.export.mockResolvedValueOnce({ path: '/a.pdf', count: 2000, capped: true })
     await act(async () => runCommand('base.exportPdf'))
-    expect(getState().toast?.text).toContain('a PDF holds at most 2,000')
+    expect(getState().toast?.text).toContain('an export holds at most 2,000')
+    await act(async () => { runCommand('base.exportHtml'); runCommand('base.exportTex') })
+    expect(S.scid.export.mock.calls.slice(-2).map((c: any[]) => c[1])).toEqual(['html', 'tex'])
     S.scid.export.mockResolvedValueOnce(null)
     expect(await C.exportGames(2, 'pgn', 'elo:2500')).toBeNull()
     expect(S.scid.export).toHaveBeenLastCalledWith(2, 'pgn', 'db2', 'elo:2500', true)
@@ -80,7 +82,7 @@ describe('clean-up actions', () => {
     await C.exportGames(9, 'pgn')
     expect(getState().toast?.text).toBe('Exported 1 game')
     setState({ bases: [] })
-    await act(async () => { runCommand('base.exportPgn'); runCommand('base.exportPdf') })
+    await act(async () => { runCommand('base.exportPgn'); runCommand('base.exportPdf'); runCommand('base.exportHtml'); runCommand('base.exportTex') })
   })
 
   it('finds duplicates with titles, and deletes the extra copies', async () => {

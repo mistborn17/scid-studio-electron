@@ -502,7 +502,9 @@ export function toggleNag(nag: number) {
   const t = gameTab(); if (!t || !t.cursor.parent) return
   const c = t.cursor
   const moveNags = [1, 2, 3, 4, 5, 6]
-  if (c.nags.includes(nag)) c.nags = c.nags.filter((x) => x !== nag)
+  const diagram = [201, 220, 221]
+  if (diagram.includes(nag) && c.nags.some((x) => diagram.includes(x))) c.nags = c.nags.filter((x) => !diagram.includes(x))
+  else if (c.nags.includes(nag)) c.nags = c.nags.filter((x) => x !== nag)
   else c.nags = [...c.nags.filter((x) => !(moveNags.includes(nag) && moveNags.includes(x))), nag]
   changed(t, c)
 }
@@ -523,6 +525,16 @@ export async function saveGamePgn() {
     const path = await studio.dialog.savePgn(t.model.toPgn(), t.model.title())
     if (path) toast(`Saved ${path.split(/[\\/]/).pop()}`)
   } catch (e) { toast(`Save failed: ${errText(e)}`, 'error') }
+}
+
+/** Writes the game in front, with its diagrams, as a web page, a PDF or a LaTeX document. */
+export async function exportGame(kind: 'html' | 'pdf' | 'tex') {
+  const t = gameTab()
+  if (!t) return
+  try {
+    const path = await studio.dialog.exportGame(t.model.toPgn(), t.model.title(), kind)
+    if (path) toast(`Exported ${path.split(/[\\/]/).pop()}`)
+  } catch (e) { toast(`Export failed: ${errText(e)}`, 'error') }
 }
 
 export async function saveGame(asNew = false) {
