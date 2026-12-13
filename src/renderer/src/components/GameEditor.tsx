@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
+import * as X from '../crosstableActions'
 import * as H from '../history'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
@@ -88,6 +89,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Find games with this position" onClick={() => A.searchPosition()}>⌕</button>
           <button title="Set up a position from here (⌘⇧N)" onClick={() => Su.openSetup()}>✎</button>
           <button title="Annotate this game with the engine (⌘⇧H)" onClick={() => N.annotateGame(tab.id)}>✍</button>
+          <button title="Tournament crosstable (⌘⇧X)" disabled={tab.slot == null} onClick={() => X.openCrosstable()}>▦</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>

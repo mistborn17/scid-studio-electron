@@ -17,6 +17,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Player stats](docs/screenshots/player-stats.png) | ![Database clean-up](docs/screenshots/database-cleanup.png) |
 | ![Comments in the move list](docs/screenshots/inline-comments.png) | ![Guess the move](docs/screenshots/guess-the-move.png) |
 | ![Engine annotation](docs/screenshots/annotate.png) | ![Board and pieces](docs/screenshots/appearance.png) |
+| ![Tournament crosstable](docs/screenshots/crosstable.png) | |
 
 ## What it does
 
@@ -27,6 +28,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - UCI engines, with Stockfish built in.
 - Command palette (⌘⇧P), go to game (⌘P), dark and light themes.
 - **Lichess:** connect your account, pull your games into a database, and pull new ones automatically every 15 minutes.
+- **Tournament crosstable** (⌘⇧X, or ▦ under the board): the table of the open game's event, from its database. All-play-all events get the full grid, Swiss events a column per round. Scores, Sonneborn-Berger and FIDE performance ratings are shown, and any result opens its game.
 - **Board and pieces** (View > Board and Pieces…): eight board colours and seven piece sets from Lichess, used on every board in the app.
 - **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, 35 opening lessons in four families (open games, other answers to 1.e4, queen's pawn openings and flank openings) and 12 endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.

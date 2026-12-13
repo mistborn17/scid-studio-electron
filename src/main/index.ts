@@ -117,7 +117,8 @@ function buildMenu() {
         { label: 'Paste FEN / PGN', accelerator: 'CmdOrCtrl+Shift+V', click: cmd('pos.paste') },
         { type: 'separator' },
         { label: 'Search Games…', accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search.open') },
-        { label: 'Find Games with This Position', click: cmd('search.position') }
+        { label: 'Find Games with This Position', click: cmd('search.position') },
+        { label: 'Tournament Crosstable', accelerator: 'CmdOrCtrl+Shift+X', click: cmd('game.crosstable') }
       ]
     },
     {

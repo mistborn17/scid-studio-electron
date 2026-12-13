@@ -36,8 +36,9 @@ export interface SetupTab { kind: 'setup'; id: string; preview: false }
 export interface GuessTab { kind: 'guess'; id: string; preview: false }
 export interface AnnotateTab { kind: 'annotate'; id: string; preview: false }
 export interface AppearanceTab { kind: 'appearance'; id: string; preview: false }
+export interface CrosstableTab { kind: 'crosstable'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -196,6 +197,16 @@ export interface AnnotateResult {
   error?: string
 }
 
+/** The tournament shown in the Crosstable tab. */
+export interface CrosstableState {
+  slot: number
+  event: string
+  site: string
+  loading: boolean
+  error: string
+  table: import('./lib/crosstable').Crosstable | null
+}
+
 export interface AnnotateState {
   running: boolean
   /** The open game being annotated in place, when that is the job. */
@@ -247,6 +258,7 @@ export interface State {
   stats: StatsState
   guess: GuessState
   annotate: AnnotateState
+  crosstable: CrosstableState | null
   rep: RepState
   play: PlayState
   setup: SetupState
@@ -285,6 +297,7 @@ export const initialState = (): State => ({
   stats: initialStats(),
   guess: initialGuess(),
   annotate: initialAnnotate(),
+  crosstable: null,
   rep: initialRep(),
   play: initialPlay(),
   setup: initialSetup(),

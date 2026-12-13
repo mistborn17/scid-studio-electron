@@ -141,7 +141,7 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 |---|---|---|---|
 | 1 | Undo and redo in the game editor | Take back any edit to a game (a deleted line, a comment, a promoted variation) with ⌘Z and ⌘⇧Z | Done: up to 200 steps per game, engine scores undo as one step, text boxes keep their own undo |
 | 2 | Board and piece themes | Pick the board colours and piece set, as Scid vs. Mac and Lichess offer | Done: 8 boards, 7 piece sets |
-| 3 | Tournament crosstable | A crosstable for the event of the open game, with scores and performance ratings | Planned |
+| 3 | Tournament crosstable | A crosstable for the event of the open game, with scores and performance ratings | Done: all-play-all and Swiss, SB and FIDE performance |
 | 4 | Game flags | Scid's flags (White opening, Black opening, endgame, tactics, brilliancy, custom) set in the list and used in search | Planned |
 | 5 | Two engines at once | Run a second engine beside the first and compare their lines | Planned |
 | 6 | Novelty finder | Find the first move of the open game that no game in a reference database played | Planned |
