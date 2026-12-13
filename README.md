@@ -9,6 +9,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Game editor with opening books](docs/screenshots/game-and-books.png) | ![Opening tree](docs/screenshots/opening-tree.png) |
 | ![Command palette](docs/screenshots/command-palette.png) | ![Light theme](docs/screenshots/light-theme.png) |
 | ![Learn tab with endgame lessons](docs/screenshots/learn.png) | ![Game review](docs/screenshots/review.png) |
+| ![Opponent prep](docs/screenshots/opponent-prep.png) | |
 
 ## What it does
 
@@ -21,9 +22,11 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Lichess:** connect your account, pull your games into a database, and pull new ones automatically every 15 minutes.
 - **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, opening and endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.
+- **Puzzles** (⌘⇧J): puzzles from Lichess online, the free Lichess puzzle set downloaded to your computer, and your own mistakes from game reviews, with hints, a puzzle rating and streaks.
+- **Opponent prep** (⌘⇧U): pull any player's games from Lichess or a database and see their opening tree as White and Black, how they score in each opening, and their worst moves in analysed games.
 - **Support** tab for donations.
 
-Coming next: puzzles, opponent prep, a repertoire trainer, playing the engine, full search, a board editor, an eval graph, player stats, database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.
+Coming next: a repertoire trainer, playing the engine, full search, a board editor, an eval graph, player stats, database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.
 
 ## Install on a Mac with Homebrew
 

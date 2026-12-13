@@ -11,4 +11,5 @@ createRoot(document.getElementById('root')!).render(<App />)
 import * as A from './actions'
 import { getState, setState } from './store'
 import * as P from './puzzleActions'
-;(window as any).__studio = { A, P, getState, setState }
+import * as R from './prepActions'
+;(window as any).__studio = { A, P, R, getState, setState }

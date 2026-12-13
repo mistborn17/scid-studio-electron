@@ -128,7 +128,8 @@ function buildMenu() {
         { label: 'Start / Stop Analysis', accelerator: 'CmdOrCtrl+E', click: cmd('engine.toggle') },
         { label: 'Add Engine…', click: cmd('engine.add') },
         { type: 'separator' },
-        { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') }
+        { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') },
+        { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') }
       ]
     },
     {
@@ -252,7 +253,7 @@ function registerIpc() {
   h('lichess:setToken', (t: string) => setLichessToken(t))
   h('lichess:hasToken', () => hasLichessToken())
   h('lichess:account', () => lichessAccount())
-  h('lichess:games', async (username: string, max: number) => splitPgn(await userGames(username, { max })))
+  h('lichess:games', async (username: string, max: number, o?: { perfType?: string; evals?: boolean }) => splitPgn(await userGames(username, { max, perfType: o?.perfType || undefined, evals: !!o?.evals })))
   h('lichess:sync', () => runSync())
   h('lichess:defaultSyncBase', (username: string) => defaultSyncBase(username))
   h('lichess:tablebase', (fen: string) => tablebase(fen))

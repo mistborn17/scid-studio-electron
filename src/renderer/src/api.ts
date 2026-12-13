@@ -61,7 +61,7 @@ interface StudioApi {
     setToken(token: string): Promise<boolean>
     hasToken(): Promise<boolean>
     account(): Promise<{ username: string }>
-    games(username: string, max: number): Promise<string[]>
+    games(username: string, max: number, opts?: { perfType?: string; evals?: boolean }): Promise<string[]>
     sync(): Promise<SyncResult>
     defaultSyncBase(username: string): Promise<string>
     tablebase(fen: string): Promise<TablebaseResult>

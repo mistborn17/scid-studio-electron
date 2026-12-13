@@ -167,6 +167,10 @@ describe('main process', () => {
     const { call } = env
     expect(await call('lichess:account')).toEqual({ username: 'kish' })
     expect(await call('lichess:games', 'kish', 5)).toEqual(['a', 'b'])
+    await call('lichess:games', 'kish', 5, { perfType: 'blitz', evals: true })
+    await call('lichess:games', 'kish', 5, { perfType: '' })
+    const lich = await import('../../src/main/lichess') as any
+    expect(lich.userGames.mock.calls.slice(-3)).toEqual([['kish', { max: 5, perfType: undefined, evals: false }], ['kish', { max: 5, perfType: 'blitz', evals: true }], ['kish', { max: 5, perfType: undefined, evals: false }]])
     expect(await call('lichess:defaultSyncBase', 'kish')).toBe('/docs/kish.si4')
     expect(await call('lichess:tablebase', 'f')).toEqual({ tb: 'f' })
     expect(await call('lichess:wikibook', ['e4'])).toEqual({ wiki: ['e4'] })

@@ -313,3 +313,11 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .puzzle-stats .card { min-width: 130px; flex: 1; }
 .puzzle-download { border-top: 1px solid var(--border); padding-top: 12px; }
 .puzzle-download p { margin: 6px 0 10px; line-height: 1.5; }
+
+/* Opponent prep */
+.prep-tree { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.prep-board { width: 320px; height: 320px; flex: none; }
+.prep-moves { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 8px; }
+.prep-path { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono, monospace); font-size: 12px; }
+.prep-path a { color: var(--accent); cursor: pointer; }
+.prep .good-for-you { color: #3a8a4a; font-weight: 600; }

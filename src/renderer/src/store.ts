@@ -2,6 +2,7 @@ import { useSyncExternalStore, useRef } from 'react'
 import type { BaseInfo, EngineUpdate, Settings } from './api'
 import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
+import type { PrepReport } from './lib/prep'
 import { GameModel, MoveNode } from './lib/game'
 
 export interface GameTab {
@@ -20,7 +21,25 @@ export interface WelcomeTab { kind: 'welcome'; id: string; preview: false }
 export interface ReviewTab { kind: 'review'; id: string; preview: false }
 export interface SupportTab { kind: 'support'; id: string; preview: false }
 export interface PuzzleTab { kind: 'puzzle'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab
+export interface PrepTab { kind: 'prep'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab
+
+export interface PrepState {
+  source: 'lichess' | 'base'
+  player: string
+  count: number
+  /** Lichess speed: bullet, blitz, rapid, classical, correspondence, or '' for all. */
+  speed: string
+  slot?: number
+  loading: boolean
+  error: string
+  report: PrepReport | null
+  /** The tree shows the games where the player had this colour. */
+  color: 'white' | 'black'
+  /** Moves played so far in the tree, as UCI. */
+  path: string[]
+}
+export const initialPrep = (): PrepState => ({ source: 'lichess', player: '', count: 300, speed: '', loading: false, error: '', report: null, color: 'white', path: [] })
 
 export type PuzzleSource = 'lichess' | 'online' | 'mine'
 export interface PuzzleState {
@@ -89,6 +108,7 @@ export interface State {
   review: ReviewState
   syncing: boolean
   puzzle: PuzzleState
+  prep: PrepState
 }
 
 export const initialState = (): State => ({
@@ -117,7 +137,8 @@ export const initialState = (): State => ({
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },
   syncing: false,
-  puzzle: initialPuzzle()
+  puzzle: initialPuzzle(),
+  prep: initialPrep()
 })
 let state: State = initialState()
 

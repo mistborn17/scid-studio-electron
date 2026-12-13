@@ -456,7 +456,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)
@@ -467,8 +467,9 @@ export function openSupportTab() { singleTab('support') }
 export interface ReviewOptions { source: 'lichess' | 'base'; player: string; count: number; slot?: number; seconds: number }
 let reviewRun = 0
 
-async function reviewGames(o: ReviewOptions): Promise<string[]> {
-  if (o.source === 'lichess') return studio.lichess.games(o.player, o.count)
+/** A player's last games as PGN, from Lichess or from an open database. */
+export async function playerGames(o: { source: 'lichess' | 'base'; player: string; count: number; slot?: number; perfType?: string; evals?: boolean }): Promise<string[]> {
+  if (o.source === 'lichess') return o.perfType || o.evals ? studio.lichess.games(o.player, o.count, { perfType: o.perfType, evals: o.evals }) : studio.lichess.games(o.player, o.count)
   const slot = o.slot ?? 0
   const found = await studio.scid.filterText(slot, o.player)
   if (!found) return []
@@ -489,7 +490,7 @@ export async function runReview(o: ReviewOptions) {
   setState({ review: { running: true, progress: null, report: null, error: '', saved: 0 } })
   studio.settings.set({ reviewTime: o.seconds })
   try {
-    const pgns = await reviewGames(o)
+    const pgns = await playerGames(o)
     if (!pgns.length) throw new Error(o.source === 'lichess' ? `Lichess has no games for ${o.player}.` : `This database has no games by ${o.player}.`)
     const games: GameReview[] = []
     let skipped = 0
@@ -530,8 +531,11 @@ export function cancelReview() {
 }
 
 /** Opens a reviewed game with its judgements as comments, at a given move. */
-export function openReviewedGame(g: GameReview, ply?: number) {
-  const model = GameModel.fromPgn(g.pgn)
+export function openReviewedGame(g: GameReview, ply?: number) { openPgnAt(g.pgn, ply) }
+
+/** Opens a game from its PGN, at a given move of the main line. */
+export function openPgnAt(pgn: string, ply?: number) {
+  const model = GameModel.fromPgn(pgn)
   const cursor = ply == null ? model.root : mainline(model).find((n) => n.ply === ply) ?? model.root
   addGameTab({ kind: 'game', id: newId('game'), model, cursor, dirty: false, preview: false, rev: 0 })
 }

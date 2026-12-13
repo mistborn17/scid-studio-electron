@@ -86,9 +86,10 @@ export async function lichessAccount(): Promise<{ username: string }> {
 }
 
 /** A player's games as PGN, newest first. `since` is a time in milliseconds. */
-export async function userGames(username: string, opts: { max: number; since?: number }): Promise<string> {
-  const q = new URLSearchParams({ max: String(opts.max), moves: 'true', tags: 'true', clocks: 'false', evals: 'false', opening: 'true' })
+export async function userGames(username: string, opts: { max: number; since?: number; perfType?: string; evals?: boolean }): Promise<string> {
+  const q = new URLSearchParams({ max: String(opts.max), moves: 'true', tags: 'true', clocks: 'false', evals: opts.evals ? 'true' : 'false', opening: 'true' })
   if (opts.since) q.set('since', String(opts.since))
+  if (opts.perfType) q.set('perfType', opts.perfType)
   try {
     const res = await get(`https://lichess.org/api/games/user/${encodeURIComponent(username)}?${q}`, 'application/x-chess-pgn', 'Lichess')
     return await res.text()

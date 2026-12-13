@@ -142,6 +142,11 @@ describe('Lichess account and games', () => {
     f.mockResolvedValueOnce(text(200, ''))
     await L.userGames('a', { max: 1 })
     expect(new URL(f.mock.calls[1][0]).searchParams.has('since')).toBe(false)
+    expect(new URL(f.mock.calls[1][0]).searchParams.get('evals')).toBe('false')
+    f.mockResolvedValueOnce(text(200, ''))
+    await L.userGames('a', { max: 1, perfType: 'blitz', evals: true })
+    const u3 = new URL(f.mock.calls[2][0])
+    expect([u3.searchParams.get('perfType'), u3.searchParams.get('evals')]).toEqual(['blitz', 'true'])
   })
 
   it('splits PGN and reads when a game was played', async () => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { studio, ExplorerResult } from '../api'
 import { useStore, focusGame, setState, getState } from '../store'
 import * as A from '../actions'
+import * as R from '../prepActions'
 import { Section } from '../components/Section'
 import { baseName } from '../lib/format'
 
@@ -77,6 +78,7 @@ function YourGames({ ready, onForget }: { ready: boolean; onForget: () => void }
       <div className="form-actions">
         <button className="primary" disabled={!user || syncing} onClick={() => A.syncNow()}>{syncing ? 'Pulling…' : 'Pull new games now'}</button>
         <button onClick={() => A.openReviewTab()}>Review my games…</button>
+        <button onClick={() => R.openPrep()}>Prepare for an opponent…</button>
       </div>
       {sync?.lastRun ? <div className="dim small">Last pull {new Date(sync.lastRun).toLocaleString()}: {sync.lastAdded ?? 0} new games.</div> : null}
       <div className="form-actions"><button className="link-btn" onClick={forget}>Disconnect Lichess</button></div>
