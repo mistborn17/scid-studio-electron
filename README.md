@@ -73,7 +73,7 @@ brew tap mistborn17/scid-studio-electron https://github.com/mistborn17/scid-stud
 brew install --cask scid-studio
 ```
 
-Version 0.1.0 is out on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page, for Apple silicon and Intel Macs. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open. The release build is ready to sign and notarise once an Apple Developer ID is added; see [docs/SIGNING.md](docs/SIGNING.md).
+Version 0.2.0 is out on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page, for Apple silicon and Intel Macs. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open. The release build is ready to sign and notarise once an Apple Developer ID is added; see [docs/SIGNING.md](docs/SIGNING.md).
 
 ## Build and run on a Mac
 
