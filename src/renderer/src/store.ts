@@ -68,10 +68,39 @@ export interface EcoState {
   error: string
 }
 export interface CrosstableTab { kind: 'crosstable'; id: string; preview: false }
+export interface TournamentTab { kind: 'tournament'; id: string; preview: false }
+export interface TourGame {
+  round: number
+  white: number
+  black: number
+  result?: '1-0' | '0-1' | '1/2-1/2'
+  reason?: string
+  pgn?: string
+  /** The game's number in the database it was saved to. */
+  saved?: number
+}
+/** An engine tournament: its players and settings, and the games as they are played. */
+export interface TournamentState {
+  entrants: { engineId: string; name: string; elo?: number }[]
+  /** How many times each pair meets; colours swap each time. */
+  cycles: number
+  ms: number
+  maxMoves: number
+  /** The database the games go into, or null to keep them only here. */
+  slot: number | null
+  status: 'setup' | 'running' | 'done' | 'stopped'
+  games: TourGame[]
+  current: number
+  fen: string
+  lastMove?: string
+  plies: number
+  error: string
+}
+export const initialTournament = (): TournamentState => ({ entrants: [], cycles: 2, ms: 250, maxMoves: 150, slot: null, status: 'setup', games: [], current: -1, fen: '', plies: 0, error: '' })
 export interface BookmarksTab { kind: 'bookmarks'; id: string; preview: false }
 export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -292,6 +321,7 @@ export interface State {
   mask: { file: string; data: TreeMask } | null
   /** Show only the moves the mask marks, in the tree. */
   maskOnly: boolean
+  tournament: TournamentState
   busy: string | null
   /** Practising an endgame: the computer answers with tablebase moves in this game. */
   practice: { tabId: string; color: 'white' | 'black' } | null
@@ -342,6 +372,7 @@ export const initialState = (): State => ({
   mergeOpen: false,
   mask: null,
   maskOnly: false,
+  tournament: initialTournament(),
   busy: null,
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },

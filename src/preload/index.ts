@@ -71,6 +71,7 @@ const api = {
   },
   review: { evaluate: inv('review:eval'), stop: inv('review:stop'), workers: inv('review:workers') },
   play: { move: inv('play:move'), stop: inv('play:stop') },
+  match: { move: inv('match:move'), stop: inv('match:stop') },
   repertoire: { load: inv('repertoire:load'), save: inv('repertoire:save') },
   mask: { load: inv('mask:load'), save: inv('mask:save') },
   puzzles: {

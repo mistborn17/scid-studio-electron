@@ -601,3 +601,29 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .mask-chips .dot.on { border-color: var(--fg-strong); }
 .mask-chips button.on { background: var(--sel); }
 .mask-menu input { width: 100%; box-sizing: border-box; }
+
+/* Engine tournament */
+.tournament { padding: 16px 24px; overflow: auto; height: 100%; box-sizing: border-box; font-size: 13px; }
+.tn-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.tn-head h2 { margin: 0; font-weight: 500; font-size: 18px; color: var(--fg-strong); }
+.tournament h3 { font-weight: 500; font-size: 13px; margin: 12px 0 6px; color: var(--fg-strong); }
+.tn-body { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+.tn-setup { width: 340px; display: flex; flex-direction: column; gap: 8px; }
+.tn-setup h3 { margin-top: 0; }
+.tn-players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tn-players li { display: flex; gap: 6px; align-items: center; }
+.tn-players select { flex: 1; min-width: 0; }
+.tn-setup input.num { width: 56px; }
+.tn-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.tn-opts label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tn-go { display: flex; gap: 8px; margin-top: 6px; }
+.tn-live { flex: 1; min-width: 360px; max-width: 760px; }
+.tn-now { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.tn-board { width: 280px; height: 280px; }
+.tn-table { border-collapse: collapse; width: 100%; }
+.tn-table th { text-align: left; font-weight: 500; color: var(--fg-dim); border-bottom: 1px solid var(--border2); padding: 3px 8px; }
+.tn-table td { padding: 3px 8px; border-bottom: 1px solid var(--border); }
+.tn-table .name { white-space: nowrap; }
+.tn-games .res { text-align: center; font-family: 'SF Mono', Menlo, monospace; white-space: nowrap; }
+.tn-games .reason { font-size: 12px; }
+.tn-games tr.now { background: var(--hover); }

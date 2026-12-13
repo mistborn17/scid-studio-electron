@@ -14,6 +14,7 @@ import * as Eco from './ecoActions'
 import * as Bm from './bookmarkActions'
 import * as Mg from './mergeActions'
 import * as Mk from './maskActions'
+import * as Tn from './tournamentActions'
 import * as Nv from './noveltyActions'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
@@ -50,6 +51,7 @@ export const COMMANDS: Command[] = [
   { id: 'pos.copyPgn', label: 'Game: Copy PGN', run: () => copyPgn() },
   { id: 'pos.paste', label: 'Position: Paste FEN or PGN', key: `${mod}⇧V`, run: () => paste() },
   { id: 'engine.toggle', label: 'Engine: Start / Stop Analysis', key: `${mod}E`, run: () => A.toggleEngine() },
+  { id: 'engine.tournament', label: 'Engine: Tournament Between Engines', key: `${mod}${alt}T`, run: () => Tn.openTournament() },
   { id: 'engine.toggle2', label: 'Engine: Start / Stop Second Engine', key: `${mod}${alt}E`, run: () => A.toggleEngine2() },
   { id: 'engine.add', label: 'Engine: Add Engine…', run: () => A.addEngineDialog() },
   { id: 'book.add', label: 'Books: Add Opening Book…', run: () => A.addBooksDialog() },

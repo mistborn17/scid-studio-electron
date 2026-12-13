@@ -706,7 +706,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats' | 'guess' | 'annotate' | 'appearance' | 'crosstable' | 'eco' | 'bookmarks') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats' | 'guess' | 'annotate' | 'appearance' | 'crosstable' | 'eco' | 'bookmarks' | 'tournament') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)

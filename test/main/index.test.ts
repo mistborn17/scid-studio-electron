@@ -324,6 +324,26 @@ describe('main process', () => {
     expect(evals.at(-1).quit).toHaveBeenCalled()
   })
 
+  it('runs one engine per tournament player', async () => {
+    const { call } = env
+    expect(await call('match:move', 0, { path: '/a' }, 'f1', 50, { elo: 1500 }, true, 3)).toEqual({ best: 'f1', depth: 1 })
+    expect(evals[0].cpu).toEqual({ threads: 1, share: 3 })
+    expect(evals[0].setStrength).toHaveBeenCalledWith({ elo: 1500 })
+    await call('match:move', 1, { path: '/a' }, 'f2', 50, {}, true)
+    expect(evals).toHaveLength(2)
+    expect(evals[1].cpu).toEqual({ threads: 1, share: 2 })
+    await call('match:move', 0, { path: '/a' }, 'f3', 50, {}, false)
+    expect(evals).toHaveLength(2)
+    expect(evals[0].newGame).toHaveBeenCalledTimes(1)
+    await call('match:move', 0, { path: '/b' }, 'f4', 50, {}, false)
+    expect(evals[0].quit).toHaveBeenCalled()
+    await expect(call('match:move', 2, { path: '/bad' }, 'f', 1, {}, true)).rejects.toThrow('no eval')
+    env.appEvents.get('before-quit')!()
+    expect(evals[1].quit).toHaveBeenCalled()
+    expect(await call('match:stop')).toBe(true)
+    expect(evals[2].quit).toHaveBeenCalled()
+  })
+
   it('runs one engine at a time and forwards its updates', async () => {
     const { call } = env
     expect(await call('engine:detect')).toEqual([{ id: 'd' }])

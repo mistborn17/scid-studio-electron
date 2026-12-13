@@ -87,6 +87,7 @@ export function makeStudio() {
       onProgress: on('puzzles:progress')
     },
     review: { evaluate: vi.fn(async () => ({ scoreCp: 20, best: 'e2e4', depth: 12 })), stop: vi.fn(async () => true), workers: vi.fn(async () => 1) },
+    match: { move: vi.fn(async (): Promise<any> => ({ best: 'e2e4', scoreCp: 0, depth: 1 })), stop: vi.fn(async () => true) },
     play: { move: vi.fn(async (): Promise<string | null> => 'e7e5'), stop: vi.fn(async () => true) },
     book: { lookup: vi.fn(async () => [] as any[]) },
     eco: { book: vi.fn(async () => [{ code: 'B20', name: 'Sicilian Defence', moves: '1.e4 c5' }, { code: 'B20a', name: 'Sicilian: Wing Gambit', moves: '1.e4 c5 2.b4' }, { code: 'C20', name: 'Open Game', moves: '1.e4 e5' }]) },

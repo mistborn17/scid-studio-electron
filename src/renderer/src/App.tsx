@@ -19,6 +19,7 @@ import { CrosstableEditor } from './components/CrosstableEditor'
 import { EcoEditor } from './components/EcoEditor'
 import { BookmarksEditor } from './components/BookmarksEditor'
 import { MergeDialog } from './components/MergeDialog'
+import { TournamentEditor } from './components/TournamentEditor'
 import { PuzzleEditor } from './components/PuzzleEditor'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
@@ -130,6 +131,7 @@ function TitleBar() {
     if (t.kind === 'crosstable') return 'Crosstable: ' + (s.crosstable?.event ?? '')
     if (t.kind === 'eco') return 'Openings by ECO code'
     if (t.kind === 'bookmarks') return 'Bookmarks'
+    if (t.kind === 'tournament') return 'Engine tournament'
     if (t.kind === 'cleanup') return 'Clean up ' + (s.bases.find((b) => b.slot === t.slot)?.name ?? 'database')
     if (t.kind === 'repertoire') return 'My repertoire'
     if (t.kind === 'play') return 'Play the engine'
@@ -181,6 +183,7 @@ function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'crosstable') return 'Crosstable'
   if (t.kind === 'eco') return 'ECO'
   if (t.kind === 'bookmarks') return 'Bookmarks'
+  if (t.kind === 'tournament') return 'Tournament'
   if (t.kind === 'cleanup') return 'Clean up: ' + (bases.find((b) => b.slot === t.slot)?.name ?? 'database')
   const n = t.gameNumber ? ` #${t.gameNumber}` : ''
   return t.model.title() + n
@@ -202,7 +205,7 @@ function EditorArea() {
             onDoubleClick={() => A.pinTab(t.id)}
             title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
           >
-            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : t.kind === 'annotate' ? '✍' : t.kind === 'appearance' ? '◩' : t.kind === 'crosstable' ? '▦' : t.kind === 'eco' ? '❖' : t.kind === 'bookmarks' ? '☆' : '★'}</span>
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : t.kind === 'annotate' ? '✍' : t.kind === 'appearance' ? '◩' : t.kind === 'crosstable' ? '▦' : t.kind === 'eco' ? '❖' : t.kind === 'bookmarks' ? '☆' : t.kind === 'tournament' ? '⚔' : '★'}</span>
             <span className="tab-label">{tabLabel(t, bases)}</span>
             {t.kind === 'game' && t.dirty
               ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
@@ -229,6 +232,7 @@ function EditorArea() {
         {active?.kind === 'crosstable' && <CrosstableEditor />}
         {active?.kind === 'eco' && <EcoEditor />}
         {active?.kind === 'bookmarks' && <BookmarksEditor />}
+        {active?.kind === 'tournament' && <TournamentEditor />}
         {active?.kind === 'cleanup' && <CleanupEditor key={active.id} tab={active} />}
       </div>
     </div>

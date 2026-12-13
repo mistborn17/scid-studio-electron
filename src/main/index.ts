@@ -28,6 +28,7 @@ let evalPoolKey = ''
  * machine two single-thread engines finish two games about 45% sooner than one 2-thread engine. */
 export function batchWorkers(n = cpus().length) { return Math.max(1, Math.min(4, Math.floor(n / 2))) }
 function stopEvalPool() { for (const e of evalPool.splice(0)) e?.quit(); evalPoolKey = '' }
+const matchEngines: (EvalEngine | undefined)[] = []
 let playEngine: EvalEngine | null = null
 let syncing: Promise<unknown> | null = null
 const pendingOpen: string[] = []
@@ -167,6 +168,7 @@ function buildMenu() {
       submenu: [
         { label: 'Start / Stop Analysis', accelerator: 'CmdOrCtrl+E', click: cmd('engine.toggle') },
         { label: 'Start / Stop Second Engine', accelerator: 'CmdOrCtrl+Alt+E', click: cmd('engine.toggle2') },
+        { label: 'Engine Tournament…', accelerator: 'CmdOrCtrl+Alt+T', click: cmd('engine.tournament') },
         { label: 'Add Engine…', click: cmd('engine.add') },
         { type: 'separator' },
         { label: 'Annotate This Game', accelerator: 'CmdOrCtrl+Shift+H', click: cmd('annotate.game') },
@@ -373,6 +375,21 @@ function registerIpc() {
   })
   h('play:stop', () => { playEngine?.quit(); playEngine = null; return true })
 
+  // Engine tournaments: one engine process per player, each with a share of the cores.
+  h('match:move', async (player: number, cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean, players = 2) => {
+    let e = matchEngines[player]
+    if (!e || e.config.path !== cfg.path) {
+      e?.quit()
+      e = new EvalEngine(cfg, { threads: 1, share: Math.max(2, players) })
+      matchEngines[player] = e
+      try { await e.start() } catch (err) { matchEngines[player] = undefined; throw err }
+    }
+    if (fresh) e.newGame()
+    e.setStrength(strength)
+    return e.evaluate(fen, ms)
+  })
+  h('match:stop', () => { for (const e of matchEngines.splice(0)) e?.quit(); return true })
+
   // Opening books
   h('book:lookup', (path: string, keyHex: string) => bookLookup(path, keyHex))
 
@@ -423,7 +440,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => { for (const e of engines) e?.quit(); stopEvalPool(); playEngine?.quit() })
+app.on('before-quit', () => { for (const e of engines) e?.quit(); stopEvalPool(); playEngine?.quit(); for (const e of matchEngines) e?.quit() })
 
 /** Asks where to save, then writes the games as PGN, or lays them out and prints a PDF. Deleted games are left out. */
 export async function exportGames(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null> {

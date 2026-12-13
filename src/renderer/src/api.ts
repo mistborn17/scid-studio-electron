@@ -104,6 +104,7 @@ interface StudioApi {
     workers(): Promise<number>
   }
   play: { move(cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean): Promise<string | null>; stop(): Promise<boolean> }
+  match: { move(player: number, cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean, players?: number): Promise<{ best: string; scoreCp?: number; mate?: number; depth: number }>; stop(): Promise<boolean> }
   repertoire: { load(): Promise<RepCard[]>; save(cards: RepCard[]): Promise<number> }
   mask: { load(file?: string): Promise<{ file: string; mask: TreeMask }>; save(file: string, mask: TreeMask): Promise<number> }
   puzzles: {
