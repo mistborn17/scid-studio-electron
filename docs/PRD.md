@@ -99,8 +99,35 @@ Status: Done, In progress, Planned.
 | Feature | Status |
 |---|---|
 | Opening explorer (see 6.4) | Done |
-| Import a username's newest games into a database, fetching only new games on later imports | In progress |
+| Import a username's newest games into a database, fetching only new games on later imports | Done |
+| Pull new games automatically every 15 minutes once an account is connected | Done |
 | Import broadcasts and studies | Planned |
+
+### 6.7 Learn and review
+| Feature | Status |
+|---|---|
+| Opening theory from the Wikibooks Chess Opening Theory pages, for the position on the board | Done |
+| Endgame tablebase (up to 7 pieces), with practice against perfect play | Done |
+| Opening and endgame lessons, free books and courses | Done |
+| Review the last N games from Lichess or a database: accuracy, mistakes by phase and opening, written feedback | Done |
+| Support tab (Buy Me a Coffee or Ko-fi, and UPI) | Done |
+
+### 6.8 Next features (from Lichess, Scid vs. Mac and ChessBase)
+
+Each item notes where the idea comes from. Built roughly in this order.
+
+| # | Feature | What it does | Seen in | Status |
+|---|---|---|---|---|
+| 1 | Puzzles | Solve puzzles from the free Lichess puzzle set (CC0), filtered by theme and rating, and puzzles made from your own reviewed mistakes ("learn from your mistakes") | Lichess | In progress |
+| 2 | Opponent prep | Pull any player's Lichess games, show their opening tree as White and Black, their results by opening and where they go wrong | ChessBase, Lichess | Planned |
+| 3 | Repertoire trainer | Save your own opening lines, drill them with spaced repetition, and flag new games that leave the repertoire | ChessBase | Planned |
+| 4 | Play the engine | Play against an engine at a chosen strength, with a clock, and review the game afterwards | Lichess, Scid vs. Mac, ChessBase | Planned |
+| 5 | Search | Find games by player, rating, date, result, event or ECO, and by exact position or material | Scid vs. Mac, ChessBase | Planned |
+| 6 | Board editor | Set up any position by dragging pieces, with side to move and castling rights | Lichess, Scid vs. Mac, ChessBase | Planned |
+| 7 | Eval graph and saved arrows | An evaluation chart under each game; arrows and coloured squares saved in the PGN as [%cal] and [%csl], the format Lichess and ChessBase read | Lichess, ChessBase | Planned |
+| 8 | Player stats | Rating over time, results by opening and by colour, and form over recent games | Lichess Insights, Scid vs. Mac player info, ChessBase dossier | Planned |
+| 9 | Database cleanup | Find and remove duplicate games, fix player name spellings, delete games, export to PGN and PDF | Scid vs. Mac, ChessBase | Planned |
+| 10 | Guess the move | Play through master games, guess each move, and score against the master's choice and the engine | ChessBase | Planned |
 
 ## Screenshots
 
@@ -137,9 +164,10 @@ The app as it stands, taken from the running build.
 
 1. **M1, foundation**: workbench, databases, game editor, tree, books, engines. Done.
 2. **M2, no Tcl**: Scid's C++ as a native module, Tcl removed from the build. Done.
-3. **M3, Lichess**: game import, then broadcasts and studies.
-4. **M4, search**: header, position and material search, export.
-5. **M5, release**: signed and notarized macOS build, auto-update.
+3. **M3, Lichess and learning**: game import and auto-pull, Learn tab, game review. Done.
+4. **M4, training**: puzzles, opponent prep, repertoire trainer, play the engine, guess the move (6.8 items 1 to 4 and 10).
+5. **M5, database tools**: search, board editor, eval graph and arrows, player stats, cleanup and export (6.8 items 5 to 9).
+6. **M6, release**: Homebrew install, signed and notarized macOS build, auto-update.
 
 ## 10. Open questions
 
