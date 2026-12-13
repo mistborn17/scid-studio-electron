@@ -6,6 +6,7 @@ import type { Lesson } from './lib/learn'
 import { reviewGame, summarize, mainline, playerColor, terminalScore, mistakePuzzles, GameReview, Score } from './lib/review'
 import { GameModel, MoveNode } from './lib/game'
 import { baseName } from './lib/format'
+import { findPosition, positionQuery } from './lib/search'
 
 let tabSeq = 1
 const newId = (p: string) => `${p}-${tabSeq++}`
@@ -146,6 +147,43 @@ export function closeTab(id?: string) {
   if (next) activate(next)
 }
 
+/** Shows the games of a database that match a query, in its game list. */
+export function searchBase(slot: number, query: string, searchOpen?: boolean) {
+  openList(slot)
+  const t = getState().tabs.find((x) => x.kind === 'list' && x.slot === slot)!
+  updateTab(t.id, { filter: query, ...(searchOpen == null ? {} : { searchOpen }) })
+}
+
+/** The database a search goes to: the list in view, the last list opened, the game's own, or the first with games. */
+export function searchSlot(): number | undefined {
+  const s = getState()
+  const a = activeTab(s)
+  if (a?.kind === 'list') return a.slot
+  const lists = s.tabs.filter((t) => t.kind === 'list')
+  if (lists.length) return (lists[lists.length - 1] as { slot: number }).slot
+  const g = focusGame(s)
+  if (g?.slot != null) return g.slot
+  return s.bases.find((b) => b.numGames > 0)?.slot
+}
+
+/** Opens the search form on a database's game list. */
+export function openSearch() {
+  const slot = searchSlot()
+  if (slot == null) { toast('Open a database to search first.', 'error'); return }
+  openList(slot)
+  const t = getState().tabs.find((x) => x.kind === 'list' && x.slot === slot)!
+  updateTab(t.id, { searchOpen: true })
+}
+
+/** Finds the games that reach the board position of the current game. */
+export function searchPosition() {
+  const g = focusGame()
+  if (!g) { toast('Open a game first: the search looks for its board position.', 'error'); return }
+  const slot = searchSlot()
+  if (slot == null) { toast('Open a database to search first.', 'error'); return }
+  searchBase(slot, positionQuery(g.cursor.fen))
+}
+
 export function openList(slot: number) {
   const s = getState()
   const ex = s.tabs.find((t) => t.kind === 'list' && t.slot === slot)
@@ -170,14 +208,21 @@ export function newGame(fen?: string) {
   addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, dirty: false, preview: false, rev: 0 })
 }
 
-export async function openGame(slot: number, n: number, preview = false) {
+/** Opens game `n` of a database; with `fen`, at the first move that reaches that position. */
+export async function openGame(slot: number, n: number, preview = false, fen?: string) {
   const s = getState()
   const ex = s.tabs.find((t) => t.kind === 'game' && t.slot === slot && t.gameNumber === n) as GameTab | undefined
-  if (ex) { if (!preview && ex.preview) updateTab(ex.id, { preview: false }); activate(ex.id); return }
+  if (ex) {
+    if (!preview && ex.preview) updateTab(ex.id, { preview: false })
+    const at = fen ? findPosition(ex.model, fen) : undefined
+    if (at) updateTab(ex.id, { cursor: at })
+    activate(ex.id); return
+  }
   try {
     const g = await studio.scid.game(slot, n)
     const model = GameModel.fromPgn(g.pgn)
-    addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, slot, gameNumber: n, dirty: false, preview, rev: 0 })
+    const cursor = (fen && findPosition(model, fen)) || model.root
+    addGameTab({ kind: 'game', id: newId('game'), model, cursor, slot, gameNumber: n, dirty: false, preview, rev: 0 })
   } catch (e) { toast(`Couldn't load game ${n}: ${errText(e)}`, 'error') }
 }
 

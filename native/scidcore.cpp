@@ -8,6 +8,9 @@
 #include <napi.h>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <iterator>
 #include <cmath>
 #include <functional>
 #include <stdexcept>
@@ -32,6 +35,7 @@
 #include "mfile.h"
 #include "dstring.h"
 #include "misc.h"
+#include "date.h"
 #include "charsetconverter.h"
 
 namespace {
@@ -279,23 +283,227 @@ Info info(int slot) {
     return { slot, b->name, b->memoryOnly ? b->fileName : b->fileName + ".si4", b->numGames(), b->filter->Count(), b->readOnly(), b->memoryOnly };
 }
 
-// Same rule as sc_filter textfilter: case-insensitive match on players, event, site and date.
+// ---------------------------------------------------------------- search
+//
+// The filter text is a query. Plain words match players, event, site and date,
+// as Scid's text filter does. Terms of the form key:value narrow it further:
+//   white:  black:  player: (either side; twice for a pairing)  event:  site:
+//   elo:2500 (both at least)  elo:2400-2600  welo:  belo:
+//   date:2019  date:2010-2020  date:2019.03.01-2019.06.30  (year: also works)
+//   result:1-0,draw  eco:B  eco:B20-B99  moves:20-40 (full moves)
+//   fen:"<FEN>"  with  pos:exact (default), pos:pawns or pos:material
+// Values with spaces go in quotes: white:"Carlsen, M".
+
+struct Range { uint lo = 0, hi = 0; bool set = false; };
+
+struct Query {
+    std::string text;                         // the plain words, matched as one phrase
+    std::vector<std::string> white, black, players, events, sites;
+    Range elo, welo, belo, moves;
+    dateT dateLo = 0, dateHi = 0; bool dateSet = false;
+    bool results[NUM_RESULT_TYPES] = {true, true, true, true}; bool resultSet = false;
+    ecoT ecoLo = 0, ecoHi = 0; bool ecoSet = false;
+    std::string fen; gameExactMatchT posType = GAME_EXACT_MATCH_Exact;
+};
+
+std::string lower(std::string s) { for (auto & c : s) c = (char)std::tolower((unsigned char)c); return s; }
+
+uint parseUint(const std::string & v, const std::string & key) {
+    if (v.empty() || v.find_first_not_of("0123456789") != std::string::npos) throw std::runtime_error("Can't read " + key + ":" + v + ". Use a number.");
+    return (uint)std::stoul(v);
+}
+
+Range parseRange(const std::string & v, const std::string & key, bool singleIsExact) {
+    Range r; r.set = true;
+    size_t dash = v.find('-');
+    if (dash == std::string::npos) { r.lo = parseUint(v, key); r.hi = singleIsExact ? r.lo : 0; return r; }
+    std::string a = v.substr(0, dash), b = v.substr(dash + 1);
+    r.lo = a.empty() ? 0 : parseUint(a, key);
+    r.hi = b.empty() ? 0 : parseUint(b, key);
+    return r;
+}
+
+bool inRange(const Range & r, uint x) { return x >= r.lo && (r.hi == 0 || x <= r.hi); }
+
+// A date, a year or a year and month; the upper bound of a period is its last day.
+dateT parseDate(const std::string & v, bool upper) {
+    uint y = 0, m = 0, d = 0;
+    if (sscanf(v.c_str(), "%u.%u.%u", &y, &m, &d) < 1 || y < 1 || y > YEAR_MAX) throw std::runtime_error("Can't read the date " + v + ". Use 2019, 2019.03 or 2019.03.01.");
+    if (upper) { if (!m) m = 12; if (!d) d = 31; }
+    return DATE_MAKE(y, m, d);
+}
+
+ecoT ecoBound(std::string v, bool upper) {
+    if (v.empty()) return upper ? eco_FromString("E99z4") : eco_FromString("A00");
+    if (v.size() > 3 || !eco_FromString(v.c_str())) throw std::runtime_error("Can't read the opening code " + v + ". Use B, B2, B20 or B20-B99.");
+    while (v.size() < 3) v += upper ? '9' : '0';
+    if (upper) v += "z4";
+    return eco_FromString(v.c_str());
+}
+
+Query parseQuery(const std::string & q) {
+    Query out;
+    std::vector<std::string> words;
+    size_t i = 0;
+    while (i < q.size()) {
+        while (i < q.size() && std::isspace((unsigned char)q[i])) i++;
+        if (i >= q.size()) break;
+        // key:value, where the value may be quoted
+        size_t j = i;
+        while (j < q.size() && std::isalpha((unsigned char)q[j])) j++;
+        std::string key = lower(q.substr(i, j - i));
+        static const char * keys[] = { "white", "black", "player", "event", "site", "elo", "welo", "belo", "date", "year", "result", "eco", "moves", "fen", "pos" };
+        bool known = j < q.size() && q[j] == ':' && std::find(std::begin(keys), std::end(keys), key) != std::end(keys);
+        if (!known) {
+            // A plain word (quotes kept out).
+            size_t k = i;
+            std::string w;
+            if (q[k] == '"') { k++; while (k < q.size() && q[k] != '"') w += q[k++]; if (k < q.size()) k++; }
+            else while (k < q.size() && !std::isspace((unsigned char)q[k])) w += q[k++];
+            words.push_back(w);
+            i = k;
+            continue;
+        }
+        size_t k = j + 1;
+        std::string v;
+        if (k < q.size() && q[k] == '"') { k++; while (k < q.size() && q[k] != '"') v += q[k++]; if (k < q.size()) k++; }
+        else while (k < q.size() && !std::isspace((unsigned char)q[k])) v += q[k++];
+        i = k;
+        if (v.empty()) continue;
+        if (key == "white") out.white.push_back(v);
+        else if (key == "black") out.black.push_back(v);
+        else if (key == "player") out.players.push_back(v);
+        else if (key == "event") out.events.push_back(v);
+        else if (key == "site") out.sites.push_back(v);
+        else if (key == "elo") out.elo = parseRange(v, key, false);
+        else if (key == "welo") out.welo = parseRange(v, key, false);
+        else if (key == "belo") out.belo = parseRange(v, key, false);
+        else if (key == "moves") out.moves = parseRange(v, key, false);
+        else if (key == "date" || key == "year") {
+            size_t dash = v.find('-');
+            std::string a = dash == std::string::npos ? v : v.substr(0, dash), b = dash == std::string::npos ? v : v.substr(dash + 1);
+            out.dateLo = a.empty() ? 0 : parseDate(a, false);
+            out.dateHi = b.empty() ? DATE_MAKE(YEAR_MAX, 12, 31) : parseDate(b, true);
+            out.dateSet = true;
+        } else if (key == "result") {
+            for (auto & r : out.results) r = false;
+            out.resultSet = true;
+            size_t p = 0;
+            std::string all = lower(v) + ",";
+            while (p < all.size()) {
+                size_t c = all.find(',', p);
+                std::string r = all.substr(p, c - p);
+                p = c + 1;
+                if (r.empty()) continue;
+                if (r == "1-0" || r == "white" || r == "w") out.results[RESULT_White] = true;
+                else if (r == "0-1" || r == "black" || r == "b") out.results[RESULT_Black] = true;
+                else if (r == "draw" || r == "1/2" || r == "1/2-1/2" || r == "=" || r == "d") out.results[RESULT_Draw] = true;
+                else if (r == "*" || r == "none" || r == "unfinished") out.results[RESULT_None] = true;
+                else throw std::runtime_error("Can't read result:" + r + ". Use 1-0, 0-1, draw or *.");
+            }
+        } else if (key == "eco") {
+            std::string up = v;
+            for (auto & c : up) c = (char)std::toupper((unsigned char)c);
+            size_t dash = up.find('-');
+            std::string a = dash == std::string::npos ? up : up.substr(0, dash), b = dash == std::string::npos ? up : up.substr(dash + 1);
+            out.ecoLo = ecoBound(a, false);
+            out.ecoHi = ecoBound(b, true);
+            out.ecoSet = true;
+        } else if (key == "fen") out.fen = v;
+        else if (key == "pos") {
+            std::string t = lower(v);
+            if (t == "exact") out.posType = GAME_EXACT_MATCH_Exact;
+            else if (t == "pawns") out.posType = GAME_EXACT_MATCH_Pawns;
+            else if (t == "material") out.posType = GAME_EXACT_MATCH_Material;
+            else throw std::runtime_error("Can't read pos:" + v + ". Use exact, pawns or material.");
+        }
+    }
+    for (size_t w = 0; w < words.size(); w++) out.text += (w ? " " : "") + words[w];
+    return out;
+}
+
+// For each name, whether it contains `term` (case-insensitive).
+std::vector<bool> nameMatches(Base * b, nameT type, const std::string & term) {
+    std::vector<bool> m(b->nb.GetNumNames(type));
+    for (idNumberT i = 0; i < m.size(); i++) m[i] = strCaseContains(b->nb.GetName(type, i), term.c_str());
+    return m;
+}
+
+// Whether game `i` reaches the position, as Scid's position search tests it.
+struct PositionTest {
+    Position pos;
+    gameExactMatchT type;
+    matSigT msig; uint hpSig; bool isStart;
+    std::unique_ptr<StoredLine> stored;
+    Game g;
+    PositionTest(const std::string & fen, gameExactMatchT t) : type(t) {
+        if (pos.ReadFromFEN(fen.c_str()) != OK) throw std::runtime_error("The position (fen:) could not be read.");
+        msig = matsig_Make(pos.GetMaterial());
+        hpSig = pos.GetHPSig();
+        isStart = pos.IsStdStart();
+        stored.reset(new StoredLine(&pos));
+    }
+    bool match(Base * b, IndexEntry * ie) {
+        if (ie->GetLength() == 0) return false;
+        simpleMoveT sm;
+        if (type == GAME_EXACT_MATCH_Exact) {
+            uint ply = 0;
+            if (!stored->CanMatch(ie->GetStoredLineCode(), &ply, &sm)) return false;
+            if (ply > 0) return true;
+            if (!isStart && ie->GetNumHalfMoves() == 0 && !ie->GetStartFlag()) return false;
+            if (!ie->GetStartFlag() && hpSig != HPSIG_StdStart && !hpSig_PossibleMatch(hpSig, ie->GetHomePawnData())) return false;
+        }
+        if (type != GAME_EXACT_MATCH_Pawns && msig != MATSIG_StdStart &&
+            !matsig_isReachable(msig, ie->GetFinalMatSig(), ie->GetPromotionsFlag(), ie->GetUnderPromoFlag())) return false;
+        b->bbuf.Empty();
+        if (b->gfile.ReadGame(&b->bbuf, ie->GetOffset(), ie->GetLength()) != OK) return false;
+        return g.ExactMatch(&pos, &b->bbuf, &sm, type, NULL);
+    }
+};
+
 uint applyFilter(Base * b, const std::string & text) {
     if (text == b->filterText) return b->filter->Count();
+    Query q = parseQuery(text);   // throws on a bad term, before the filter changes
     uint n = b->numGames();
     b->filter.reset(new Filter(n));
     b->filterText = text;
     if (text.empty()) return n;
+
     // Match each name once, then test games by name id.
-    std::vector<bool> players(b->nb.GetNumNames(NAME_PLAYER)), events(b->nb.GetNumNames(NAME_EVENT)), sites(b->nb.GetNumNames(NAME_SITE));
-    for (idNumberT i = 0; i < players.size(); i++) players[i] = strCaseContains(b->nb.GetName(NAME_PLAYER, i), text.c_str());
-    for (idNumberT i = 0; i < events.size(); i++) events[i] = strCaseContains(b->nb.GetName(NAME_EVENT, i), text.c_str());
-    for (idNumberT i = 0; i < sites.size(); i++) sites[i] = strCaseContains(b->nb.GetName(NAME_SITE, i), text.c_str());
+    std::vector<bool> tp, te, ts;
+    if (!q.text.empty()) { tp = nameMatches(b, NAME_PLAYER, q.text); te = nameMatches(b, NAME_EVENT, q.text); ts = nameMatches(b, NAME_SITE, q.text); }
+    std::vector<std::vector<bool>> white, black, players, events, sites;
+    for (auto & t : q.white) white.push_back(nameMatches(b, NAME_PLAYER, t));
+    for (auto & t : q.black) black.push_back(nameMatches(b, NAME_PLAYER, t));
+    for (auto & t : q.players) players.push_back(nameMatches(b, NAME_PLAYER, t));
+    for (auto & t : q.events) events.push_back(nameMatches(b, NAME_EVENT, t));
+    for (auto & t : q.sites) sites.push_back(nameMatches(b, NAME_SITE, t));
+    std::unique_ptr<PositionTest> pt;
+    if (!q.fen.empty()) pt.reset(new PositionTest(q.fen, q.posType));
+
     char date[16];
     for (uint g = 0; g < n; g++) {
         IndexEntry * ie = b->idx.FetchEntry(g);
-        bool keep = players[ie->GetWhite()] || players[ie->GetBlack()] || events[ie->GetEvent()] || sites[ie->GetSite()];
-        if (!keep) { date_DecodeToString(ie->GetDate(), date); keep = strCaseContains(date, text.c_str()); }
+        idNumberT w = ie->GetWhite(), bl = ie->GetBlack();
+        bool keep = true;
+        if (!q.text.empty()) {
+            keep = tp[w] || tp[bl] || te[ie->GetEvent()] || ts[ie->GetSite()];
+            if (!keep) { date_DecodeToString(ie->GetDate(), date); keep = strCaseContains(date, q.text.c_str()); }
+        }
+        for (auto & m : white) keep = keep && m[w];
+        for (auto & m : black) keep = keep && m[bl];
+        if (keep && players.size() == 1) keep = players[0][w] || players[0][bl];
+        if (keep && players.size() >= 2) keep = (players[0][w] && players[1][bl]) || (players[1][w] && players[0][bl]);
+        for (auto & m : events) keep = keep && m[ie->GetEvent()];
+        for (auto & m : sites) keep = keep && m[ie->GetSite()];
+        if (keep && q.elo.set) keep = inRange(q.elo, ie->GetWhiteElo()) && inRange(q.elo, ie->GetBlackElo());
+        if (keep && q.welo.set) keep = inRange(q.welo, ie->GetWhiteElo());
+        if (keep && q.belo.set) keep = inRange(q.belo, ie->GetBlackElo());
+        if (keep && q.moves.set) keep = inRange(q.moves, (ie->GetNumHalfMoves() + 1) / 2);
+        if (keep && q.dateSet) keep = ie->GetDate() >= q.dateLo && ie->GetDate() <= q.dateHi && date_GetYear(ie->GetDate()) > 0;
+        if (keep && q.resultSet) keep = q.results[ie->GetResult()];
+        if (keep && q.ecoSet) keep = ie->GetEcoCode() >= q.ecoLo && ie->GetEcoCode() <= q.ecoHi;
+        if (keep && pt) keep = pt->match(b, ie);
         if (!keep) b->filter->Set(g, 0);
     }
     return b->filter->Count();

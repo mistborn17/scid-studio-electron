@@ -97,7 +97,10 @@ function buildMenu() {
         { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
         { type: 'separator' },
         { label: 'Copy FEN', accelerator: 'CmdOrCtrl+Shift+C', click: cmd('pos.copyFen') },
-        { label: 'Paste FEN / PGN', accelerator: 'CmdOrCtrl+Shift+V', click: cmd('pos.paste') }
+        { label: 'Paste FEN / PGN', accelerator: 'CmdOrCtrl+Shift+V', click: cmd('pos.paste') },
+        { type: 'separator' },
+        { label: 'Search Games…', accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search.open') },
+        { label: 'Find Games with This Position', click: cmd('search.position') }
       ]
     },
     {

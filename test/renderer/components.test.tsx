@@ -364,7 +364,7 @@ describe('GameListEditor', () => {
     S.scid.filterText.mockImplementation(async (_s: number, f: string) => (f ? 1 : 450))
     mount()
     await tick(10)
-    const input = screen.getByPlaceholderText('Search 450 games by player, event, site or date')
+    const input = screen.getByPlaceholderText(/^Search 450 games by player/)
     fireEvent.change(input, { target: { value: 'kasp' } })
     fireEvent.keyDown(input, { key: 'a' })
     fireEvent.keyDown(input, { key: 'ArrowDown' })

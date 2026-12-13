@@ -3,6 +3,8 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { studio } from '../api'
 import { useStore, ListTab, updateTab } from '../store'
 import * as A from '../actions'
+import { SearchPanel } from './SearchPanel'
+import { searchFen } from '../lib/search'
 
 interface Row { n: number; white: string; black: string; result: string; date: string; event: string; moves: string; welo: string; belo: string; eco: string; site: string; round: string }
 
@@ -40,6 +42,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
   const [count, setCount] = useState(0)
   const [selected, setSelected] = useState(0)
   const [query, setQuery] = useState(tab.filter)
+  const [error, setError] = useState('')
   const pages = useRef(new Map<number, Row[] | 'loading'>())
   const [, force] = useState(0)
   const gen = useRef(0)
@@ -48,14 +51,23 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
   const reset = useCallback(async (filter: string) => {
     const g = ++gen.current
     pages.current.clear()
-    const c = await studio.scid.filterText(tab.slot, filter)
-    if (g !== gen.current) return
+    let c = 0
+    try {
+      c = await studio.scid.filterText(tab.slot, filter)
+      if (g !== gen.current) return
+      setError('')
+    } catch (e) {
+      if (g !== gen.current) return
+      setError(A.errText(e))
+    }
     setCount(c)
     setSelected(0)
     force((x) => x + 1)
   }, [tab.slot])
 
   useEffect(() => { reset(tab.filter) }, [tab.rev, tab.filter, reset])
+  // A search from elsewhere (the form, a position search) shows up in the box.
+  useEffect(() => { setQuery(tab.filter) }, [tab.filter])
 
   // Debounced search as you type.
   useEffect(() => {
@@ -86,7 +98,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
 
   const open = (i: number, preview: boolean) => {
     const r = rowAt(i)
-    if (r) A.openGame(tab.slot, r.n, preview)
+    if (r) A.openGame(tab.slot, r.n, preview, searchFen(tab.filter))
   }
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -115,15 +127,18 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
       <div className="list-bar">
         <input
           className="search"
-          placeholder={`Search ${base.numGames.toLocaleString()} games by player, event, site or date`}
+          placeholder={`Search ${base.numGames.toLocaleString()} games by player, event, site or date, or with terms like elo:2500 eco:B20`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); scroller.current?.focus() } e.stopPropagation() }}
         />
         <span className="count">{count.toLocaleString()} {count === 1 ? 'game' : 'games'}{query ? ` of ${base.numGames.toLocaleString()}` : ''}</span>
+        <button className={tab.searchOpen ? 'on' : ''} onClick={() => updateTab(tab.id, { searchOpen: !tab.searchOpen })} title="Search by rating, date, result, opening or position (⌘⇧F)">Search…</button>
         <button onClick={() => A.newGame()} title="New game (⌘N)">New game</button>
         {!base.readOnly && <button onClick={() => A.importPgnInto(tab.slot)}>Import PGN…</button>}
       </div>
+      {tab.searchOpen && <SearchPanel tab={tab} />}
+      {error && <div className="list-error error">{error}</div>}
       <div className="list-scroll" ref={scroller} tabIndex={0} onKeyDown={onKey}>
         <div className="list-head" style={{ width: totalW }}>
           {COLS.map((c) => <div key={c.label + c.key} className="cell" style={{ width: c.w, textAlign: c.align }}>{c.label}</div>)}
@@ -148,7 +163,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
             )
           })}
         </div>
-        {count === 0 && <div className="empty-hint pad">{query ? 'No games match.' : 'This database has no games yet. Import a PGN file or save a game into it.'}</div>}
+        {count === 0 && !error && <div className="empty-hint pad">{query ? 'No games match.' : 'This database has no games yet. Import a PGN file or save a game into it.'}</div>}
       </div>
     </div>
   )

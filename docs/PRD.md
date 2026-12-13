@@ -122,8 +122,8 @@ Each item notes where the idea comes from. Built roughly in this order.
 | 2 | Opponent prep | Pull any player's Lichess games, show their opening tree as White and Black, their results by opening and where they go wrong | ChessBase, Lichess | Done |
 | 3 | Repertoire trainer | Save your own opening lines, drill them with spaced repetition, and flag new games that leave the repertoire | ChessBase | Done |
 | 4 | Play the engine | Play against an engine at a chosen strength, with a clock, and review the game afterwards | Lichess, Scid vs. Mac, ChessBase | Done |
-| 5 | Search | Find games by player, rating, date, result, event or ECO, and by exact position or material | Scid vs. Mac, ChessBase | In progress |
-| 6 | Board editor | Set up any position by dragging pieces, with side to move and castling rights | Lichess, Scid vs. Mac, ChessBase | Planned |
+| 5 | Search | Find games by player, rating, date, result, event or ECO, and by exact position or material | Scid vs. Mac, ChessBase | Done |
+| 6 | Board editor | Set up any position by dragging pieces, with side to move and castling rights | Lichess, Scid vs. Mac, ChessBase | In progress |
 | 7 | Eval graph and saved arrows | An evaluation chart under each game; arrows and coloured squares saved in the PGN as [%cal] and [%csl], the format Lichess and ChessBase read | Lichess, ChessBase | Planned |
 | 8 | Player stats | Rating over time, results by opening and by colour, and form over recent games | Lichess Insights, Scid vs. Mac player info, ChessBase dossier | Planned |
 | 9 | Database cleanup | Find and remove duplicate games, fix player name spellings, delete games, export to PGN and PDF | Scid vs. Mac, ChessBase | Planned |

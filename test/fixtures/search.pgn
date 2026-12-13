@@ -1,0 +1,45 @@
+[Event "Wijk aan Zee"]
+[Site "Wijk aan Zee NED"]
+[Date "2019.01.20"]
+[White "Carlsen, Magnus"]
+[Black "Anand, Viswanathan"]
+[Result "1-0"]
+[WhiteElo "2835"]
+[BlackElo "2773"]
+[ECO "B90"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3 Be7 1-0
+
+[Event "Norway Chess"]
+[Site "Stavanger NOR"]
+[Date "2019.06.05"]
+[White "Anand, Viswanathan"]
+[Black "Carlsen, Magnus"]
+[Result "1/2-1/2"]
+[WhiteElo "2767"]
+[BlackElo "2875"]
+[ECO "C65"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 1/2-1/2
+
+[Event "Club game"]
+[Site "Chennai IND"]
+[Date "2015.03.10"]
+[White "Kumar, Ravi"]
+[Black "Carlsen, Magnus"]
+[Result "0-1"]
+[WhiteElo "2100"]
+[BlackElo "2865"]
+[ECO "D35"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 d5 4. cxd5 exd5 5. Bg5 c6 6. e3 Be7 7. Bd3 0-1
+
+[Event "Online blitz"]
+[Site "lichess.org"]
+[Date "2023.11.02"]
+[White "Ravi"]
+[Black "Suraj"]
+[Result "*"]
+[ECO "B20"]
+
+1. e4 c5 2. Nc3 *

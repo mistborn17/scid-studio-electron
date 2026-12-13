@@ -68,6 +68,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Promote variation" disabled={!c.parent} onClick={() => A.promoteCursor()}>⤒</button>
           <button title="Delete from here (Delete)" disabled={!c.parent} onClick={() => A.deleteFromCursor()}>✕</button>
           <button title={`Add the moves up to here to my ${flipped ? 'Black' : 'White'} repertoire`} disabled={!c.parent} onClick={() => Rep.addGameToRep(false)}>♜+</button>
+          <button title="Find games with this position" onClick={() => A.searchPosition()}>⌕</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>
