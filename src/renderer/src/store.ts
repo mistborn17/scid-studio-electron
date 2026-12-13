@@ -36,6 +36,25 @@ export interface SetupTab { kind: 'setup'; id: string; preview: false }
 export interface GuessTab { kind: 'guess'; id: string; preview: false }
 export interface AnnotateTab { kind: 'annotate'; id: string; preview: false }
 export interface AppearanceTab { kind: 'appearance'; id: string; preview: false }
+export interface NoveltyState {
+  tabId: string
+  /** The database the game is checked against. */
+  slot: number | null
+  /** Only games played before this one count, as in Scid. */
+  olderOnly: boolean
+  running: boolean
+  error?: string
+  result?: {
+    /** The move that leaves the database, or none when every position is known. */
+    nodeId: number | null
+    /** "9.f4", or '' when there is no novelty. */
+    move: string
+    text: string
+    /** The newest game that reaches the position before the novelty. */
+    example: number
+    slot: number
+  }
+}
 export interface CrosstableTab { kind: 'crosstable'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
 export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab
@@ -264,6 +283,8 @@ export interface State {
   guess: GuessState
   annotate: AnnotateState
   crosstable: CrosstableState | null
+  /** The novelty finder's result for one game. */
+  novelty: NoveltyState | null
   rep: RepState
   play: PlayState
   setup: SetupState
@@ -307,6 +328,7 @@ export const initialState = (): State => ({
   guess: initialGuess(),
   annotate: initialAnnotate(),
   crosstable: null,
+  novelty: null,
   rep: initialRep(),
   play: initialPlay(),
   setup: initialSetup(),

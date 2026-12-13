@@ -1,6 +1,8 @@
 import { useMemo, useState, useEffect } from 'react'
 import * as X from '../crosstableActions'
 import { FlagChips } from './GameFlags'
+import { NoveltyStrip } from './NoveltyStrip'
+import * as Nv from '../noveltyActions'
 import * as H from '../history'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
@@ -78,6 +80,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO'), h.get('Opening')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
         </div>
         <AnnotateStrip tabId={tab.id} />
+        <NoveltyStrip tabId={tab.id} />
         {tab.dirty && <SaveBar tab={tab} />}
         <Notation model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
         <EvalGraph model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
@@ -98,6 +101,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Set up a position from here (⌘⇧N)" onClick={() => Su.openSetup()}>✎</button>
           <button title="Annotate this game with the engine (⌘⇧H)" onClick={() => N.annotateGame(tab.id)}>✍</button>
           <button title="Tournament crosstable (⌘⇧X)" disabled={tab.slot == null} onClick={() => X.openCrosstable()}>▦</button>
+          <button title="Find the novelty: the first move no game in the database reaches (⌘⌥N)" disabled={!tab.model.root.children.length} onClick={() => Nv.findNovelty()}>✦</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>

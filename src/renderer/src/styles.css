@@ -509,3 +509,11 @@ table.ct tbody tr:hover { background: var(--hover); }
 .agree { font-size: 11px; padding: 1px 8px; border-radius: 9px; border: 1px solid var(--border2); }
 .agree.yes { color: var(--pos); border-color: var(--pos); }
 .agree.no { color: var(--neg); border-color: var(--neg); }
+
+/* novelty finder */
+.novelty-strip { flex-wrap: wrap; gap: 6px 10px; }
+.novelty-strip .novelty-text { flex: 1 1 220px; min-width: 0; }
+.novelty-strip .novelty-opts { display: flex; align-items: center; gap: 8px; }
+.novelty-strip .novelty-opts select { max-width: 140px; }
+.novelty-strip label.check { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+button.link { border: none; background: none; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; }

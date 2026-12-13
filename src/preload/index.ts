@@ -25,6 +25,7 @@ const api = {
     tree: inv('scid:tree'),
     setDeleted: inv('scid:setDeleted'),
     setFlag: inv('scid:setFlag'),
+    novelty: inv('scid:novelty'),
     gameFlags: inv('scid:gameFlags'),
     customFlags: inv('scid:customFlags'),
     setCustomFlag: inv('scid:setCustomFlag'),

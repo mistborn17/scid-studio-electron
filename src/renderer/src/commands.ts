@@ -10,6 +10,7 @@ import * as C from './cleanupActions'
 import * as Gu from './guessActions'
 import * as N from './annotateActions'
 import * as X from './crosstableActions'
+import * as Nv from './noveltyActions'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
 const mod = mac ? '⌘' : 'Ctrl+'
@@ -19,6 +20,7 @@ export interface Command { id: string; label: string; key?: string; run: () => v
 
 export const COMMANDS: Command[] = [
   { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
+  { id: 'game.novelty', label: 'Game: Find Novelty', key: `${mod}${alt}N`, run: () => Nv.findNovelty() },
   { id: 'game.crosstable', label: 'Game: Tournament Crosstable', key: `${mod}⇧X`, run: () => X.openCrosstable() },
   { id: 'edit.undo', label: 'Edit: Undo', key: `${mod}Z`, run: () => A.undo() },
   { id: 'edit.redo', label: 'Edit: Redo', key: mod === '⌘' ? '⌘⇧Z' : 'Ctrl+Y', run: () => A.redo() },

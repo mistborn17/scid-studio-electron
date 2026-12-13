@@ -4,6 +4,9 @@ import { resourcesDir } from './paths'
 
 /** Scid's C++ database engine, loaded as a Node-API module (native/scidcore.cpp). */
 export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; memoryOnly: boolean; clipbase: boolean }
+/** The first position of a line (index into it, 0 the start) that no game reaches, or -1;
+ * how many games reach the position before it, and the newest of them. */
+export interface NoveltyResult { first: number; games: number; example: number; searched: number }
 export interface TreeRow { san: string; uci: string; total: number; pct: number; score: number; white: number; draws: number; black: number; elo: number | null; perf: number | null; year: number | null; eco: string }
 
 interface Native {
@@ -22,6 +25,7 @@ interface Native {
   tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
   setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
   setFlag(slot: number, nums: number[], flag: string, on: boolean): Promise<number>
+  novelty(slot: number, fen: string, moves: string[], before: string, skip: number): Promise<NoveltyResult>
   gameFlags(slot: number, n: number): Promise<string>
   customFlags(slot: number): Promise<string[]>
   setCustomFlag(slot: number, c: number, name: string): Promise<void>
@@ -102,6 +106,7 @@ export class ScidCore {
   tree(slot: number, fen: string, uciMoves: string[]) { return this.m.tree(slot, fen, uciMoves) }
   setDeleted(slot: number, nums: number[], on: boolean) { return this.m.setDeleted(slot, nums, on) }
   setFlag(slot: number, nums: number[], flag: string, on: boolean) { return this.m.setFlag(slot, nums, flag, on) }
+  novelty(slot: number, fen: string, moves: string[], before = '', skip = 0) { return this.m.novelty(slot, fen, moves, before, skip) }
   gameFlags(slot: number, n: number) { return this.m.gameFlags(slot, n) }
   customFlags(slot: number) { return this.m.customFlags(slot) }
   setCustomFlag(slot: number, c: number, name: string) { return this.m.setCustomFlag(slot, c, name) }

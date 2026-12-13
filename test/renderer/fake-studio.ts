@@ -29,6 +29,7 @@ export function makeStudio() {
       tree: vi.fn(async () => [] as any[]),
       setDeleted: vi.fn(async (_s: number, nums: number[]) => nums.length),
       setFlag: vi.fn(async (_s: number, nums: number[]) => nums.length),
+      novelty: vi.fn(async () => ({ first: 3, games: 12, example: 7, searched: 100 })),
       gameFlags: vi.fn(async () => ''),
       customFlags: vi.fn(async () => ['', '', '', '', '', '']),
       setCustomFlag: vi.fn(async () => undefined),

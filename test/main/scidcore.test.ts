@@ -237,4 +237,26 @@ describe('ScidCore cleanup', () => {
     expect((await scid.customFlags(again.slot))[2]).toBe('Repertoi')   // Scid keeps 8 letters
     await scid.close(again.slot)
   })
+
+  it('finds the first position of a line that no game reaches', async () => {
+    const D = (w: string, moves: string, date: string) => `[Event "E"]\n[Date "${date}"]\n[White "${w}"]\n[Black "X"]\n[Result "*"]\n\n${moves} *\n\n`
+    const b = await scid.create(join(dir, 'novel'))
+    await scid.importText(b.slot,
+      D('Old', '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6', '2000.01.01') +
+      D('Transposer', '1. Nf3 Nc6 2. e4 e5 3. Bc4', '2001.01.01') +          // reaches 1.e4 e5 2.Nf3 Nc6 by another order
+      D('New', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3', '2020.01.01'))
+    const italian = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6']
+    // In all games, 3...Bc5 4.c3 is known from game 3; 4...Nf6 is the novelty.
+    expect(await scid.novelty(b.slot, '', italian, '', 0)).toEqual({ first: 8, games: 1, example: 3, searched: 3 })
+    // Before 2020 only the first two count: 3.Bc4 is known by transposition, 3...Bc5 is new.
+    expect(await scid.novelty(b.slot, '', italian, '2020.01.01', 0)).toEqual({ first: 6, games: 1, example: 2, searched: 2 })
+    // Leaving game 3 out (it is the game being checked) gives the same.
+    expect((await scid.novelty(b.slot, '', italian, '', 3)).first).toBe(6)
+    // A line every game passes through has no novelty.
+    expect(await scid.novelty(b.slot, '', ['e2e4', 'e7e5'], '', 0)).toEqual({ first: -1, games: 2, example: 3, searched: 3 })
+    // A start no game has is new at once.
+    expect(await scid.novelty(b.slot, '8/8/8/8/8/8/8/K6k w - - 0 1', [], '', 0)).toMatchObject({ first: 0, games: 0, example: 0 })
+    await expect(scid.novelty(b.slot, '', ['e2e5'], '', 0)).rejects.toThrow('Invalid move e2e5.')
+    await scid.close(b.slot)
+  })
 })

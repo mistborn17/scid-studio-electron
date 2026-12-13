@@ -17,6 +17,7 @@
 #include <functional>
 #include <stdexcept>
 #include <map>
+#include <unordered_map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -818,6 +819,71 @@ void setupPosition(Position & pos, const std::string & fen, const std::vector<st
     }
 }
 
+
+// ---------------------------------------------------------------- novelty
+//
+// Scid's novelty finder: the first position of a line that no game in the base reaches,
+// by any move order. With `before` set (a date), only older games count; `skip` leaves
+// out the game itself. One pass over the base: each game is replayed until it runs out of
+// the material the line still has, and every line position it passes through is marked.
+
+struct NoveltyResult { int first = -1; uint games = 0; uint example = 0; uint searched = 0; };
+
+NoveltyResult novelty(Base * b, const std::string & fen, const std::vector<std::string> & moves, const std::string & before, uint skip) {
+    std::vector<Position> line(moves.size() + 1);
+    setupPosition(line[0], fen, {});
+    for (size_t i = 0; i < moves.size(); i++) {
+        line[i + 1].CopyFrom(&line[i]);
+        simpleMoveT sm;
+        if (line[i + 1].ReadCoordMove(&sm, moves[i].c_str(), false) != OK) throw std::runtime_error("Invalid move " + moves[i] + ".");
+        line[i + 1].DoSimpleMove(&sm);
+    }
+    size_t n = line.size();
+    std::unordered_multimap<uint64_t, uint> index;
+    auto keyOf = [](Position & p) { return ((uint64_t)p.HashValue() << 32) ^ p.PawnHashValue() ^ (uint64_t)p.GetToMove(); };
+    for (uint i = 0; i < n; i++) index.emplace(keyOf(line[i]), i);
+    uint lastMaterial = line[n - 1].TotalMaterial();
+    dateT limit = 0;
+    if (!before.empty()) limit = date_EncodeFromString(before.c_str());
+
+    std::vector<uint> count(n, 0), example(n, 0);
+    std::vector<dateT> exampleDate(n, 0);
+    std::vector<char> seen(n);
+    NoveltyResult r;
+    Game g;
+    for (uint gi = 0; gi < b->numGames(); gi++) {
+        if (gi + 1 == skip) continue;
+        IndexEntry * ie = b->idx.FetchEntry(gi);
+        if (ie->GetDeleteFlag() || ie->GetLength() == 0) continue;
+        dateT d = ie->GetDate();
+        if (limit && (date_GetYear(d) == 0 || d >= limit)) continue;
+        b->bbuf.Empty();
+        if (b->gfile.ReadGame(&b->bbuf, ie->GetOffset(), ie->GetLength()) != OK) continue;
+        g.Clear();
+        if (g.Decode(&b->bbuf, GAME_DECODE_NONE) != OK) continue;
+        r.searched++;
+        g.MoveToPly(0);
+        std::fill(seen.begin(), seen.end(), 0);
+        for (;;) {
+            Position * p = g.GetCurrentPos();
+            if (p->TotalMaterial() < lastMaterial) break;   // pieces never come back
+            auto range = index.equal_range(keyOf(*p));
+            for (auto it = range.first; it != range.second; ++it) {
+                uint i = it->second;
+                if (seen[i] || line[i].Compare(p) != 0) continue;
+                seen[i] = 1;
+                count[i]++;
+                if (!example[i] || d > exampleDate[i]) { example[i] = gi + 1; exampleDate[i] = d; }
+            }
+            if (g.MoveForward() != OK) break;
+        }
+    }
+    for (uint i = 0; i < n; i++) if (!count[i]) { r.first = (int)i; break; }
+    uint known = r.first < 0 ? n - 1 : (r.first > 0 ? r.first - 1 : 0);
+    if (r.first != 0) { r.games = count[known]; r.example = example[known]; }
+    return r;
+}
+
 // ---------------------------------------------------------------- cleanup
 //
 // Ports of Scid's maintenance tools: delete flags, compacting, duplicate games,
@@ -1263,6 +1329,29 @@ Napi::Value ImportText(const Napi::CallbackInfo & a) {
     });
 }
 
+Napi::Value NoveltyFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string fen = str(a, 1);
+    std::vector<std::string> moves;
+    if (a.Length() > 2 && a[2].IsArray()) {
+        auto arr = a[2].As<Napi::Array>();
+        for (uint32_t i = 0; i < arr.Length(); i++) moves.push_back(arr.Get(i).As<Napi::String>().Utf8Value());
+    }
+    std::string before = str(a, 3);
+    uint skip = a.Length() > 4 && a[4].IsNumber() ? a[4].As<Napi::Number>().Uint32Value() : 0;
+    return run(a.Env(), [=]() -> Job {
+        NoveltyResult r = novelty(getBase(slot), fen, moves, before, skip);
+        return [r](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            o.Set("first", r.first);
+            o.Set("games", r.games);
+            o.Set("example", r.example);
+            o.Set("searched", r.searched);
+            return o;
+        };
+    });
+}
+
 Napi::Value Tree(const Napi::CallbackInfo & a) {
     int slot = (int)num(a, 0);
     std::string fen = str(a, 1);
@@ -1516,6 +1605,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("importText", Napi::Function::New(env, ImportText));
     exports.Set("tree", Napi::Function::New(env, Tree));
     exports.Set("setDeleted", Napi::Function::New(env, SetDeleted));
+    exports.Set("novelty", Napi::Function::New(env, NoveltyFn));
     exports.Set("setFlag", Napi::Function::New(env, SetFlagFn));
     exports.Set("gameFlags", Napi::Function::New(env, GameFlagsFn));
     exports.Set("customFlags", Napi::Function::New(env, CustomFlagsFn));

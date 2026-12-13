@@ -54,6 +54,7 @@ interface StudioApi {
     tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
     setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
     setFlag(slot: number, nums: number[], flag: string, on: boolean): Promise<number>
+    novelty(slot: number, fen: string, moves: string[], before: string, skip: number): Promise<{ first: number; games: number; example: number; searched: number }>
     gameFlags(slot: number, n: number): Promise<string>
     customFlags(slot: number): Promise<string[]>
     setCustomFlag(slot: number, c: number, name: string): Promise<void>

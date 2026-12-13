@@ -119,6 +119,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Search Games…', accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search.open') },
         { label: 'Find Games with This Position', click: cmd('search.position') },
+        { label: 'Find Novelty', accelerator: 'CmdOrCtrl+Alt+N', click: cmd('game.novelty') },
         { label: 'Tournament Crosstable', accelerator: 'CmdOrCtrl+Shift+X', click: cmd('game.crosstable') }
       ]
     },
@@ -240,6 +241,7 @@ function registerIpc() {
   h('scid:importText', (slot: number, pgn: string) => scid.importText(slot, pgn))
   h('scid:tree', (slot: number, fen: string, uciMoves: string[]) => scid.tree(slot, fen, uciMoves))
   h('scid:setDeleted', (slot: number, nums: number[], on: boolean) => scid.setDeleted(slot, nums, on))
+  h('scid:novelty', (slot: number, fen: string, moves: string[], before: string, skip: number) => scid.novelty(slot, fen, moves, before, skip))
   h('scid:setFlag', (slot: number, nums: number[], flag: string, on: boolean) => scid.setFlag(slot, nums, flag, on))
   h('scid:gameFlags', (slot: number, n: number) => scid.gameFlags(slot, n))
   h('scid:customFlags', (slot: number) => scid.customFlags(slot))
