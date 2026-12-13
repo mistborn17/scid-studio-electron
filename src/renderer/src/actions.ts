@@ -3,6 +3,8 @@ import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTa
 import { leavePlay } from './playActions'
 import type { LichessSync, SyncResult } from './api'
 import type { Lesson } from './lib/learn'
+import { withText, withShapes, withEval, parseAnnot } from './lib/annot'
+import type { DrawShape } from 'chessground/draw'
 import { reviewGame, summarize, mainline, playerColor, terminalScore, mistakePuzzles, GameReview, Score } from './lib/review'
 import { GameModel, MoveNode } from './lib/game'
 import { baseName } from './lib/format'
@@ -320,11 +322,64 @@ export function promoteCursor() {
   changed(t, t.cursor)
 }
 
+/** Sets the words of the comment at the cursor. Arrows, squares and scores in it stay. */
 export function setComment(text: string) {
   const t = gameTab(); if (!t) return
-  if (t.cursor === t.model.root) t.model.gameComment = text
-  else t.cursor.comment = text
+  if (t.cursor === t.model.root) t.model.gameComment = withText(t.model.gameComment, text)
+  else t.cursor.comment = withText(t.cursor.comment, text)
   changed(t, t.cursor)
+}
+
+/** Saves the arrows and squares drawn on the board into the comment at the cursor. */
+export function setShapes(shapes: DrawShape[], tabId?: string) {
+  const t = tabId ? (getState().tabs.find((x) => x.id === tabId) as GameTab | undefined) : gameTab()
+  if (!t || t.kind !== 'game') return
+  const c = t.cursor
+  const before = c === t.model.root ? t.model.gameComment : c.comment
+  const after = withShapes(before, shapes)
+  if (after === before) return
+  if (c === t.model.root) t.model.gameComment = after
+  else c.comment = after
+  changed(t, c)
+}
+
+// ---------- the eval graph ----------
+const GAME_EVAL_MS = 400
+let gameEvalRun = 0
+
+/** Scores every main-line move that has no [%eval] yet, for the graph under the game. */
+export async function evaluateGame() {
+  const s = getState()
+  const t = focusGame(s); if (!t) return
+  const cfg = s.settings?.engines.find((e) => e.id === s.activeEngine) ?? s.settings?.engines[0]
+  if (!cfg) { setState({ gameEval: { tabId: t.id, done: 0, total: 0, error: 'Add an engine first, such as the built-in Stockfish.' } }); return }
+  const todo = mainline(t.model).slice(1).filter((n) => !parseAnnot(n.comment).eval && !terminalScore(n.fen))
+  if (!todo.length) return
+  const run = ++gameEvalRun
+  const tabId = t.id
+  setState({ gameEval: { tabId, done: 0, total: todo.length, error: '' } })
+  try {
+    for (let i = 0; i < todo.length; i++) {
+      const n = todo[i]
+      const e = await studio.review.evaluate(cfg, n.fen, GAME_EVAL_MS)
+      if (run !== gameEvalRun) return
+      const tab = getState().tabs.find((x) => x.id === tabId) as GameTab | undefined
+      if (!tab) { setState({ gameEval: null }); return }
+      const sign = n.fen.split(' ')[1] === 'w' ? 1 : -1
+      n.comment = withEval(n.comment, e.mate != null ? { mate: e.mate * sign } : { cp: (e.scoreCp ?? 0) * sign })
+      updateTab(tabId, { dirty: true, preview: false, rev: tab.rev + 1 })
+      setState({ gameEval: { tabId, done: i + 1, total: todo.length, error: '' } })
+    }
+    setState({ gameEval: null })
+  } catch (e) {
+    if (run === gameEvalRun) setState({ gameEval: { tabId, done: 0, total: 0, error: errText(e) } })
+  }
+}
+
+export function stopGameEval() {
+  gameEvalRun++
+  setState({ gameEval: null })
+  studio.review.stop()
 }
 
 export function toggleNag(nag: number) {

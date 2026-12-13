@@ -5,6 +5,8 @@ import { useStore, GameTab } from '../store'
 import { Board } from './Board'
 import { Notation } from './Notation'
 import { EvalBar } from './EvalBar'
+import { EvalGraph } from './EvalGraph'
+import { parseAnnot, visibleText } from '../lib/annot'
 import { Splitter } from './Splitter'
 import * as A from '../actions'
 import * as Rep from '../repActions'
@@ -30,6 +32,9 @@ export function GameEditor({ tab }: { tab: GameTab }) {
     modifiers: { lineWidth: i === 0 ? 12 : 7 }
   })), [lines])
 
+  const ownComment = c.parent ? c.comment : tab.model.gameComment
+  const drawn = useMemo(() => parseAnnot(ownComment).shapes, [ownComment, c.id])
+
   const h = tab.model.headers
   const welo = h.get('WhiteElo'), belo = h.get('BlackElo')
 
@@ -44,6 +49,8 @@ export function GameEditor({ tab }: { tab: GameTab }) {
             check={c.check}
             orientation={flipped ? 'black' : 'white'}
             shapes={shapes}
+            drawn={drawn}
+            onDraw={(sh) => A.setShapes(sh, tab.id)}
             onMove={(o, d, p) => A.boardMove(o, d, p)}
           />
         </div>
@@ -59,6 +66,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
         </div>
         <Notation model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
+        <EvalGraph model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
         <div className="toolbar">
           <button title="Start (Home)" onClick={() => A.nav('start')}>⏮</button>
           <button title="Back (←)" onClick={() => A.nav('prev')}>◀</button>
@@ -76,7 +84,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>
           ))}
         </div>
-        <CommentBox key={`${tab.id}-${c.id}`} initial={c.parent ? c.comment : tab.model.gameComment} label={c.parent ? `Comment after ${c.san}` : 'Game comment'} />
+        <CommentBox key={`${tab.id}-${c.id}`} initial={visibleText(ownComment)} label={c.parent ? `Comment after ${c.san}` : 'Game comment'} />
         <HeaderEditor tab={tab} />
       </div>
     </div>

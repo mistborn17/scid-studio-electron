@@ -17,14 +17,22 @@ interface Props {
   /** Only this side's pieces can be moved (default: the side to move). */
   movableColor?: 'white' | 'black' | 'none'
   onMove: (orig: string, dest: string, promotion?: string) => void
+  /** Arrows and squares the user drew, saved with the position. */
+  drawn?: DrawShape[]
+  /** Called when the user draws or erases an arrow or a square. */
+  onDraw?: (shapes: DrawShape[]) => void
 }
 
 /** Lichess's board (chessground): instant drag and click moves, premove-free analysis mode. */
-export function Board({ fen, lastMove, check, orientation, shapes, resetKey, movableColor, onMove }: Props) {
+export function Board({ fen, lastMove, check, orientation, shapes, resetKey, movableColor, onMove, drawn, onDraw }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
   const moveRef = useRef(onMove)
   moveRef.current = onMove
+  const drawRef = useRef(onDraw)
+  drawRef.current = onDraw
+  const drawnRef = useRef(drawn)
+  drawnRef.current = drawn
   const [promo, setPromo] = useState<{ orig: string; dest: string; color: 'white' | 'black' } | null>(null)
 
   useEffect(() => {
@@ -34,7 +42,7 @@ export function Board({ fen, lastMove, check, orientation, shapes, resetKey, mov
       movable: { free: false, showDests: true, events: {} },
       premovable: { enabled: false },
       draggable: { enabled: true, showGhost: true },
-      drawable: { enabled: true, defaultSnapToValidMove: true },
+      drawable: { enabled: true, defaultSnapToValidMove: true, eraseOnClick: false, onChange: (sh) => drawRef.current?.(sh.map((x) => ({ ...x }))) },
       coordinates: true
     })
     return () => api.current?.destroy()
@@ -51,6 +59,7 @@ export function Board({ fen, lastMove, check, orientation, shapes, resetKey, mov
       orientation,
       check: check ? turn : false,
       lastMove: lm,
+      drawable: { shapes: [...(drawnRef.current ?? [])] },
       movable: {
         color: movableColor === 'none' ? undefined : movableColor ?? turn,
         dests,
@@ -71,6 +80,7 @@ export function Board({ fen, lastMove, check, orientation, shapes, resetKey, mov
   }, [fen, lastMove, check, orientation, resetKey, movableColor])
 
   useEffect(() => { api.current?.setAutoShapes(shapes ?? []) }, [shapes])
+  useEffect(() => { api.current?.setShapes([...(drawn ?? [])]) }, [drawn])
 
   const pick = (role: string) => {
     if (!promo) return

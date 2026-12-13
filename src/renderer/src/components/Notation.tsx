@@ -2,6 +2,7 @@ import { prettyResult } from '../lib/format'
 import { memo, useEffect, useRef, ReactNode } from 'react'
 import type { GameModel, MoveNode } from '../lib/game'
 import { moveLabel, nagText } from '../lib/game'
+import { visibleText } from '../lib/annot'
 import { setCursor } from '../actions'
 
 interface Props { model: GameModel; rev: number; cursorId: number; tabId: string }
@@ -36,7 +37,8 @@ export function Notation({ model, rev, cursorId, tabId }: Props) {
 
 const Tree = memo(function Tree({ model }: { model: GameModel; rev: number }) {
   const out: ReactNode[] = []
-  if (model.gameComment) out.push(<div key="gc" className="cmt block">{model.gameComment}</div>)
+  const gc = visibleText(model.gameComment)
+  if (gc) out.push(<div key="gc" className="cmt block">{gc}</div>)
   const first = model.root.children[0]
   if (first) out.push(<Line key="main" first={first} depth={0} />)
   else out.push(<div key="empty" className="empty-hint">Make a move on the board to start.</div>)
@@ -50,7 +52,7 @@ function Line({ first, depth }: { first: MoveNode; depth: number }) {
   let n: MoveNode | undefined = first
   let force = true
   while (n) {
-    if (n.startComment) { parts.push(<span key={`sc${n.id}`} className="cmt">{n.startComment}</span>); force = true }
+    if (visibleText(n.startComment)) { parts.push(<span key={`sc${n.id}`} className="cmt">{visibleText(n.startComment)}</span>); force = true }
     const label = moveLabel(n, force)
     parts.push(
       <span key={n.id} data-id={n.id} className={'mv' + (depth === 0 ? ' main' : '')}>
@@ -60,7 +62,8 @@ function Line({ first, depth }: { first: MoveNode; depth: number }) {
       </span>
     )
     force = false
-    if (n.comment) { parts.push(<span key={`c${n.id}`} className="cmt">{n.comment}</span>); force = true }
+    const text = visibleText(n.comment)
+    if (text) { parts.push(<span key={`c${n.id}`} className="cmt">{text}</span>); force = true }
     const p: MoveNode = n.parent!
     if (p.children[0] === n && p.children.length > 1) {
       const vars = p.children.slice(1).map((v) => (

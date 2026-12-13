@@ -7,6 +7,8 @@ import type { RepCard, Deviation } from './lib/repertoire'
 import { startSetup, SetupPos } from './lib/setup'
 import { GameModel, MoveNode } from './lib/game'
 
+export interface GameEvalState { tabId: string; done: number; total: number; error: string }
+
 export interface GameTab {
   kind: 'game'
   id: string
@@ -174,6 +176,8 @@ export interface State {
   rep: RepState
   play: PlayState
   setup: SetupState
+  /** Evaluating the moves of an open game for its eval graph. */
+  gameEval: GameEvalState | null
 }
 
 export const initialState = (): State => ({
@@ -206,7 +210,8 @@ export const initialState = (): State => ({
   prep: initialPrep(),
   rep: initialRep(),
   play: initialPlay(),
-  setup: initialSetup()
+  setup: initialSetup(),
+  gameEval: null
 })
 let state: State = initialState()
 
