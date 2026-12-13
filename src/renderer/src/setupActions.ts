@@ -3,6 +3,7 @@ import { openModel, singleTab, searchBase, searchSlot, toastError } from './acti
 import { GameModel } from './lib/game'
 import { fromFen, toFen, problem, place, swapColors, startSetup, EMPTY_BOARD_FEN, SetupPos } from './lib/setup'
 import { positionQuery } from './lib/search'
+import { chess960Fen, randomChess960 } from './lib/chess960'
 
 const patch = (p: Partial<SetupState>) => setState((s) => ({ setup: { ...s.setup, ...p } }))
 const setup = () => getState().setup
@@ -38,6 +39,11 @@ export function setEp(ep: string) { setPos({ ep }) }
 export function setMoveNumber(fullmove: number) { setPos({ fullmove: Math.max(1, Math.floor(fullmove) || 1) }) }
 
 export function startPosition() { patch({ pos: startSetup(), fenError: '' }) }
+/** Sets up Chess960 start position `n`, or a random one. */
+export function chess960Position(n: number = randomChess960()) {
+  patch({ pos: { ...fromFen(chess960Fen(n))!, chess960: true }, fenError: '', fenText: '' })
+}
+export function setChess960(on: boolean) { setPos({ chess960: on }) }
 export function clearBoard() { setPos({ board: EMPTY_BOARD_FEN, castling: '-', ep: '-' }) }
 export function flipSetup() { patch({ orientation: setup().orientation === 'white' ? 'black' : 'white' }) }
 /** Swaps the colours of all pieces, so the same position can be studied from the other side. */
@@ -67,7 +73,9 @@ function readyFen(): string | null {
 export function playFromSetup() {
   const fen = readyFen()
   if (!fen) return
-  openModel(new GameModel(fen))
+  const m = new GameModel(fen)
+  if (setup().pos.chess960) m.headers.set('Variant', 'Chess960')
+  openModel(m)
 }
 
 /** Finds the games in a database that reach the position. */

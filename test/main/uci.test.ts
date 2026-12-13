@@ -50,6 +50,10 @@ describe('UciEngine', () => {
     e.analyse('8/8/8/8/8/8/8/K5k1 w - - 0 1', [], 1)
     e.analyse('8/8/8/8/8/8/8/K4k2 w - - 0 1', [], 1) // still waiting for bestmove
     const u = await nextUpdate(e, (x) => x.fen.startsWith('8/8/8/8/8/8/8/K4k2') && x.running)
+    // A Chess960 position needs the engine's Chess960 mode, where it has one.
+    e.options['UCI_Chess960'] = { type: 'check' }
+    e.analyse('bqnb1rkr/pppppppp/8/8/8/8/PPPPPPPP/BQNB1RKR w KQkq - 0 1', [], 1)
+    await nextUpdate(e, (x) => x.fen.startsWith('bqnb1rkr') && x.running)
     expect(u.lines).toEqual([])
     const idle = nextUpdate(e, (x) => !x.running)
     e.stop()
@@ -137,6 +141,23 @@ describe('EvalEngine', () => {
     await plain.start()
     plain.setStrength({ elo: 1500 })
     expect((await plain.evaluate('opts', 10)).best).toBe('-/-/-/-')
+  })
+
+  it('switches Chess960 castling on and off to suit the position', async () => {
+    process.env.FAKE_STRENGTH = '1'
+    const e = makeEval()
+    await e.start()
+    delete process.env.FAKE_STRENGTH
+    const std = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 #960'
+    const frc = 'bqnb1rkr/pppppppp/8/8/8/8/PPPPPPPP/BQNB1RKR w KQkq - 0 1 #960'
+    expect((await e.evaluate(std, 10)).best).toBe('-')
+    expect((await e.evaluate(frc, 10)).best).toBe('true')
+    expect((await e.evaluate(frc, 10)).best).toBe('true')
+    expect((await e.evaluate(std, 10)).best).toBe('false')
+    // An engine without the option is sent nothing.
+    const plain = makeEval()
+    await plain.start()
+    expect((await plain.evaluate(frc, 10)).best).toBe('-')
   })
 
   it('fails the search when the engine stops, and every later one', async () => {

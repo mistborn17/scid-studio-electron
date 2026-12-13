@@ -5,6 +5,7 @@ import { cpus } from 'os'
 import { join } from 'path'
 import type { EngineConfig } from './settings'
 import { resourcesDir } from './paths'
+import { needs960 } from '../renderer/src/lib/chess960'
 
 /** Stored engine path for the bundled WebAssembly Stockfish; resolved at start. */
 export const BUILTIN_STOCKFISH = 'builtin:stockfish-lite'
@@ -83,6 +84,14 @@ export class UciEngine extends EventEmitter {
   }
 
   private send(cmd: string) { this.proc?.stdin.write(cmd + '\n') }
+  private is960 = false
+  /** Turns the engine's Chess960 mode on or off to suit the position, so castling moves read right. */
+  private variant(fen: string) {
+    const want = needs960(fen)
+    if (want === this.is960 || !this.options['UCI_Chess960']) return
+    this.is960 = want
+    this.send(`setoption name UCI_Chess960 value ${want}`)
+  }
 
   private onLine(line: string, onReady: () => void) {
     if (line.startsWith('id name ')) { this.name = line.slice(8); return }
@@ -165,6 +174,7 @@ export class UciEngine extends EventEmitter {
     this.lines.clear()
     this.current = { fen: t.fen, moves: t.moves }
     if (this.options['MultiPV']) this.send(`setoption name MultiPV value ${t.multipv}`)
+    this.variant(t.fen)
     this.send(`position fen ${t.fen}${t.moves.length ? ' moves ' + t.moves.join(' ') : ''}`)
     this.send('go infinite')
     this.searching = true
@@ -245,6 +255,14 @@ export class EvalEngine {
   }
 
   private send(cmd: string) { this.proc?.stdin.write(cmd + '\n') }
+  private is960 = false
+  /** Turns the engine's Chess960 mode on or off to suit the position, so castling moves read right. */
+  private variant(fen: string) {
+    const want = needs960(fen)
+    if (want === this.is960 || !this.opts['UCI_Chess960']) return
+    this.is960 = want
+    this.send(`setoption name UCI_Chess960 value ${want}`)
+  }
 
   private onLine(line: string) {
     if (line.startsWith('id name ')) { this.name = line.slice(8); return }
@@ -300,6 +318,7 @@ export class EvalEngine {
       if (!this.proc) return reject(new Error('The engine stopped.'))
       this.last = { depth: 0 }
       this.onBest = (best) => (this.proc || best ? resolve({ ...this.last, best: best === '(none)' ? '' : best }) : reject(new Error('The engine stopped.')))
+      this.variant(fen)
       this.send(`position fen ${fen}`)
       this.send(depth ? `go depth ${Math.max(1, Math.min(60, Math.round(depth)))}` : `go movetime ${Math.max(10, Math.round(ms))}`)
     })

@@ -73,6 +73,12 @@ export function PlayEditor() {
                   <option value="random">Either, at random</option>
                 </select>
               </label>
+              <label>Chess
+                <select value={p.variant} onChange={(e) => Pl.setPlayOptions({ variant: e.target.value as typeof p.variant })}>
+                  <option value="standard">Standard</option>
+                  <option value="chess960">Chess960 (random start)</option>
+                </select>
+              </label>
               <label>Level
                 <select value={p.level} onChange={(e) => Pl.setPlayOptions({ level: Number(e.target.value) })}>
                   {PLAY_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.level} ({l.label})</option>)}

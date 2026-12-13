@@ -47,6 +47,7 @@ export function TournamentEditor() {
             <label>Games per pair <select aria-label="Games per pair" disabled={busy} value={t.cycles} onChange={(e) => Tn.setTournamentOptions({ cycles: Number(e.target.value) })}>{[1, 2, 4, 6].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
             <label>Time per move <select aria-label="Time per move" disabled={busy} value={t.ms} onChange={(e) => Tn.setTournamentOptions({ ms: Number(e.target.value) })}>{TIMES.map(([ms, l]) => <option key={ms} value={ms}>{l}</option>)}</select></label>
             <label>Draw after <span><input aria-label="Draw after moves" className="num" disabled={busy} value={t.maxMoves} onChange={(e) => Tn.setTournamentOptions({ maxMoves: Math.max(20, Number(e.target.value) || 20) })} /> moves</span></label>
+            <label className="check"><span>Chess960</span><input type="checkbox" aria-label="Chess960" disabled={busy} checked={t.chess960} onChange={(e) => Tn.setTournamentOptions({ chess960: e.target.checked })} /></label>
             <label>Save games to <select aria-label="Save games to" disabled={busy} value={t.slot ?? ''} onChange={(e) => Tn.setTournamentOptions({ slot: e.target.value === '' ? null : Number(e.target.value) })}>
               <option value="">Don't save</option>
               {bases.map((b) => <option key={b.slot} value={b.slot}>{b.name}</option>)}
@@ -82,7 +83,7 @@ export function TournamentEditor() {
               <tbody>
                 {t.games.map((g, i) => (
                   <tr key={i} className={i === t.current && busy ? 'now' : ''}>
-                    <td className="dim">R{g.round}</td>
+                    <td className="dim" title={g.start != null ? `Chess960 position ${g.start}` : undefined}>R{g.round}{g.start != null ? ` · ${g.start}` : ''}</td>
                     <td className="name">{t.entrants[g.white]?.name}</td>
                     <td className="res">{g.result ? `${mark(g.result, true)}–${mark(g.result, false)}` : i === t.current && busy ? '…' : ''}</td>
                     <td className="name">{t.entrants[g.black]?.name}</td>

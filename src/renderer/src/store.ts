@@ -73,6 +73,8 @@ export interface TourGame {
   round: number
   white: number
   black: number
+  /** The Chess960 start position's number, in a Chess960 tournament. */
+  start?: number
   result?: '1-0' | '0-1' | '1/2-1/2'
   reason?: string
   pgn?: string
@@ -86,6 +88,8 @@ export interface TournamentState {
   cycles: number
   ms: number
   maxMoves: number
+  /** Each pairing starts from a random Chess960 position, the same one with colours swapped. */
+  chess960: boolean
   /** The database the games go into, or null to keep them only here. */
   slot: number | null
   status: 'setup' | 'running' | 'done' | 'stopped'
@@ -96,7 +100,7 @@ export interface TournamentState {
   plies: number
   error: string
 }
-export const initialTournament = (): TournamentState => ({ entrants: [], cycles: 2, ms: 250, maxMoves: 150, slot: null, status: 'setup', games: [], current: -1, fen: '', plies: 0, error: '' })
+export const initialTournament = (): TournamentState => ({ entrants: [], cycles: 2, ms: 250, maxMoves: 150, chess960: false, slot: null, status: 'setup', games: [], current: -1, fen: '', plies: 0, error: '' })
 export interface BookmarksTab { kind: 'bookmarks'; id: string; preview: false }
 export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
@@ -143,6 +147,8 @@ export interface PlayState {
   level: number
   tc: string
   engineId: string | null
+  /** Play from the normal start, or a random Chess960 one. */
+  variant: 'standard' | 'chess960'
   model: GameModel | null
   /** The last move played; the game's root before the first move. */
   node: MoveNode | null
@@ -179,7 +185,7 @@ export interface GuessState {
 }
 export const initialGuess = (): GuessState => ({ source: 'base', minElo: 2500, pick: 'winner', model: null, node: null, side: 'white', status: 'idle', message: '', tone: '', missed: null, results: [], rev: 0, error: '' })
 
-export const initialPlay = (): PlayState => ({ pick: 'white', level: 3, tc: 'none', engineId: null, model: null, node: null, color: 'white', status: 'idle', message: '', clocks: null, turnStarted: 0, rev: 0, error: '' })
+export const initialPlay = (): PlayState => ({ pick: 'white', level: 3, tc: 'none', engineId: null, variant: 'standard', model: null, node: null, color: 'white', status: 'idle', message: '', clocks: null, turnStarted: 0, rev: 0, error: '' })
 
 export interface PrepState {
   source: 'lichess' | 'base'

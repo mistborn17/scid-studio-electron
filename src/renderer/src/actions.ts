@@ -10,6 +10,7 @@ import { withText, withShapes, withEval, parseAnnot } from './lib/annot'
 import type { DrawShape } from 'chessground/draw'
 import { reviewGame, summarize, mainline, playerColor, terminalScore, mistakePuzzles, GameReview, Score } from './lib/review'
 import { GameModel, MoveNode } from './lib/game'
+import { chess960Fen, randomChess960 } from './lib/chess960'
 import { baseName } from './lib/format'
 import { findPosition, positionQuery } from './lib/search'
 
@@ -268,6 +269,15 @@ export function newGame(fen?: string) {
   addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, dirty: false, preview: false, rev: 0 })
 }
 
+/** A new game from a Chess960 start position, random unless `n` is given. */
+export function newChess960Game(n: number = randomChess960()) {
+  const model = new GameModel(chess960Fen(n))
+  model.headers.set('Variant', 'Chess960')
+  model.headers.set('Event', `Chess960 position ${n}`)
+  addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, dirty: false, preview: false, rev: 0 })
+  toast(`Chess960 position ${n}. Castle by moving the king onto its rook.`)
+}
+
 /** Opens game `n` of a database; with `fen`, at the first move that reaches that position. */
 export async function openGame(slot: number, n: number, preview = false, fen?: string) {
   const s = getState()
@@ -503,6 +513,18 @@ export function setHeader(key: string, value: string) {
   changed(t, t.cursor)
 }
 
+export const NO_960_SAVE = 'Scid databases can’t store Chess960 castling yet. Use Save Game as PGN File instead.'
+
+/** Writes the current game to a PGN file of its own. */
+export async function saveGamePgn() {
+  const t = gameTab()
+  if (!t) return
+  try {
+    const path = await studio.dialog.savePgn(t.model.toPgn(), t.model.title())
+    if (path) toast(`Saved ${path.split(/[\\/]/).pop()}`)
+  } catch (e) { toast(`Save failed: ${errText(e)}`, 'error') }
+}
+
 export async function saveGame(asNew = false) {
   const t = gameTab()
   if (!t) return
@@ -515,6 +537,7 @@ export async function saveGame(asNew = false) {
     slot = target.slot
     n = 0
   }
+  if (t.model.has960Castling()) { toast(NO_960_SAVE, 'error'); return }
   try {
     const r = await studio.scid.save(slot, n, t.model.toPgn())
     H.markSaved(t.id)

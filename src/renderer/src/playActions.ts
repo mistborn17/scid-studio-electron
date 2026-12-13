@@ -2,6 +2,7 @@ import { studio } from './api'
 import { getState, setState, PlayState } from './store'
 import { errText, openModel, singleTab } from './actions'
 import { GameModel, MoveNode } from './lib/game'
+import { chess960Fen, randomChess960 } from './lib/chess960'
 import { gameEnd, playLevel, thinkTime, timeControl, GameEnd } from './lib/play'
 
 const patch = (p: Partial<PlayState>) => setState((s) => ({ play: { ...s.play, ...p } }))
@@ -13,7 +14,7 @@ let fresh = true
 
 export function openPlay() { singleTab('play') }
 
-export function setPlayOptions(p: Partial<Pick<PlayState, 'pick' | 'level' | 'tc' | 'engineId'>>) { patch(p) }
+export function setPlayOptions(p: Partial<Pick<PlayState, 'pick' | 'level' | 'tc' | 'engineId' | 'variant'>>) { patch(p) }
 
 function engineConfig() {
   const s = getState()
@@ -33,10 +34,12 @@ export function newPlayGame() {
   const color = p.pick === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : p.pick
   const level = playLevel(p.level)
   const tc = timeControl(p.tc)
-  const model = new GameModel()
+  const n960 = p.variant === 'chess960' ? randomChess960() : null
+  const model = n960 == null ? new GameModel() : new GameModel(chess960Fen(n960))
+  if (n960 != null) model.headers.set('Variant', 'Chess960')
   const me = 'You'
   const engine = `${cfg.name}, level ${level.level}`
-  model.headers.set('Event', `Game against ${cfg.name}`)
+  model.headers.set('Event', `Game against ${cfg.name}${n960 == null ? '' : `, Chess960 position ${n960}`}`)
   model.headers.set('Site', 'Scid Studio')
   model.headers.set('White', color === 'white' ? me : engine)
   model.headers.set('Black', color === 'white' ? engine : me)

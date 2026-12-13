@@ -2,6 +2,7 @@ import { Chess } from 'chessops/chess'
 import { parseFen, parseBoardFen, makeBoardFen, parsePiece, INITIAL_BOARD_FEN, EMPTY_BOARD_FEN } from 'chessops/fen'
 import { parseSquare, makeSquare } from 'chessops/util'
 import type { Board } from 'chessops/board'
+import { needs960 } from './chess960'
 
 export { INITIAL_BOARD_FEN, EMPTY_BOARD_FEN }
 
@@ -15,6 +16,8 @@ export interface SetupPos {
   ep: string
   halfmove: number
   fullmove: number
+  /** Castling the Chess960 way: the king may start on any file, with a rook on each side. */
+  chess960?: boolean
 }
 
 export const startSetup = (): SetupPos => ({ board: INITIAL_BOARD_FEN, turn: 'w', castling: 'KQkq', ep: '-', halfmove: 0, fullmove: 1 })
@@ -34,11 +37,25 @@ export function fromFen(fen: string): SetupPos | null {
   return {
     board: makeBoardFen(s.board),
     turn: s.turn === 'white' ? 'w' : 'b',
-    castling: (parts[2] ?? '-').replace(/[^KQkq]/g, '') || '-',
+    castling: castlingLetters(s.board, [...s.castlingRights].map(makeSquare)),
+    ...(needs960(t) ? { chess960: true } : {}),
     ep: s.epSquare == null ? '-' : makeSquare(s.epSquare),
     halfmove: s.halfmoves,
     fullmove: s.fullmoves
   }
+}
+
+/** KQkq for the rooks that may castle, by which side of their king they stand. */
+function castlingLetters(b: Board, rooks: string[]): string {
+  const king = (rank: string) => 'abcdefgh'.split('').find((f) => { const p = b.get(parseSquare(f + rank)!); return p?.role === 'king' })
+  const out = new Set<string>()
+  for (const sq of rooks) {
+    const k = king(sq[1])
+    if (!k) continue
+    const right = sq[0] > k ? 'K' : 'Q'
+    out.add(sq[1] === '1' ? right : right.toLowerCase())
+  }
+  return 'KQkq'.split('').filter((c) => out.has(c)).join('') || '-'
 }
 
 const at = (b: Board, sq: string) => b.get(parseSquare(sq)!)
@@ -47,6 +64,15 @@ const is = (b: Board, sq: string, color: 'white' | 'black', role: string) => { c
 /** The castling rights the pieces allow, out of the ones wanted. */
 export function validCastling(p: SetupPos): string {
   const b = boardOf(p.board)
+  if (p.chess960) {
+    // The king anywhere on its first rank, with a rook of its own on the side it castles to.
+    const side = (color: 'white' | 'black', rank: string, kingside: boolean) => {
+      const k = 'abcdefgh'.split('').find((f) => is(b, f + rank, color, 'king'))
+      return !!k && 'abcdefgh'.split('').some((f) => (kingside ? f > k : f < k) && is(b, f + rank, color, 'rook'))
+    }
+    const ok960: Record<string, boolean> = { K: side('white', '1', true), Q: side('white', '1', false), k: side('black', '8', true), q: side('black', '8', false) }
+    return 'KQkq'.split('').filter((c) => p.castling.includes(c) && ok960[c]).join('') || '-'
+  }
   const ok: Record<string, boolean> = {
     K: is(b, 'e1', 'white', 'king') && is(b, 'h1', 'white', 'rook'),
     Q: is(b, 'e1', 'white', 'king') && is(b, 'a1', 'white', 'rook'),

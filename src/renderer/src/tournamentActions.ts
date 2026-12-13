@@ -2,6 +2,7 @@ import { studio, EngineConfig } from './api'
 import { getState, setState, toast, TournamentState, TourGame } from './store'
 import { errText, singleTab, loadPgnText, openGame, refreshBases, bumpLists } from './actions'
 import { GameModel, MoveNode } from './lib/game'
+import { chess960Fen, randomChess960 } from './lib/chess960'
 import { pairings, standings, ruleEnd, adjudicate, whiteCp, repKey, Result } from './lib/tournament'
 
 const tour = () => getState().tournament
@@ -45,7 +46,7 @@ export function setEntrant(i: number, p: { engineId?: string; elo?: number | nul
   })
 }
 
-export function setTournamentOptions(p: Partial<Pick<TournamentState, 'cycles' | 'ms' | 'maxMoves' | 'slot'>>) { patch(p) }
+export function setTournamentOptions(p: Partial<Pick<TournamentState, 'cycles' | 'ms' | 'maxMoves' | 'slot' | 'chess960'>>) { patch(p) }
 
 let run = 0
 
@@ -56,7 +57,11 @@ export async function startTournament() {
   if (t.entrants.length < 2) { patch({ error: 'Add at least two players.' }); return }
   const cfgs = t.entrants.map((e) => engineList().find((x) => x.id === e.engineId))
   if (cfgs.some((c) => !c)) { patch({ error: 'One of the players uses an engine that has been removed. Pick another.' }); return }
-  const games: TourGame[] = pairings(t.entrants.length, t.cycles).map((p) => ({ round: p.round, white: p.white, black: p.black }))
+  const pairs = pairings(t.entrants.length, t.cycles)
+  // In Chess960, each round of a cycle gets its own start, replayed with colours swapped in the next cycle.
+  const perCycle = Math.max(1, Math.max(...pairs.map((p) => p.round)) / t.cycles)
+  const starts = Array.from({ length: perCycle }, () => randomChess960())
+  const games: TourGame[] = pairs.map((p) => ({ round: p.round, white: p.white, black: p.black, ...(t.chess960 ? { start: starts[(p.round - 1) % perCycle] } : {}) }))
   const id = ++run
   const event = `Engine tournament ${new Date().toISOString().slice(0, 10)}`
   patch({ status: 'running', games, current: 0, error: '', fen: '', plies: 0 })
@@ -87,8 +92,9 @@ export async function startTournament() {
 async function playGame(id: number, gi: number, cfgs: EngineConfig[], event: string): Promise<TourGame> {
   const t = tour()
   const g = t.games[gi]
-  const model = new GameModel()
+  const model = g.start == null ? new GameModel() : new GameModel(chess960Fen(g.start))
   const h = model.headers
+  if (g.start != null) h.set('Variant', 'Chess960')
   h.set('Event', event); h.set('Site', 'Scid Studio'); h.set('Round', String(g.round))
   h.set('White', t.entrants[g.white].name); h.set('Black', t.entrants[g.black].name)
   h.set('TimeControl', `${t.ms / 1000}s per move`)
@@ -118,7 +124,8 @@ async function playGame(id: number, gi: number, cfgs: EngineConfig[], event: str
   node.comment = end.reason
   const pgn = model.toPgn()
   const out: TourGame = { ...g, result: end.result, reason: end.reason, pgn }
-  if (t.slot != null) {
+  if (t.slot != null && model.has960Castling()) patch({ error: `Game ${gi + 1} wasn't saved: Scid databases can’t store Chess960 castling yet. Open it and save it as a PGN file.` })
+  else if (t.slot != null) {
     try { out.saved = (await studio.scid.save(t.slot, 0, pgn)).number } catch (err) { patch({ error: `Couldn't save game ${gi + 1}: ${errText(err)}` }) }
   }
   return out

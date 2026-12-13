@@ -4,6 +4,7 @@ import { parsePgn, makePgn, ChildNode, Node, PgnNodeData, Game } from 'chessops/
 import { parseSan, makeSanAndPlay } from 'chessops/san'
 import { makeUci, parseUci } from 'chessops/util'
 import type { Move } from 'chessops/types'
+import { needs960, chess960Number, isChess960Variant } from './chess960'
 
 export interface MoveNode {
   id: number
@@ -55,6 +56,11 @@ export class GameModel {
 
   get isStandardStart() { return this.startFen === INITIAL_FEN }
 
+  /** A Chess960 game: marked so in its headers, or starting where only Chess960 castling makes sense. */
+  get isChess960() {
+    return isChess960Variant(this.headers.get('Variant')) || needs960(this.startFen) || (!this.isStandardStart && chess960Number(this.startFen) != null)
+  }
+
   static fromPgn(pgn: string): GameModel {
     const games = parsePgn(pgn)
     const g: Game<PgnNodeData> = games[0] ?? { headers: new Map(), moves: new Node() }
@@ -84,6 +90,7 @@ export class GameModel {
   toPgn(): string {
     const headers = new Map(this.headers)
     if (!this.isStandardStart) { headers.set('SetUp', '1'); headers.set('FEN', this.startFen) }
+    if (this.isChess960 && !isChess960Variant(headers.get('Variant'))) headers.set('Variant', 'Chess960')
     const game: Game<PgnNodeData> = { headers, moves: new Node(), comments: this.gameComment ? [this.gameComment] : [] }
     const build = (src: MoveNode, dst: Node<PgnNodeData>) => {
       for (const c of src.children) {
@@ -125,6 +132,12 @@ export class GameModel {
     const pos = positionFromFen(parent.fen)
     const m = parseSan(pos, san)
     return m ? this.play(parent, m) : null
+  }
+
+  /** Whether any move castles the Chess960 way, which Scid databases can't store. */
+  has960Castling(): boolean {
+    const walk = (n: MoveNode): boolean => n.children.some((c) => (c.san.startsWith('O-O') && needs960(n.fen)) || walk(c))
+    return walk(this.root)
   }
 
   path(node: MoveNode): MoveNode[] {

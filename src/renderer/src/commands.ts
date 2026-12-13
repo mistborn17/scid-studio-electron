@@ -25,6 +25,7 @@ export interface Command { id: string; label: string; key?: string; run: () => v
 
 export const COMMANDS: Command[] = [
   { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
+  { id: 'game.new960', label: 'Game: New Chess960 Game', key: `${mod}${alt}R`, run: () => A.newChess960Game() },
   { id: 'game.novelty', label: 'Game: Find Novelty', key: `${mod}${alt}N`, run: () => Nv.findNovelty() },
   { id: 'view.eco', label: 'Database: Browse Openings by ECO Code', key: `${mod}${alt}O`, run: () => void Eco.openEcoBrowser() },
   { id: 'game.bookmark', label: 'Game: Bookmark This Position', key: `${mod}D`, run: () => void Bm.toggleBookmark() },
@@ -38,6 +39,7 @@ export const COMMANDS: Command[] = [
   { id: 'edit.redo', label: 'Edit: Redo', key: mod === '⌘' ? '⌘⇧Z' : 'Ctrl+Y', run: () => A.redo() },
   { id: 'game.save', label: 'Game: Save', key: `${mod}S`, run: () => A.saveGame() },
   { id: 'game.saveAsNew', label: 'Game: Save As New Game', key: `${mod}⇧S`, run: () => A.saveGame(true) },
+  { id: 'game.savePgn', label: 'Game: Save as PGN File…', run: () => A.saveGamePgn() },
   { id: 'base.open', label: 'Database: Open…', key: `${mod}O`, run: () => A.openBaseDialog() },
   { id: 'base.openPgn', label: 'Database: Open PGN File…', key: `${mod}⇧O`, run: () => A.openBaseDialog() },
   { id: 'base.create', label: 'Database: New…', run: () => A.createBaseDialog() },

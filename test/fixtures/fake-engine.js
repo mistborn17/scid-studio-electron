@@ -18,6 +18,7 @@ rl.on('line', (line) => {
       out('option name Skill Level type spin default 20 min 0 max 20')
       out('option name UCI_LimitStrength type check default false')
       out('option name UCI_Elo type spin default 1320 min 1320 max 3190')
+      out('option name UCI_Chess960 type check default false')
     }
     out('uciok')
   } else if (cmd === 'isready') {
@@ -44,6 +45,7 @@ rl.on('line', (line) => {
     if (fen === 'die') process.exit(1)
     if (fen === 'mate') { out('info depth 3 score mate 2 pv h5f7'); out('bestmove (none)'); return }
     if (fen === 'opts') { out('bestmove ' + ['Skill Level', 'UCI_LimitStrength', 'UCI_Elo', 'newgame'].map((k) => set[k] ?? '-').join('/')); return }
+    if (fen.endsWith(' #960')) { out('bestmove ' + (set.UCI_Chess960 ?? '-')); return }
     if (fen === 'odd') { out('info depth x score wdl 1 2 3'); out('bestmove'); return }
     out('info depth 5 multipv 1 score cp 40 pv e2e4')
     out('info depth 6 multipv 2 score cp 10 pv d2d4')

@@ -146,6 +146,21 @@ describe('main process', () => {
     expect(await call('dialog:saveMask')).toBe('/new.si4')
   })
 
+  it('saves one game as a PGN file', async () => {
+    const { call, electron } = env
+    const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'pgn-'))
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true })
+    expect(await call('game:savePgn', '1. e4 *', 'A – B')).toBeNull()
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: dir + '/g.pgn' })
+    expect(await call('game:savePgn', '1. e4 *', 'A/B: "x"')).toBe(dir + '/g.pgn')
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].defaultPath).toBe('A B x.pgn')
+    expect(require('fs').readFileSync(dir + '/g.pgn', 'utf8')).toBe('1. e4 *\n')
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: dir + '/h.pgn' })
+    await call('game:savePgn', '1. d4 *\n', '')
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].defaultPath).toBe('Game.pgn')
+    expect(require('fs').readFileSync(dir + '/h.pgn', 'utf8')).toBe('1. d4 *\n')
+  })
+
   it('passes clean-up requests to the core', async () => {
     const { call } = env
     expect(await call('scid:setDeleted', 2, [1], true)).toBe(1)

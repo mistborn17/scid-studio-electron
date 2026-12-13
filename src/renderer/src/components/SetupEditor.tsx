@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useStore } from '../store'
 import { SetupBoard } from './SetupBoard'
 import { PALETTE, canCastle, epOptions, problem, toFen } from '../lib/setup'
 import * as Su from '../setupActions'
+import { chess960Number, randomChess960 } from '../lib/chess960'
 
 const NAMES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' }
 
@@ -14,6 +15,9 @@ export function SetupEditor() {
   const fen = toFen(p)
   const why = problem(p)
   const eps = epOptions(p)
+  const [n960, setN960] = useState('')
+  const valid960 = /^\d+$/.test(n960) && Number(n960) <= 959
+  const num960 = p.chess960 ? chess960Number(fen) : null
 
   const palette = (color: 'w' | 'b') => (
     <div className="setup-palette cg-wrap">
@@ -71,6 +75,9 @@ export function SetupEditor() {
         </div>
         <fieldset className="setup-castling">
           <legend>Castling</legend>
+          <label className="check wide" title="The king may castle from any file, as in Chess960">
+            <input type="checkbox" checked={!!p.chess960} onChange={(e) => Su.setChess960(e.target.checked)} /> Chess960 castling
+          </label>
           {([['K', 'White O-O'], ['Q', 'White O-O-O'], ['k', 'Black O-O'], ['q', 'Black O-O-O']] as const).map(([r, label]) => (
             <label key={r} className="check">
               <input type="checkbox" checked={p.castling.includes(r) && canCastle(p, r)} disabled={!canCastle(p, r)} onChange={(e) => Su.toggleCastling(r, e.target.checked)} /> {label}
@@ -83,6 +90,14 @@ export function SetupEditor() {
           <button onClick={Su.clearBoard}>Clear board</button>
           <button onClick={Su.flipSetup}>Flip board</button>
           <button onClick={Su.swapSetup} title="Swap the colours of all pieces">Swap colours</button>
+        </div>
+        <div className="setup-960">
+          <span>Chess960 start</span>
+          <input type="number" min={0} max={959} aria-label="Chess960 position number" placeholder="0–959" value={n960}
+            onChange={(e) => setN960(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter' && valid960) Su.chess960Position(Number(n960)) }} />
+          <button disabled={!valid960} onClick={() => Su.chess960Position(Number(n960))}>Set up</button>
+          <button onClick={() => { const n = randomChess960(); setN960(String(n)); Su.chess960Position(n) }}>Random</button>
+          {num960 != null && <span className="dim">Position {num960}</span>}
         </div>
 
         <label className="setup-fen">FEN

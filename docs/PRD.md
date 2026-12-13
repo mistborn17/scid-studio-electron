@@ -150,7 +150,7 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 | 9 | Merge games | Merge another game into the open one as variations | Done: Game > Merge Game (⌘⌥M) from another tab, a database or PGN, joined at the last shared position (transpositions too), with a move limit |
 | 10 | Tree mask | Mark moves in the opening tree with your own notes and colours, kept in a mask file | Done: marks (yours, colour, symbol, note) on tree moves and notes on positions, filled from a game, "Mask only" filter, kept as JSON files you can open and save |
 | 11 | Engine tournament | Play engines against each other, with a crosstable | Done: round robin with Elo limits, live board, standings with Sonneborn-Berger, adjudication, games saved to a database |
-| 12 | Chess960 | Open, play and analyse Chess960 games | Planned |
+| 12 | Chess960 | Open, play and analyse Chess960 games | Done: numbered and random starts, 960 castling on the board, engines in Chess960 mode, play and tournaments; games with 960 castling save as PGN since the Scid core can't store them |
 | 13 | Opening and player reports | A printable report on an opening or a player, from a database | Planned |
 | 14 | Export to HTML and LaTeX | Games with diagrams for a web page or a printed book | Planned |
 | 15 | Move sounds | Sounds for moves, captures and checks | Planned |

@@ -1,7 +1,7 @@
 import { cpus } from 'os'
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeTheme } from 'electron'
 import { join, basename } from 'path'
-import { existsSync, readdirSync } from 'fs'
+import { existsSync, readdirSync, writeFileSync as writeFileNow } from 'fs'
 import { ScidCore } from './scidcore'
 import { bookLookup } from './polyglot'
 import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, splitPgn, tablebase, wikibook, lichessPuzzle } from './lichess'
@@ -92,6 +92,7 @@ function buildMenu() {
       label: 'File',
       submenu: [
         { label: 'New Game', accelerator: 'CmdOrCtrl+N', click: cmd('game.new') },
+        { label: 'New Chess960 Game', accelerator: 'CmdOrCtrl+Alt+R', click: cmd('game.new960') },
         { label: 'Set Up a Position…', accelerator: 'CmdOrCtrl+Shift+N', click: cmd('setup.open') },
         { label: 'Open Database…', accelerator: 'CmdOrCtrl+O', click: cmd('base.open') },
         { label: 'Open PGN File…', accelerator: 'CmdOrCtrl+Shift+O', click: cmd('base.openPgn') },
@@ -99,6 +100,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Save Game', accelerator: 'CmdOrCtrl+S', click: cmd('game.save') },
         { label: 'Save Game As New', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('game.saveAsNew') },
+        { label: 'Save Game as PGN File…', click: cmd('game.savePgn') },
         { label: 'Import PGN into Database…', click: cmd('base.importPgn') },
         { label: 'Export Database as PGN…', click: cmd('base.exportPgn') },
         { label: 'Export Database as PDF…', click: cmd('base.exportPdf') },
@@ -301,6 +303,13 @@ function registerIpc() {
   h('dialog:saveMask', async () => {
     const r = await dialog.showSaveDialog(win!, { title: 'Save the tree mask as', defaultPath: 'My tree mask.json', filters: [{ name: 'Tree mask', extensions: ['json'] }] })
     return r.canceled ? null : r.filePath
+  })
+  h('game:savePgn', async (text: string, name: string) => {
+    const safe = (name || 'Game').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Game'
+    const r = await dialog.showSaveDialog(win!, { title: 'Save the game as a PGN file', defaultPath: `${safe}.pgn`, filters: [{ name: 'PGN', extensions: ['pgn'] }] })
+    if (r.canceled || !r.filePath) return null
+    writeFileNow(r.filePath, text.endsWith('\n') ? text : text + '\n')
+    return r.filePath
   })
   h('dialog:chooseBook', async () => {
     const r = await dialog.showOpenDialog(win!, { title: 'Choose Polyglot opening books', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Polyglot book', extensions: ['bin'] }] })

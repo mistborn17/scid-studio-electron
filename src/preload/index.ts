@@ -46,7 +46,8 @@ const api = {
     chooseEngine: inv('dialog:chooseEngine'),
     chooseBook: inv('dialog:chooseBook'),
     openMask: inv('dialog:openMask'),
-    saveMask: inv('dialog:saveMask')
+    saveMask: inv('dialog:saveMask'),
+    savePgn: inv('game:savePgn')
   },
   app: {
     samples: inv('app:samples'),

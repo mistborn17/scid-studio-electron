@@ -4,6 +4,7 @@ import type { Api } from 'chessground/api'
 import type { Key, Dests } from 'chessground/types'
 import type { DrawShape } from 'chessground/draw'
 import { chessgroundDests } from 'chessops/compat'
+import { needs960 } from '../lib/chess960'
 import { positionFromFen } from '../lib/game'
 
 interface Props {
@@ -51,7 +52,8 @@ export function Board({ fen, lastMove, check, orientation, shapes, resetKey, mov
   useEffect(() => {
     const pos = positionFromFen(fen)
     const turn = pos.turn
-    const dests = chessgroundDests(pos) as Dests
+    // In Chess960 the king castles by moving onto its own rook.
+    const dests = chessgroundDests(pos, { chess960: needs960(fen) }) as Dests
     const lm = lastMove ? ([lastMove.slice(0, 2), lastMove.slice(2, 4)] as Key[]) : undefined
     api.current?.set({
       fen,

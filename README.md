@@ -21,7 +21,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Two engines at once](docs/screenshots/two-engines.png) | ![Novelty finder](docs/screenshots/novelty.png) |
 | ![ECO browser](docs/screenshots/eco-browser.png) | ![Bookmarks](docs/screenshots/bookmarks.png) |
 | ![Merge games](docs/screenshots/merge-games.png) | ![Tree mask](docs/screenshots/tree-mask.png) |
-| ![Engine tournament](docs/screenshots/engine-tournament.png) | |
+| ![Engine tournament](docs/screenshots/engine-tournament.png) | ![Chess960](docs/screenshots/chess960.png) |
 
 ## What it does
 
@@ -41,6 +41,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Merge games** (⌘⌥M, Game menu): adds another game's moves to the one on the board as a variation, from the last position both games reach, even by another move order. Take the game from another tab, a database or pasted PGN, all of it or only the next few moves. Undo takes it back.
 - **Tree mask** (Mask ▾ in the opening tree, or Database > Tree Mask): your own marks on the tree's moves, kept apart from any database. Right-click a move to mark it as yours (★), give it a colour, a symbol or a note, and add a note on the position. Fill it from a game with all its variations, show only your moves, and keep several masks as files.
 - **Engine tournament** (Engine > Engine Tournament, ⌘⌥T): a round robin between your engines, or one engine at several Elo levels. Pick games per pair, time per move and where to save the games, then watch each game live with a standings table (points, wins, draws, losses, Sonneborn-Berger). Games end by the rules or are adjudicated the usual way: a side resigns after three of its own evals are 10 pawns down, and long level games are drawn.
+- **Chess960** (Game > New Chess960 Game, ⌘⌥R): play, analyse and annotate Fischer Random games. Pick a start by number (0–959) or at random in the position editor, play the engine from a random start, or run an engine tournament where each pairing gets the same start with colours swapped. Castle by moving the king onto its rook; engines are switched to Chess960 mode by themselves. Scid databases can't store Chess960 castling yet, so those games save as PGN files (Game > Save Game as PGN File).
 - **Board and pieces** (View > Board and Pieces…): eight board colours and seven piece sets from Lichess, used on every board in the app.
 - **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, 35 opening lessons in four families (open games, other answers to 1.e4, queen's pawn openings and flank openings) and 12 endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.

@@ -627,3 +627,6 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .tn-games .res { text-align: center; font-family: 'SF Mono', Menlo, monospace; white-space: nowrap; }
 .tn-games .reason { font-size: 12px; }
 .tn-games tr.now { background: var(--hover); }
+.setup-castling label.check.wide { grid-column: 1 / -1; }
+.setup-960 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.setup-960 input { width: 72px; }
