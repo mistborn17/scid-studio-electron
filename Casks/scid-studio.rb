@@ -1,9 +1,9 @@
 cask "scid-studio" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.1.0"
-  sha256 arm:   "50b94f937f6e932f93083ea26dfa153b6c221718b83c521c887102ab12e5091a",
-         intel: "2b0a74b3783313d82161428a2371cd3f46c5889db00054645ede274fb66773d8"
+  version "0.2.0"
+  sha256 arm:   "5e83e43dcdcb958d43f6a86b92c4f5a3bdf7b6e4dd39d25dc97907459a82b84e",
+         intel: "030eec44acacdec0a42cce841fd5c545069356d3b24d1dc7d610d3ed53e2127e"
 
   url "https://github.com/mistborn17/scid-studio-electron/releases/download/v#{version}/Scid-Studio-#{version}-#{arch}.dmg"
   name "Scid Studio"
