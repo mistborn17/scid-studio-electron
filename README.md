@@ -8,6 +8,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 |---|---|
 | ![Game editor with opening books](docs/screenshots/game-and-books.png) | ![Opening tree](docs/screenshots/opening-tree.png) |
 | ![Command palette](docs/screenshots/command-palette.png) | ![Light theme](docs/screenshots/light-theme.png) |
+| ![Learn tab with endgame lessons](docs/screenshots/learn.png) | ![Game review](docs/screenshots/review.png) |
 
 ## What it does
 
@@ -17,8 +18,21 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - Opening tree from your own databases, Polyglot opening books, and the Lichess opening explorer.
 - UCI engines, with Stockfish built in.
 - Command palette (⌘⇧P), go to game (⌘P), dark and light themes.
+- **Lichess:** connect your account, pull your games into a database, and pull new ones automatically every 15 minutes.
+- **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, opening and endgame lessons, and free books and courses.
+- **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.
+- **Support** tab for donations.
 
-See [docs/PRD.md](docs/PRD.md) for the full plan.
+Coming next: puzzles, opponent prep, a repertoire trainer, playing the engine, full search, a board editor, an eval graph, player stats, database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.
+
+## Install on a Mac with Homebrew
+
+```sh
+brew tap mistborn17/scid-studio-electron https://github.com/mistborn17/scid-studio-electron
+brew install --cask scid-studio
+```
+
+This works once the first release is published on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open.
 
 ## Build and run on a Mac
 
@@ -34,6 +48,10 @@ npm run dist:mac     # build a .dmg in dist/
 
 On Linux, install a C++ compiler and zlib headers first, then use the same commands with `npm run dist:linux`.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Tests
 
 ```sh
@@ -43,10 +61,10 @@ npm run coverage     # tests with a coverage report in coverage/
 
 ## How it's built
 
-- **Main process** (`src/main`): menus, dialogs, settings, UCI engines, Polyglot books, Lichess requests, and the Scid core.
+- **Main process** (`src/main`): menus, dialogs, settings, UCI engines (live analysis and a second engine for game review), Polyglot books, Lichess, tablebase and Wikibooks requests, game pulling, and the Scid core.
 - **Scid core** (`native/`): Scid vs. PC 4.27's C++ compiled into a Node-API module (`native/scidcore.cpp`). Every call runs on a background thread, so the window never waits.
 - **Renderer** (`src/renderer`): React, [chessground](https://github.com/lichess-org/chessground) for the board and [chessops](https://github.com/niklasf/chessops) for rules and PGN.
 
 ## Credits and license
 
-GPL-3.0-or-later. Scid's C++, bundled databases, ECO file and opening books come from [Scid vs. PC](https://scidvspc.sourceforge.net/) (GPL-2.0-or-later). The board and piece set come from Lichess (chessground, GPL-3.0; cburnett pieces, CC BY-SA 3.0). Stockfish is GPL-3.0.
+GPL-3.0-or-later. Scid's C++, bundled databases, ECO file and opening books come from [Scid vs. PC](https://scidvspc.sourceforge.net/) (GPL-2.0-or-later). The board and piece set come from Lichess (chessground, GPL-3.0; cburnett pieces, CC BY-SA 3.0). Stockfish is GPL-3.0. Opening theory text comes from Wikibooks (CC BY-SA 4.0) and is credited in the app.
