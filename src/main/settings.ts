@@ -37,6 +37,8 @@ export interface Settings {
   /** The tree mask file in use, when it isn't the default one. */
   maskFile?: string
   annotate?: { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
+  /** Move sounds: on or off, and how loud (0 to 1). */
+  sound?: { on: boolean; volume: number }
 }
 /** A game and a position in it, kept to come back to. */
 export interface Bookmark {

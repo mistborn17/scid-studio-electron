@@ -128,7 +128,7 @@ function TitleBar() {
     if (t.kind === 'stats') return 'Player stats'
     if (t.kind === 'guess') return 'Guess the move'
     if (t.kind === 'annotate') return 'Annotate games'
-    if (t.kind === 'appearance') return 'Board and pieces'
+    if (t.kind === 'appearance') return 'Board, pieces and sound'
     if (t.kind === 'crosstable') return 'Crosstable: ' + (s.crosstable?.event ?? '')
     if (t.kind === 'eco') return 'Openings by ECO code'
     if (t.kind === 'bookmarks') return 'Bookmarks'
@@ -181,7 +181,7 @@ function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'stats') return 'Stats: ' + (getState().stats.player.trim() || 'player')
   if (t.kind === 'guess') return 'Guess the move'
   if (t.kind === 'annotate') return 'Annotate'
-  if (t.kind === 'appearance') return 'Board and pieces'
+  if (t.kind === 'appearance') return 'Board, pieces and sound'
   if (t.kind === 'crosstable') return 'Crosstable'
   if (t.kind === 'eco') return 'ECO'
   if (t.kind === 'bookmarks') return 'Bookmarks'

@@ -26,6 +26,8 @@ export interface Settings {
   bookmarks?: Bookmark[]
   /** The tree mask file in use, when it isn't the default one. */
   maskFile?: string
+  /** Move sounds: on or off, and how loud (0 to 1). */
+  sound?: { on: boolean; volume: number }
 }
 /** How the engine annotates games: search depth, which side, and what to clear first. */
 export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }

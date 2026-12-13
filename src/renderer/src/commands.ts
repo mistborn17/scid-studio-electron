@@ -1,5 +1,6 @@
-import { getState, setState, activeTab } from './store'
+import { getState, setState, activeTab, toast } from './store'
 import * as A from './actions'
+import * as Snd from './sounds'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
 import * as T from './statsActions'
@@ -92,7 +93,8 @@ export const COMMANDS: Command[] = [
   { id: 'view.engines', label: 'View: Engines', key: `${mod}⇧E`, run: () => A.openView('engines') },
   { id: 'toggle.sidebar', label: 'View: Toggle Side Bar', key: `${mod}B`, run: () => setState((s) => ({ sidebar: s.sidebar ? null : 'databases' })) },
   { id: 'toggle.panel', label: 'View: Toggle Panel', key: `${mod}J`, run: () => setState((s) => ({ panelOpen: !s.panelOpen })) },
-  { id: 'view.appearance', label: 'Preferences: Board and Pieces', run: () => A.singleTab('appearance') },
+  { id: 'view.appearance', label: 'Preferences: Board, Pieces and Sound', run: () => A.singleTab('appearance') },
+  { id: 'sound.toggle', label: 'Preferences: Turn Move Sounds On or Off', key: `${mod}${alt}S`, run: () => { toast(Snd.toggleSound() ? 'Move sounds on' : 'Move sounds off') } },
   { id: 'theme.toggle', label: 'Preferences: Toggle Light / Dark Theme', run: () => A.setTheme(getState().settings?.theme === 'light' ? 'dark' : 'light') },
   { id: 'tab.close', label: 'View: Close Tab', key: `${mod}W`, run: () => A.closeTab() },
   { id: 'move.delete', label: 'Game: Delete Moves From Here', key: 'Delete', run: () => A.deleteFromCursor() },

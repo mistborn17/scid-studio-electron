@@ -638,3 +638,7 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .opening-report .or-head .cards { margin-top: 10px; }
 .opening-report .or-two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .report-save { margin: 0 0 8px; }
+
+.appearance .sound-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+.appearance .sound-row label { display: flex; align-items: center; gap: 8px; }
+.appearance .sound-row button { min-width: 72px; }

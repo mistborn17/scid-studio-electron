@@ -6,6 +6,7 @@ import './pieces.css'
 import './styles.css'
 import { App } from './App'
 
+startSounds()
 createRoot(document.getElementById('root')!).render(<App />)
 
 // Handy in DevTools: window.__studio.A.newGame(), window.__studio.getState()
@@ -21,6 +22,7 @@ import * as C from './cleanupActions'
 import * as Gu from './guessActions'
 import * as N from './annotateActions'
 import { runCommand } from './commands'
+import { startSounds } from './sounds'
 import * as Mk from './maskActions'
 import * as Tn from './tournamentActions'
 import * as Rp from './reportActions'
