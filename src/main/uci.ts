@@ -28,6 +28,17 @@ export interface EngineLine {
 
 export interface EngineUpdate { fen: string; lines: EngineLine[]; engineName: string; running: boolean }
 
+/** Starts an engine process. The built-in engine is JavaScript + WebAssembly, run by Electron's own Node. */
+export function spawnEngine(config: EngineConfig): { proc: ChildProcessWithoutNullStreams; wasm: boolean } {
+  const builtin = config.path === BUILTIN_STOCKFISH
+  const path = builtin ? builtinStockfishPath() : config.path
+  if (!existsSync(path)) throw new Error(`Engine not found: ${path}`)
+  const proc = builtin
+    ? spawn(process.execPath, [path], { stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+    : spawn(path, [], { stdio: 'pipe' })
+  return { proc, wasm: builtin }
+}
+
 /**
  * A UCI engine used for live analysis. Position changes are debounced through
  * "stop" -> "bestmove" so stale lines never reach the screen.
@@ -50,14 +61,8 @@ export class UciEngine extends EventEmitter {
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const builtin = this.config.path === BUILTIN_STOCKFISH
-      const path = builtin ? builtinStockfishPath() : this.config.path
-      if (!existsSync(path)) return reject(new Error(`Engine not found: ${path}`))
-      // The built-in engine is JavaScript + WebAssembly, run by Electron's own Node.
-      const proc = builtin
-        ? spawn(process.execPath, [path], { stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
-        : spawn(path, [], { stdio: 'pipe' })
-      this.wasm = builtin
+      let proc: ChildProcessWithoutNullStreams
+      try { ({ proc, wasm: this.wasm } = spawnEngine(this.config)) } catch (e) { return reject(e) }
       this.proc = proc
       this.name = this.config.name
       proc.stdout.setEncoding('utf8')
@@ -194,4 +199,95 @@ export function detectEngines(): EngineConfig[] {
 
 export function builtinEngine(): EngineConfig {
   return { id: 'builtin', name: 'Stockfish 19 lite (built-in)', path: BUILTIN_STOCKFISH }
+}
+
+export interface Evaluation { scoreCp?: number; mate?: number; best: string; depth: number }
+
+/**
+ * An engine for batch work such as game review: one position at a time, each searched for a
+ * fixed time. Scores are from the side to move's point of view, as UCI gives them.
+ */
+export class EvalEngine {
+  private proc?: ChildProcessWithoutNullStreams
+  private buf = ''
+  private queue: Promise<unknown> = Promise.resolve()
+  private onBest?: (best: string) => void
+  private last: Omit<Evaluation, 'best'> = { depth: 0 }
+  private readyWait?: () => void
+  private wasm = false
+  private opts: Record<string, true> = {}
+  name = ''
+
+  constructor(public config: EngineConfig) {}
+
+  start(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      try { ({ proc: this.proc, wasm: this.wasm } = spawnEngine(this.config)) } catch (e) { return reject(e) }
+      const proc = this.proc!
+      this.name = this.config.name
+      proc.stdout.setEncoding('utf8')
+      proc.stdout.on('data', (d: string) => {
+        this.buf += d
+        let nl: number
+        while ((nl = this.buf.indexOf('\n')) >= 0) {
+          const line = this.buf.slice(0, nl).trim()
+          this.buf = this.buf.slice(nl + 1)
+          if (line) this.onLine(line)
+        }
+      })
+      proc.on('error', reject)
+      proc.on('exit', () => { this.proc = undefined; this.onBest?.('') })
+      this.readyWait = resolve
+      this.send('uci')
+      setTimeout(() => { if (this.readyWait) { this.readyWait = undefined; reject(new Error('Engine did not answer "uci" within 10 seconds')) } }, 10000)
+    })
+  }
+
+  private send(cmd: string) { this.proc?.stdin.write(cmd + '\n') }
+
+  private onLine(line: string) {
+    if (line.startsWith('id name ')) { this.name = line.slice(8); return }
+    if (line.startsWith('option name ')) { const m = /^option name (.+?) type /.exec(line); if (m) this.opts[m[1]] = true; return }
+    if (line === 'uciok') {
+      if (this.opts['Threads']) this.send(`setoption name Threads value ${Math.max(1, Math.floor(cpus().length / 2))}`)
+      if (this.opts['Hash']) this.send(`setoption name Hash value ${this.wasm ? 64 : 256}`)
+      if (this.opts['MultiPV']) this.send('setoption name MultiPV value 1')
+      for (const [k, v] of Object.entries(this.config.options ?? {})) this.send(`setoption name ${k} value ${v}`)
+      this.send('isready')
+      return
+    }
+    if (line === 'readyok') { const r = this.readyWait; this.readyWait = undefined; r?.(); return }
+    if (line.startsWith('bestmove')) { const cb = this.onBest; this.onBest = undefined; cb?.(line.split(' ')[1] ?? ''); return }
+    if (!line.startsWith('info ') || !line.includes(' score ')) return
+    const t = line.split(' ')
+    if (t.includes('lowerbound') || t.includes('upperbound')) return
+    const mpv = t.indexOf('multipv')
+    if (mpv >= 0 && t[mpv + 1] !== '1') return
+    const e: Omit<Evaluation, 'best'> = { depth: +(t[t.indexOf('depth') + 1] ?? 0) || 0 }
+    const sc = t.indexOf('score')
+    if (t[sc + 1] === 'cp') e.scoreCp = +t[sc + 2]
+    else if (t[sc + 1] === 'mate') e.mate = +t[sc + 2]
+    this.last = e
+  }
+
+  /** Searches one position for `ms` milliseconds. Calls queue up and run in order. */
+  evaluate(fen: string, ms: number): Promise<Evaluation> {
+    const run = () => new Promise<Evaluation>((resolve, reject) => {
+      if (!this.proc) return reject(new Error('The engine stopped.'))
+      this.last = { depth: 0 }
+      this.onBest = (best) => (this.proc || best ? resolve({ ...this.last, best: best === '(none)' ? '' : best }) : reject(new Error('The engine stopped.')))
+      this.send(`position fen ${fen}`)
+      this.send(`go movetime ${Math.max(10, Math.round(ms))}`)
+    })
+    const p = this.queue.then(run, run)
+    this.queue = p.catch(() => undefined)
+    return p
+  }
+
+  quit() {
+    if (!this.proc) return
+    this.send('stop'); this.send('quit')
+    const p = this.proc
+    setTimeout(() => p.kill(), 500)
+  }
 }

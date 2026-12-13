@@ -48,7 +48,8 @@ export async function refreshBases() {
 }
 
 export async function openBase(path: string, opts: { quiet?: boolean; openList?: boolean } = {}) {
-  const existing = getState().bases.find((b) => b.file === path.replace(/\.(si4)$/i, ''))
+  const norm = (p: string) => p.replace(/\.si4$/i, '')
+  const existing = getState().bases.find((b) => norm(b.file) === norm(path))
   if (existing) { if (opts.openList !== false) openList(existing.slot); return existing }
   setState({ busy: `Opening ${baseName(path)}…` })
   try {

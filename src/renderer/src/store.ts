@@ -44,7 +44,7 @@ export interface State {
   busy: string | null
 }
 
-let state: State = {
+export const initialState = (): State => ({
   ready: false,
   scidVersion: '',
   scidError: '',
@@ -67,7 +67,8 @@ let state: State = {
   toast: null,
   palette: null,
   busy: null
-}
+})
+let state: State = initialState()
 
 const listeners = new Set<() => void>()
 export const getState = () => state

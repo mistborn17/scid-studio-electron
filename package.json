@@ -16,7 +16,9 @@
     "dist:linux": "electron-vite build && electron-builder --linux",
     "dist:win": "electron-vite build && electron-builder --win",
     "stockfish": "node scripts/copy-stockfish.mjs",
-    "postinstall": "node scripts/copy-stockfish.mjs && bash scripts/build-native.sh"
+    "postinstall": "node scripts/copy-stockfish.mjs && bash scripts/build-native.sh",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "build": {
     "appId": "app.scidstudio.desktop",
@@ -73,21 +75,28 @@
     "@tanstack/react-virtual": "^3.14.34",
     "chessground": "^9.2.1",
     "chessops": "^0.15.2",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "jsdom": "^31.2.0",
     "node-addon-api": "^8.9.2",
     "node-api-headers": "^1.9.0",
     "stockfish": "^19.0.2",
     "typescript": "5.9",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

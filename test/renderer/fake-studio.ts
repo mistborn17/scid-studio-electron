@@ -1,0 +1,69 @@
+import { vi } from 'vitest'
+
+export const settings = () => ({
+  engines: [] as any[], books: [] as string[], recentBases: [] as string[], openBases: [] as string[],
+  theme: 'dark' as const, boardTheme: 'blue', pieceSet: 'cburnett', multiPv: 3,
+  layout: { sidebar: 300, panel: 220, notation: 380 }, explorerDb: undefined as any
+})
+
+/** A fake window.studio. Each test replaces whichever calls it cares about. */
+export function makeStudio() {
+  let current = settings()
+  const listeners: Record<string, ((...a: any[]) => void)[]> = {}
+  const on = (ch: string) => vi.fn((cb: any) => { (listeners[ch] ??= []).push(cb); return vi.fn(() => { listeners[ch] = listeners[ch].filter((x) => x !== cb) }) })
+  const studio = {
+    platform: 'darwin',
+    scid: {
+      version: vi.fn(async () => '4.27'),
+      status: vi.fn(async () => ({ version: '4.27', error: '' })),
+      bases: vi.fn(async () => [] as any[]),
+      open: vi.fn(async (p: string) => ({ slot: 2, name: 'db', file: p, numGames: 3, filterCount: 3, readOnly: false, clipbase: false })),
+      create: vi.fn(async (p: string) => ({ slot: 3, name: 'new', file: p, numGames: 0, filterCount: 0, readOnly: false, clipbase: false })),
+      close: vi.fn(async () => true),
+      list: vi.fn(async () => ({ filterCount: 0, text: '' })),
+      filterText: vi.fn(async () => 0),
+      game: vi.fn(async () => ({ number: 1, pgn: '[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1.e4 e5 1-0' })),
+      save: vi.fn(async () => ({ number: 7, numGames: 7 })),
+      importFile: vi.fn(async () => ({ added: 2, numGames: 2 })),
+      importText: vi.fn(async () => ({ added: 1, numGames: 1 })),
+      tree: vi.fn(async () => [] as any[])
+    },
+    dialog: {
+      openBase: vi.fn(async () => [] as string[]),
+      openPgn: vi.fn(async () => null as string | null),
+      createBase: vi.fn(async () => null as string | null),
+      chooseEngine: vi.fn(async () => null as string | null),
+      chooseBook: vi.fn(async () => [] as string[])
+    },
+    app: {
+      samples: vi.fn(async () => ({ bases: [] as string[], books: [] as string[] })),
+      revealFile: vi.fn(async () => {}),
+      pendingOpen: vi.fn(async () => [] as string[]),
+      openExternal: vi.fn(async () => {})
+    },
+    settings: {
+      get: vi.fn(async () => current),
+      set: vi.fn(async (p: any) => { current = { ...current, ...p }; return current })
+    },
+    lichess: {
+      explorer: vi.fn(async () => ({ white: 0, draws: 0, black: 0, moves: [], opening: null })),
+      setToken: vi.fn(async (t: string) => !!t.trim()),
+      hasToken: vi.fn(async () => true)
+    },
+    book: { lookup: vi.fn(async () => [] as any[]) },
+    engine: {
+      detect: vi.fn(async () => [] as any[]),
+      analyse: vi.fn(async () => 'Fake'),
+      stop: vi.fn(async () => true),
+      quit: vi.fn(async () => true),
+      onUpdate: on('engine:update'),
+      onStopped: on('engine:stopped')
+    },
+    onCommand: on('command'),
+    onOpenPath: on('open-path'),
+    onLog: on('log'),
+    emit: (ch: string, ...a: any[]) => (listeners[ch] ?? []).forEach((l) => l(...a)),
+    reset() { current = settings() }
+  }
+  return studio
+}

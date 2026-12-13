@@ -3,6 +3,16 @@ import { join } from 'path'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 
 export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
+export interface LichessSync {
+  enabled: boolean
+  username: string
+  /** The Scid database the games go into. */
+  base: string
+  /** Pull games finished after this time (milliseconds). */
+  since: number
+  lastRun?: number
+  lastAdded?: number
+}
 export interface Settings {
   engines: EngineConfig[]
   books: string[]
@@ -15,6 +25,9 @@ export interface Settings {
   layout: { sidebar: number; panel: number; notation: number }
   lichessToken?: string
   explorerDb?: 'masters' | 'lichess'
+  lichessSync?: LichessSync
+  /** Seconds the engine spends on each position in a game review. */
+  reviewTime?: number
 }
 
 const defaults: Settings = {

@@ -3,14 +3,17 @@ import { join, basename } from 'path'
 import { existsSync, readdirSync } from 'fs'
 import { ScidCore } from './scidcore'
 import { bookLookup } from './polyglot'
-import { explorer, setLichessToken, hasLichessToken } from './lichess'
-import { UciEngine, detectEngines, EngineUpdate } from './uci'
+import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, splitPgn, tablebase, wikibook } from './lichess'
+import { syncLichess, defaultSyncBase } from './lichessSync'
+import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
 
 const scid = new ScidCore()
 let win: BrowserWindow | null = null
 let engine: UciEngine | null = null
+let evalEngine: EvalEngine | null = null
+let syncing: Promise<unknown> | null = null
 const pendingOpen: string[] = []
 
 function send(channel: string, ...args: unknown[]) {
@@ -41,21 +44,21 @@ function createWindow() {
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
   win.on('closed', () => { win = null })
-  if (process.env.STUDIO_SHOT) devScreenshots(win)
+  if (process.env.STUDIO_SHOT) devScreenshots(win, process.env.STUDIO_SHOT, process.env.STUDIO_SCRIPT)
 }
 
 /** Development aid: STUDIO_SHOT=out.png [STUDIO_SCRIPT=steps.js] runs renderer steps and saves screenshots. */
-function devScreenshots(w: BrowserWindow) {
+function devScreenshots(w: BrowserWindow, shot: string, script?: string) {
   const { readFileSync, writeFileSync } = require('fs') as typeof import('fs')
   w.webContents.once('did-finish-load', async () => {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-    await wait(2500)
-    const steps: string[] = process.env.STUDIO_SCRIPT ? readFileSync(process.env.STUDIO_SCRIPT, 'utf8').split('\n// ---\n') : ['']
+    await wait(Number(process.env.STUDIO_DELAY ?? 2500))
+    const steps: string[] = script ? readFileSync(script, 'utf8').split('\n// ---\n') : ['']
     for (let i = 0; i < steps.length; i++) {
       try { if (steps[i].trim()) { const r = await w.webContents.executeJavaScript(steps[i]); if (typeof r === 'string') console.log('result', i, r) } } catch (e) { console.error('step', i, e) }
       await wait(Number(process.env.STUDIO_WAIT ?? 1200))
       const img = await w.webContents.capturePage()
-      const out = process.env.STUDIO_SHOT!.replace(/\.png$/, `-${i}.png`)
+      const out = shot.replace(/\.png$/, `-${i}.png`)
       writeFileSync(out, img.toPNG())
       console.log('shot', out)
     }
@@ -104,7 +107,9 @@ function buildMenu() {
         { label: 'Opening Tree', accelerator: 'CmdOrCtrl+Shift+T', click: cmd('view.tree') },
         { label: 'Opening Books', accelerator: 'CmdOrCtrl+Shift+B', click: cmd('view.books') },
         { label: 'Engines', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('view.engines') },
-        { label: 'Lichess Explorer', accelerator: 'CmdOrCtrl+Shift+L', click: cmd('view.explorer') },
+        { label: 'Lichess', accelerator: 'CmdOrCtrl+Shift+L', click: cmd('view.explorer') },
+        { label: 'Learn', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('view.learn') },
+        { label: 'Support Scid Studio', click: cmd('view.support') },
         { type: 'separator' },
         { label: 'Toggle Side Bar', accelerator: 'CmdOrCtrl+B', click: cmd('toggle.sidebar') },
         { label: 'Toggle Panel', accelerator: 'CmdOrCtrl+J', click: cmd('toggle.panel') },
@@ -119,7 +124,16 @@ function buildMenu() {
       label: 'Engine',
       submenu: [
         { label: 'Start / Stop Analysis', accelerator: 'CmdOrCtrl+E', click: cmd('engine.toggle') },
-        { label: 'Add Engine…', click: cmd('engine.add') }
+        { label: 'Add Engine…', click: cmd('engine.add') },
+        { type: 'separator' },
+        { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') }
+      ]
+    },
+    {
+      label: 'Lichess',
+      submenu: [
+        { label: 'Pull New Games Now', click: cmd('lichess.sync') },
+        { label: 'Lichess Settings…', click: cmd('view.explorer') }
       ]
     },
     { role: 'windowMenu' },
@@ -136,6 +150,33 @@ function rememberBase(path: string) {
   const recent = [path, ...s.recentBases.filter((p) => p !== path)].slice(0, 12)
   const open = s.openBases.includes(path) ? s.openBases : [...s.openBases, path]
   saveSettings({ recentBases: recent, openBases: open })
+}
+
+/** Pages the app may open in the browser: Lichess, Wikibooks, Project Gutenberg and donation sites. */
+export function externalAllowed(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' && EXTERNAL_HOSTS.has(u.hostname)
+  } catch { return false }
+}
+const EXTERNAL_HOSTS = new Set(['lichess.org', 'en.wikibooks.org', 'www.gutenberg.org', 'github.com', 'scidvspc.sourceforge.net', 'www.buymeacoffee.com', 'buymeacoffee.com', 'ko-fi.com', 'www.patreon.com', 'liberapay.com', 'opencollective.com', 'www.paypal.com', 'paypal.me'])
+
+/** Pulls new Lichess games; one pull at a time. */
+function runSync() {
+  if (!syncing) {
+    syncing = (async () => {
+      await scid.start()
+      return syncLichess(scid)
+    })().finally(() => { syncing = null })
+  }
+  return syncing
+}
+
+const SYNC_EVERY = 15 * 60 * 1000
+/** Pulls new games on startup and every 15 minutes while automatic pulling is on. */
+export function autoSync() {
+  if (!loadSettings().lichessSync?.enabled) return
+  runSync().then((r) => send('lichess:synced', r), (e) => send('log', `Lichess: ${String((e as Error).message ?? e)}`))
 }
 
 function registerIpc() {
@@ -208,8 +249,24 @@ function registerIpc() {
   h('lichess:explorer', (db: 'masters' | 'lichess', fen: string, play: string[]) => explorer(db, fen, play))
   h('lichess:setToken', (t: string) => setLichessToken(t))
   h('lichess:hasToken', () => hasLichessToken())
-  // Only the Lichess token page opens in the browser.
-  h('app:openExternal', (url: string) => { if (url === 'https://lichess.org/account/oauth/token/create?description=Scid+Studio') shell.openExternal(url) })
+  h('lichess:account', () => lichessAccount())
+  h('lichess:games', async (username: string, max: number) => splitPgn(await userGames(username, { max })))
+  h('lichess:sync', () => runSync())
+  h('lichess:defaultSyncBase', (username: string) => defaultSyncBase(username))
+  h('lichess:tablebase', (fen: string) => tablebase(fen))
+  h('lichess:wikibook', (sans: string[]) => wikibook(sans))
+  h('app:openExternal', (url: string) => { if (externalAllowed(url)) shell.openExternal(url) })
+
+  // Game review: a second engine process, so live analysis keeps running.
+  h('review:eval', async (cfg: EngineConfig, fen: string, ms: number) => {
+    if (!evalEngine || evalEngine.config.path !== cfg.path) {
+      evalEngine?.quit()
+      evalEngine = new EvalEngine(cfg)
+      try { await evalEngine.start() } catch (e) { evalEngine = null; throw e }
+    }
+    return evalEngine.evaluate(fen, ms)
+  })
+  h('review:stop', () => { evalEngine?.quit(); evalEngine = null; return true })
 
   // Opening books
   h('book:lookup', (path: string, keyHex: string) => bookLookup(path, keyHex))
@@ -245,6 +302,8 @@ app.whenReady().then(() => {
   scid.start().catch((e) => send('log', String(e.message || e)))
   for (const a of process.argv.slice(1)) if (/\.(si4|pgn)$/i.test(a) && existsSync(a)) pendingOpen.push(a)
   createWindow()
+  setTimeout(autoSync, 8000)
+  setInterval(autoSync, SYNC_EVERY)
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
 })
 
@@ -252,4 +311,4 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => { engine?.quit(); })
+app.on('before-quit', () => { engine?.quit(); evalEngine?.quit() })

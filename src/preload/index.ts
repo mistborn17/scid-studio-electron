@@ -39,7 +39,19 @@ const api = {
   },
   settings: { get: inv('settings:get'), set: inv('settings:set') },
   book: { lookup: inv('book:lookup') },
-  lichess: { explorer: inv('lichess:explorer'), setToken: inv('lichess:setToken'), hasToken: inv('lichess:hasToken') },
+  lichess: {
+    explorer: inv('lichess:explorer'),
+    setToken: inv('lichess:setToken'),
+    hasToken: inv('lichess:hasToken'),
+    account: inv('lichess:account'),
+    games: inv('lichess:games'),
+    sync: inv('lichess:sync'),
+    defaultSyncBase: inv('lichess:defaultSyncBase'),
+    tablebase: inv('lichess:tablebase'),
+    wikibook: inv('lichess:wikibook'),
+    onSynced: on('lichess:synced')
+  },
+  review: { evaluate: inv('review:eval'), stop: inv('review:stop') },
   engine: {
     detect: inv('engine:detect'),
     analyse: inv('engine:analyse'),

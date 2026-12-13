@@ -1,0 +1,235 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { EventEmitter } from 'events'
+import { resolve, join } from 'path'
+import { mkdtempSync, existsSync, readFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { makeElectron } from './electron-mock'
+
+let env: ReturnType<typeof makeElectron>
+let scid: any
+let engines: any[]
+let startFails = false
+
+class FakeEngine extends EventEmitter {
+  name = 'Fake'
+  analyse = vi.fn()
+  stop = vi.fn()
+  quit = vi.fn()
+  constructor(public config: any) { super(); engines.push(this) }
+  async start() { if (startFails) throw new Error('nope') }
+}
+
+async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: string; shot?: string; script?: string; startError?: boolean } = {}) {
+  vi.resetModules()
+  env = makeElectron()
+  engines = []
+  scid = {
+    version: '4.27', error: '',
+    start: vi.fn(async () => { if (opts.startError) throw new Error('core missing') }),
+    bases: vi.fn(async () => []), open: vi.fn(async (p: string) => ({ slot: 2, file: p })), create: vi.fn(async () => ({ slot: 3 })),
+    close: vi.fn(async () => true), list: vi.fn(), filterText: vi.fn(), game: vi.fn(), save: vi.fn(),
+    importFile: vi.fn(), importText: vi.fn(), tree: vi.fn()
+  }
+  vi.doMock('electron', () => env.electron)
+  vi.doMock('../../src/main/scidcore', () => ({ ScidCore: vi.fn(function () { return scid }) }))
+  vi.doMock('../../src/main/uci', () => ({ UciEngine: FakeEngine, detectEngines: () => [{ id: 'd' }] }))
+  vi.doMock('../../src/main/polyglot', () => ({ bookLookup: vi.fn(async () => [{ move: 1 }]) }))
+  vi.doMock('../../src/main/lichess', () => ({ explorer: vi.fn(async () => 'ex'), setLichessToken: vi.fn(() => true), hasLichessToken: () => false }))
+  const plat = Object.getOwnPropertyDescriptor(process, 'platform')!
+  if (opts.platform) Object.defineProperty(process, 'platform', { value: opts.platform, configurable: true })
+  const argv = process.argv
+  if (opts.argv) process.argv = [argv[0], ...opts.argv]
+  if (opts.rendererUrl) process.env.ELECTRON_RENDERER_URL = opts.rendererUrl
+  if (opts.shot) process.env.STUDIO_SHOT = opts.shot
+  if (opts.script) process.env.STUDIO_SCRIPT = opts.script
+  await import('../../src/main/index')
+  await new Promise((r) => setTimeout(r, 0))
+  Object.defineProperty(process, 'platform', plat)
+  process.argv = argv
+  delete process.env.ELECTRON_RENDERER_URL
+  delete process.env.STUDIO_SHOT
+  delete process.env.STUDIO_SCRIPT
+  return env
+}
+
+afterEach(() => { startFails = false })
+
+describe('main process', () => {
+  beforeEach(async () => { await boot({ platform: 'linux' }) })
+
+  it('opens a window with the preload script and the built renderer', () => {
+    const w = env.windows[0]
+    expect(w.opts.webPreferences.contextIsolation).toBe(true)
+    expect(w.opts.titleBarOverlay).toBeTruthy()
+    expect(w.loaded).toMatch(/renderer[\\/]index\.html$/)
+    w.events.get('ready-to-show')()
+    expect(w.shown).toBe(true)
+    expect(w.openHandler!({ url: 'https://x.org' })).toEqual({ action: 'deny' })
+    expect(env.electron.shell.openExternal).toHaveBeenCalledWith('https://x.org')
+    expect(env.electron.nativeTheme.themeSource).toBe('dark')
+  })
+
+  it('builds a menu whose items send commands to the window', () => {
+    const tpl = env.electron.Menu.buildFromTemplate.mock.calls[0][0] as any[]
+    expect(tpl[0].label).toBe('File')
+    expect(tpl[0].submenu.at(-1).role).toBe('quit')
+    tpl[0].submenu[0].click()
+    expect(env.windows[0].sent).toContainEqual(['command', 'game.new'])
+    tpl.at(-1).submenu[0].click()
+    expect(env.electron.shell.openExternal).toHaveBeenCalledWith('https://scidvspc.sourceforge.net/')
+  })
+
+  it('wires the Scid core', async () => {
+    const { call } = env
+    expect(await call('scid:version')).toBe('4.27')
+    expect(await call('scid:status')).toEqual({ version: '4.27', error: '' })
+    await call('scid:bases'); await call('scid:create', '/n'); await call('scid:list', 1, '', 1, 5); await call('scid:filterText', 1, 'x')
+    await call('scid:game', 1, 2); await call('scid:save', 1, 0, 'pgn'); await call('scid:importFile', 1, '/p.pgn'); await call('scid:importText', 1, 'pgn')
+    await call('scid:tree', 1, '', ['e2e4'])
+    expect(scid.tree).toHaveBeenCalledWith(1, '', ['e2e4'])
+    expect(scid.importText).toHaveBeenCalledWith(1, 'pgn')
+    const s = await import('../../src/main/settings')
+    await call('scid:open', '/a/b.si4')
+    await call('scid:open', '/a/c.si4', true)
+    await call('scid:open', '/a/b.si4')
+    expect(scid.open).toHaveBeenCalledWith('/a/c.si4', true)
+    expect(s.loadSettings().recentBases).toEqual(['/a/b.si4', '/a/c.si4'])
+    expect(s.loadSettings().openBases).toEqual(['/a/b.si4', '/a/c.si4'])
+    await call('scid:close', 2, '/a/b.si4')
+    await call('scid:close', 2)
+    expect(s.loadSettings().openBases).toEqual(['/a/c.si4'])
+  })
+
+  it('shows file dialogs', async () => {
+    const { call, electron } = env
+    electron.dialog.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: true })
+    expect(await call('dialog:openBase')).toEqual([])
+    expect(await call('dialog:openPgn')).toBeNull()
+    expect(await call('dialog:createBase')).toBeNull()
+    expect(await call('dialog:chooseEngine')).toBeNull()
+    expect(await call('dialog:chooseBook')).toEqual([])
+    electron.dialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/x', '/y'] })
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: '/new.si4' })
+    expect(await call('dialog:openBase')).toEqual(['/x', '/y'])
+    expect(await call('dialog:openPgn')).toBe('/x')
+    expect(await call('dialog:createBase')).toBe('/new.si4')
+    expect(await call('dialog:chooseEngine')).toBe('/x')
+    expect(await call('dialog:chooseBook')).toEqual(['/x', '/y'])
+  })
+
+  it('lists bundled files and handles small app requests', async () => {
+    const { call, electron } = env
+    const s = await call('app:samples')
+    expect(s.bases.some((p: string) => p.endsWith('matein1.si4'))).toBe(true)
+    expect(s.books.some((p: string) => p.endsWith('Elo2400.bin'))).toBe(true)
+    await call('app:revealFile', '/f')
+    expect(electron.shell.showItemInFolder).toHaveBeenCalledWith('/f')
+    expect(await call('app:pathBase', '/a/b.si4')).toBe('b.si4')
+    await call('app:openExternal', 'https://evil.example')
+    expect(electron.shell.openExternal).not.toHaveBeenCalled()
+    await call('app:openExternal', 'https://lichess.org/account/oauth/token/create?description=Scid+Studio')
+    expect(electron.shell.openExternal).toHaveBeenCalledTimes(1)
+  })
+
+  it('never hands the Lichess token to the window', async () => {
+    const { call } = env
+    const out = await call('settings:set', { lichessToken: 'secret', multiPv: 4 })
+    expect(out.lichessToken).toBeUndefined()
+    expect(out.multiPv).toBe(4)
+    expect((await call('settings:get')).lichessToken).toBeUndefined()
+    expect(await call('lichess:explorer', 'masters', 'f', [])).toBe('ex')
+    expect(await call('lichess:setToken', 't')).toBe(true)
+    expect(await call('lichess:hasToken')).toBe(false)
+    expect(await call('book:lookup', '/b.bin', 'ab')).toEqual([{ move: 1 }])
+  })
+
+  it('runs one engine at a time and forwards its updates', async () => {
+    const { call } = env
+    expect(await call('engine:detect')).toEqual([{ id: 'd' }])
+    expect(await call('engine:stop')).toBe(true)
+    expect(await call('engine:analyse', { path: '/a' }, 'fen', [], 2)).toBe('Fake')
+    await call('engine:analyse', { path: '/a' }, 'fen2', [], 2)
+    expect(engines.length).toBe(1)
+    expect(engines[0].analyse).toHaveBeenLastCalledWith('fen2', [], 2)
+    engines[0].emit('update', { u: 1 })
+    engines[0].emit('exit')
+    expect(env.windows[0].sent).toContainEqual(['engine:update', { u: 1 }])
+    expect(env.windows[0].sent).toContainEqual(['engine:stopped'])
+    await call('engine:analyse', { path: '/b' }, 'fen', [], 1)
+    expect(engines[0].quit).toHaveBeenCalled()
+    await call('engine:stop')
+    expect(engines[1].stop).toHaveBeenCalled()
+    env.appEvents.get('before-quit')!()
+    expect(engines[1].quit).toHaveBeenCalled()
+    expect(await call('engine:quit')).toBe(true)
+    env.appEvents.get('before-quit')!()
+  })
+
+  it('reports an engine that fails to start', async () => {
+    startFails = true
+    await expect(env.call('engine:analyse', { path: '/c' }, 'f', [], 1)).rejects.toThrow('nope')
+  })
+
+  it('handles files opened from Finder and window lifecycle', async () => {
+    const e = { preventDefault: vi.fn() }
+    env.appEvents.get('open-file')!(e, '/x.si4')
+    expect(env.windows[0].sent).toContainEqual(['open-path', '/x.si4'])
+    env.windows[0].events.get('closed')()
+    env.appEvents.get('open-file')!(e, '/y.si4')
+    expect(await env.call('app:pendingOpen')).toEqual(['/y.si4'])
+    expect(await env.call('app:pendingOpen')).toEqual([])
+    env.windows[0].destroyed = true
+    env.appEvents.get('activate')!()
+    expect(env.windows.length).toBe(2)
+    env.appEvents.get('activate')!()
+    expect(env.windows.length).toBe(2)
+    const plat = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { value: 'linux', configurable: true })
+    env.appEvents.get('window-all-closed')!()
+    Object.defineProperty(process, 'platform', plat)
+    expect(env.electron.app.quit).toHaveBeenCalled()
+  })
+})
+
+describe('main process on macOS', () => {
+  it('uses the Mac menu and window style, loads the dev server and keeps running with no windows', async () => {
+    const pgn = resolve('test/fixtures/sample.pgn')
+    await boot({ platform: 'darwin', argv: [pgn, '/missing.pgn', 'readme.txt'], rendererUrl: 'http://localhost:5173', startError: true })
+    const tpl = env.electron.Menu.buildFromTemplate.mock.calls[0][0] as any[]
+    expect(tpl[0].role).toBe('appMenu')
+    expect(env.windows[0].opts.titleBarOverlay).toBe(false)
+    expect(env.windows[0].loaded).toBe('http://localhost:5173')
+    expect(env.windows[0].sent).toContainEqual(['log', 'core missing'])
+    expect(await env.call('app:pendingOpen')).toEqual([pgn])
+    const plat = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
+    env.appEvents.get('window-all-closed')!()
+    Object.defineProperty(process, 'platform', plat)
+    expect(env.electron.app.quit).not.toHaveBeenCalled()
+  })
+})
+
+describe('screenshot helper', () => {
+  it('runs each step and saves a picture of it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'shot-'))
+    const script = join(dir, 'steps.js')
+    require('fs').writeFileSync(script, '1\n// ---\nthrow 1\n// ---\n"str"\n// ---\n ')
+    process.env.STUDIO_DELAY = '0'
+    process.env.STUDIO_WAIT = '0'
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await boot({ platform: 'linux', shot: join(dir, 's.png'), script })
+    await env.windows[0].events.get('wc:did-finish-load')()
+    expect(existsSync(join(dir, 's-3.png'))).toBe(true)
+    expect(readFileSync(join(dir, 's-0.png'), 'utf8')).toBe('png')
+    expect(log).toHaveBeenCalledWith('result', 2, 'done')
+    expect(err).toHaveBeenCalled()
+    expect(env.electron.app.quit).toHaveBeenCalled()
+    await boot({ platform: 'linux', shot: join(dir, 't.png') })
+    await env.windows[0].events.get('wc:did-finish-load')()
+    expect(existsSync(join(dir, 't-0.png'))).toBe(true)
+    log.mockRestore(); err.mockRestore()
+    delete process.env.STUDIO_DELAY; delete process.env.STUDIO_WAIT
+  })
+})

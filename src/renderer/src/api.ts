@@ -15,7 +15,15 @@ export interface Settings {
   layout: { sidebar: number; panel: number; notation: number }
   lichessToken?: string
   explorerDb?: 'masters' | 'lichess'
+  lichessSync?: LichessSync
+  reviewTime?: number
 }
+export interface LichessSync { enabled: boolean; username: string; base: string; since: number; lastRun?: number; lastAdded?: number }
+export interface SyncResult { added: number; username: string; slot: number; base: string; numGames: number }
+export interface TablebaseMove { uci: string; san: string; category: string; dtz: number | null; dtm: number | null; zeroing: boolean; checkmate: boolean; stalemate: boolean }
+export interface TablebaseResult { category: string; dtz: number | null; dtm: number | null; checkmate: boolean; stalemate: boolean; insufficientMaterial: boolean; moves: TablebaseMove[] }
+export interface WikiPage { title: string; url: string; blocks: { kind: 'h' | 'p'; text: string }[] }
+export interface Evaluation { scoreCp?: number; mate?: number; best: string; depth: number }
 
 export interface ExplorerMove { uci: string; san: string; white: number; draws: number; black: number; averageRating?: number }
 export interface ExplorerResult { white: number; draws: number; black: number; moves: ExplorerMove[]; opening: { eco: string; name: string } | null }
@@ -51,7 +59,15 @@ interface StudioApi {
     explorer(db: 'masters' | 'lichess', fen: string, play: string[]): Promise<ExplorerResult>
     setToken(token: string): Promise<boolean>
     hasToken(): Promise<boolean>
+    account(): Promise<{ username: string }>
+    games(username: string, max: number): Promise<string[]>
+    sync(): Promise<SyncResult>
+    defaultSyncBase(username: string): Promise<string>
+    tablebase(fen: string): Promise<TablebaseResult>
+    wikibook(sans: string[]): Promise<WikiPage | null>
+    onSynced(cb: (r: SyncResult) => void): Unsub
   }
+  review: { evaluate(cfg: EngineConfig, fen: string, ms: number): Promise<Evaluation>; stop(): Promise<boolean> }
   book: { lookup(path: string, keyHex: string): Promise<{ move: number; weight: number; learn: number }[]> }
   engine: {
     detect(): Promise<EngineConfig[]>
