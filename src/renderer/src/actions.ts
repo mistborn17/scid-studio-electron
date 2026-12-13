@@ -93,7 +93,7 @@ export async function closeBase(slot: number) {
   const b = getState().bases.find((x) => x.slot === slot)
   await studio.scid.close(slot, b?.file)
   setState((s) => ({
-    tabs: s.tabs.filter((t) => !(t.kind === 'list' && t.slot === slot)),
+    tabs: s.tabs.filter((t) => !((t.kind === 'list' || t.kind === 'cleanup') && t.slot === slot)),
     treeSlot: s.treeSlot === slot ? null : s.treeSlot
   }))
   fixActive()

@@ -16,4 +16,5 @@ import * as Rep from './repActions'
 import * as Pl from './playActions'
 import * as Su from './setupActions'
 import * as St from './statsActions'
-;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, getState, setState }
+import * as C from './cleanupActions'
+;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, getState, setState }

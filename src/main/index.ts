@@ -10,8 +10,11 @@ import { loadRepertoire, saveRepertoire, RepCard } from './repertoire'
 import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
+import { gamesHtml } from './pdf'
 
 const scid = new ScidCore()
+/** The most games one PDF holds; past this the page gets too slow to lay out. */
+export const PDF_MAX_GAMES = 2000
 let win: BrowserWindow | null = null
 let engine: UciEngine | null = null
 let evalEngine: EvalEngine | null = null
@@ -86,6 +89,9 @@ function buildMenu() {
         { label: 'Save Game', accelerator: 'CmdOrCtrl+S', click: cmd('game.save') },
         { label: 'Save Game As New', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('game.saveAsNew') },
         { label: 'Import PGN into Database…', click: cmd('base.importPgn') },
+        { label: 'Export Database as PGN…', click: cmd('base.exportPgn') },
+        { label: 'Export Database as PDF…', click: cmd('base.exportPdf') },
+        { label: 'Clean Up Database…', click: cmd('base.cleanup') },
         { type: 'separator' },
         { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: cmd('tab.close') },
         ...(isMac ? [] : [{ role: 'quit' as const }])
@@ -216,6 +222,14 @@ function registerIpc() {
   h('scid:importFile', (slot: number, path: string) => scid.importFile(slot, path))
   h('scid:importText', (slot: number, pgn: string) => scid.importText(slot, pgn))
   h('scid:tree', (slot: number, fen: string, uciMoves: string[]) => scid.tree(slot, fen, uciMoves))
+  h('scid:setDeleted', (slot: number, nums: number[], on: boolean) => scid.setDeleted(slot, nums, on))
+  h('scid:cleanupInfo', (slot: number) => scid.cleanupInfo(slot))
+  h('scid:duplicates', (slot: number) => scid.duplicates(slot))
+  h('scid:players', (slot: number) => scid.players(slot))
+  h('scid:renamePlayer', (slot: number, from: string, to: string) => scid.renamePlayer(slot, from, to))
+  h('scid:classify', (slot: number, all: boolean) => scid.classify(slot, all))
+  h('scid:compact', (slot: number) => scid.compact(slot))
+  h('scid:export', (slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean) => exportGames(slot, kind, name, filter, filterOnly))
 
   // Files and dialogs
   h('dialog:openBase', async () => {
@@ -346,3 +360,32 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => { engine?.quit(); evalEngine?.quit(); playEngine?.quit() })
+
+/** Asks where to save, then writes the games as PGN, or lays them out and prints a PDF. Deleted games are left out. */
+export async function exportGames(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null> {
+  const base = name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'games'
+  const r = await dialog.showSaveDialog(win!, {
+    title: kind === 'pdf' ? 'Export games as PDF' : 'Export games as PGN',
+    defaultPath: `${base}.${kind}`,
+    filters: [kind === 'pdf' ? { name: 'PDF', extensions: ['pdf'] } : { name: 'PGN', extensions: ['pgn'] }]
+  })
+  if (r.canceled || !r.filePath) return null
+  if (kind === 'pgn') return { path: r.filePath, count: await scid.exportPgn(slot, r.filePath, filter, filterOnly) }
+  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = require('fs') as typeof import('fs')
+  const { tmpdir } = require('os') as typeof import('os')
+  const dir = mkdtempSync(join(tmpdir(), 'scid-pdf-'))
+  try {
+    await scid.exportPgn(slot, join(dir, 'games.pgn'), filter, filterOnly)
+    const all = splitPgn(readFileSync(join(dir, 'games.pgn'), 'utf8'))
+    const games = all.slice(0, PDF_MAX_GAMES)
+    const html = join(dir, 'games.html')
+    writeFileSync(html, gamesHtml(games, base))
+    const page = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
+    try {
+      await page.loadFile(html)
+      const pdf = await page.webContents.printToPDF({ pageSize: 'A4', printBackground: false })
+      writeFileSync(r.filePath, pdf)
+    } finally { page.destroy() }
+    return { path: r.filePath, count: games.length, capped: all.length > games.length || undefined }
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+}

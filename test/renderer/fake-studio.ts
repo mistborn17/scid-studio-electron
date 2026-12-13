@@ -26,7 +26,15 @@ export function makeStudio() {
       save: vi.fn(async () => ({ number: 7, numGames: 7 })),
       importFile: vi.fn(async () => ({ added: 2, numGames: 2 })),
       importText: vi.fn(async () => ({ added: 1, numGames: 1 })),
-      tree: vi.fn(async () => [] as any[])
+      tree: vi.fn(async () => [] as any[]),
+      setDeleted: vi.fn(async (_s: number, nums: number[]) => nums.length),
+      cleanupInfo: vi.fn(async () => ({ numGames: 10, deleted: 0, noEco: 4 })),
+      duplicates: vi.fn(async () => [] as number[][]),
+      players: vi.fn(async () => [] as { name: string; games: number }[]),
+      renamePlayer: vi.fn(async () => 2),
+      classify: vi.fn(async () => 4),
+      compact: vi.fn(async () => ({ removed: 1, numGames: 9 })),
+      export: vi.fn(async () => ({ path: '/tmp/out.pgn', count: 10 }) as { path: string; count: number; capped?: boolean } | null)
     },
     dialog: {
       openBase: vi.fn(async () => [] as string[]),

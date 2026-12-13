@@ -404,3 +404,12 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .rating-chart .rc-peak { fill: #e6a700; }
 .rc-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .rating-chart .rc-raw { fill: none; stroke: var(--accent); stroke-opacity: 0.25; stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+/* Database clean-up */
+.list-row.deleted .cell { opacity: .45; text-decoration: line-through; }
+.cleanup .cleanup-sec { padding: 14px 0; border-top: 1px solid var(--border); }
+.cleanup .cleanup-sec h3 { margin: 0 0 4px; }
+.cleanup .note { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; margin: 8px 0; }
+.cleanup .rename-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.cleanup .rename-row input { flex: 1; max-width: 260px; }
+button.danger { color: var(--err); }

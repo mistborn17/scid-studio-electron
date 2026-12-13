@@ -18,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <tuple>
 #include <vector>
 #include <sys/stat.h>
 
@@ -523,7 +524,7 @@ std::string listGames(Base * b, uint start, uint count) {
             IndexEntry * ie = b->idx.FetchEntry(index);
             ie->PrintGameInfo(line, start, index + 1, &b->nb, fmt, "", custom);
             out += utf8(line);
-            out += '\n';
+            out += ie->GetDeleteFlag() ? "\tD\n" : "\t\n";
             count--; start++;
         }
         index++;
@@ -683,6 +684,228 @@ void setupPosition(Position & pos, const std::string & fen, const std::vector<st
         if (pos.ReadCoordMove(&sm, m.c_str(), false) != OK) throw std::runtime_error("Invalid move " + m + ".");
         pos.DoSimpleMove(&sm);
     }
+}
+
+// ---------------------------------------------------------------- cleanup
+//
+// Ports of Scid's maintenance tools: delete flags, compacting, duplicate games,
+// player name editing, ECO classification and PGN export.
+
+void requireWritable(Base * b) {
+    if (b->memoryOnly) throw std::runtime_error("This database is only in memory (a PGN file or the clipbase). Import it into a Scid database to clean it up.");
+    if (b->fileMode == FMODE_ReadOnly) throw std::runtime_error("This database is read-only.");
+}
+
+void writeEntry(Base * b, uint index, IndexEntry * ie) {
+    if (b->idx.WriteEntries(ie, index, 1) != OK) throw std::runtime_error("Could not write the index file.");
+}
+
+uint setDeleted(Base * b, const std::vector<uint> & nums, bool on) {
+    requireWritable(b);
+    uint changed = 0;
+    for (uint n : nums) {
+        if (n < 1 || n > b->numGames()) continue;
+        IndexEntry * ie = b->idx.FetchEntry(n - 1);
+        if (ie->GetDeleteFlag() == on) continue;
+        ie->SetDeleteFlag(on);
+        writeEntry(b, n - 1, ie);
+        changed++;
+    }
+    if (changed) { b->idx.WriteHeader(); b->changed(); }
+    return changed;
+}
+
+struct CleanupInfo { uint numGames = 0, deleted = 0, noEco = 0; };
+
+CleanupInfo cleanupInfo(Base * b) {
+    CleanupInfo c;
+    c.numGames = b->numGames();
+    for (uint i = 0; i < c.numGames; i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        if (ie->GetDeleteFlag()) c.deleted++;
+        if (ie->GetEcoCode() == ECO_None) c.noEco++;
+    }
+    return c;
+}
+
+// The moves of a game's main line, as from/to/promotion bytes.
+bool mainMoves(Base * b, IndexEntry * ie, Game & g, std::string & out) {
+    out.clear();
+    b->bbuf.Empty();
+    if (b->gfile.ReadGame(&b->bbuf, ie->GetOffset(), ie->GetLength()) != OK) return false;
+    g.Clear();
+    if (g.Decode(&b->bbuf, GAME_DECODE_NONE) != OK) return false;
+    g.MoveToPly(0);
+    for (;;) {
+        simpleMoveT * sm = g.GetCurrentMove();
+        if (!sm) break;
+        out += (char)sm->from; out += (char)sm->to; out += (char)sm->promote;
+        if (g.MoveForward() != OK) break;
+    }
+    return true;
+}
+
+// Groups of the same game. The first number in each group is the copy to keep:
+// the one with the most annotations (the longest record), then the earliest.
+std::vector<std::vector<uint>> findDuplicates(Base * b) {
+    struct Key {
+        idNumberT w, bl; dateT d; resultT r; ushort plies; matSigT m;
+        bool operator<(const Key & o) const { return std::tie(w, bl, d, r, plies, m) < std::tie(o.w, o.bl, o.d, o.r, o.plies, o.m); }
+    };
+    std::map<Key, std::vector<uint>> buckets;
+    for (uint i = 0; i < b->numGames(); i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        if (ie->GetDeleteFlag() || ie->GetLength() == 0) continue;
+        buckets[{ ie->GetWhite(), ie->GetBlack(), ie->GetDate(), ie->GetResult(), ie->GetNumHalfMoves(), ie->GetFinalMatSig() }].push_back(i);
+    }
+    std::vector<std::vector<uint>> groups;
+    Game g;
+    std::string moves;
+    for (auto & kv : buckets) {
+        if (kv.second.size() < 2) continue;
+        std::map<std::string, std::vector<uint>> byMoves;
+        for (uint i : kv.second) if (mainMoves(b, b->idx.FetchEntry(i), g, moves)) byMoves[moves].push_back(i);
+        for (auto & m : byMoves) {
+            if (m.second.size() < 2) continue;
+            std::vector<uint> grp = m.second;
+            std::stable_sort(grp.begin(), grp.end(), [b](uint x, uint y) {
+                return b->idx.FetchEntry(x)->GetLength() > b->idx.FetchEntry(y)->GetLength();
+            });
+            for (auto & n : grp) n += 1;
+            groups.push_back(grp);
+        }
+    }
+    std::sort(groups.begin(), groups.end(), [](const std::vector<uint> & x, const std::vector<uint> & y) { return x[0] < y[0]; });
+    return groups;
+}
+
+struct NameCount { std::string name; uint games; };
+
+std::vector<NameCount> playerNames(Base * b) {
+    std::vector<NameCount> out;
+    idNumberT n = b->nb.GetNumNames(NAME_PLAYER);
+    for (idNumberT id = 0; id < n; id++) {
+        uint f = b->nb.GetFrequency(NAME_PLAYER, id);
+        if (f) out.push_back({ utf8(b->nb.GetName(NAME_PLAYER, id)), f });
+    }
+    return out;
+}
+
+// Gives every game of one player name another name, as Scid's name editor does.
+uint renamePlayer(Base * b, const std::string & from, const std::string & to) {
+    requireWritable(b);
+    if (to.empty() || to.size() > 250) throw std::runtime_error("Type the new name.");
+    if (from == to) return 0;
+    idNumberT oldId = 0, newId = 0;
+    if (b->nb.FindExactName(NAME_PLAYER, from.c_str(), &oldId) != OK) throw std::runtime_error("No player is called " + from + ".");
+    if (b->nb.AddName(NAME_PLAYER, to.c_str(), &newId) == ERROR_NameBaseFull) throw std::runtime_error("The name file is full.");
+    uint changed = 0;
+    for (uint i = 0; i < b->numGames(); i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        bool hit = false;
+        if (ie->GetWhite() == oldId) { ie->SetWhite(newId); hit = true; }
+        if (ie->GetBlack() == oldId) { ie->SetBlack(newId); hit = true; }
+        if (hit) { writeEntry(b, i, ie); changed++; }
+    }
+    recalcNameFrequencies(b);
+    if (b->nb.WriteNameFile() != OK) throw std::runtime_error("Could not write the name file.");
+    b->idx.WriteHeader();
+    b->changed();
+    b->filterText = "\x01";
+    return changed;
+}
+
+// Gives games their ECO code from the deepest position the ECO book knows.
+uint classifyEco(Base * b, bool all) {
+    requireWritable(b);
+    if (!ecoBook) throw std::runtime_error("The ECO file is not loaded, so openings can't be classified.");
+    Game g;
+    DString d;
+    uint changed = 0;
+    for (uint i = 0; i < b->numGames(); i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        if (ie->GetLength() == 0 || ie->GetStartFlag()) continue;
+        if (!all && ie->GetEcoCode() != ECO_None) continue;
+        b->bbuf.Empty();
+        if (b->gfile.ReadGame(&b->bbuf, ie->GetOffset(), ie->GetLength()) != OK) continue;
+        g.Clear();
+        if (g.Decode(&b->bbuf, GAME_DECODE_NONE) != OK) continue;
+        g.MoveToPly(0);
+        ecoT eco = ECO_None;
+        for (uint ply = 0; ply < 60; ply++) {
+            if (g.MoveForward() != OK) break;
+            d.Clear();
+            if (ecoBook->FindOpcode(g.GetCurrentPos(), "eco", &d) == OK) eco = eco_FromString(d.Data());
+        }
+        if (eco != ECO_None && eco != ie->GetEcoCode()) { ie->SetEcoCode(eco); writeEntry(b, i, ie); changed++; }
+    }
+    if (changed) { b->idx.WriteHeader(); b->changed(); }
+    return changed;
+}
+
+// Rewrites the database without its deleted games, as Scid's compactor does.
+uint compactBase(Base * b) {
+    requireWritable(b);
+    std::vector<uint> keep;
+    for (uint i = 0; i < b->numGames(); i++) if (!b->idx.FetchEntry(i)->GetDeleteFlag()) keep.push_back(i);
+    uint removed = b->numGames() - (uint)keep.size();
+    if (!removed) return 0;
+    std::string tmp = b->fileName + ".compacting";
+    {
+        Index ni;
+        GFile ng;
+        ni.SetFileName(tmp.c_str());
+        ni.SetDescription(b->idx.GetDescription());
+        if (ni.CreateIndexFile(FMODE_Both) != OK) throw std::runtime_error("Could not create a new index file.");
+        if (ng.Create(tmp.c_str(), FMODE_Both) != OK) { ni.CloseIndexFile(); throw std::runtime_error("Could not create a new game file."); }
+        for (uint i : keep) {
+            IndexEntry ie = *b->idx.FetchEntry(i);
+            b->bbuf.Empty();
+            if (b->gfile.ReadGame(&b->bbuf, ie.GetOffset(), ie.GetLength()) != OK) { ni.CloseIndexFile(); ng.Close(); throw std::runtime_error("Game " + std::to_string(i + 1) + " could not be read."); }
+            b->bbuf.BackToStart();
+            uint offset = 0;
+            if (ng.AddGame(&b->bbuf, &offset) != OK) { ni.CloseIndexFile(); ng.Close(); throw std::runtime_error("Could not write the new game file."); }
+            ie.SetOffset(offset);
+            gameNumberT gn = 0;
+            if (ni.AddGame(&gn, &ie, false) != OK || ni.WriteEntries(&ie, gn, 1) != OK) { ni.CloseIndexFile(); ng.Close(); throw std::runtime_error("Could not write the new index file."); }
+        }
+        ng.FlushAll();
+        ni.WriteHeader();
+        ni.CloseIndexFile();
+        ng.Close();
+    }
+    b->idx.CloseIndexFile();
+    b->gfile.Close();
+    for (const char * suffix : { ".si4", ".sg4" }) {
+        if (std::rename((tmp + suffix).c_str(), (b->fileName + suffix).c_str()) != 0) throw std::runtime_error("Could not replace the database files.");
+    }
+    b->idx.SetFileName(b->fileName.c_str());
+    if (b->idx.OpenIndexFile(FMODE_Both) != OK || b->gfile.Open(b->fileName.c_str(), FMODE_Both) != OK) throw std::runtime_error("Could not reopen the database.");
+    b->idx.ReadEntireFile();
+    recalcNameFrequencies(b);
+    b->nb.WriteNameFile();
+    b->resetFilter();
+    b->changed();
+    return removed;
+}
+
+// Writes games as PGN: those in the filter, or all of them. Deleted games are left out.
+uint exportPgn(Base * b, const std::string & path, bool filterOnly) {
+    FILE * f = std::fopen(path.c_str(), "wb");
+    if (!f) throw std::runtime_error("Could not write " + path + ".");
+    uint written = 0;
+    for (uint i = 0; i < b->numGames(); i++) {
+        if (filterOnly && !b->filter->Get(i)) continue;
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        if (ie->GetDeleteFlag() || ie->GetLength() == 0) continue;
+        std::string pgn;
+        try { pgn = gamePgn(b, i + 1); } catch (std::exception &) { continue; }
+        std::fwrite(pgn.data(), 1, pgn.size(), f);
+        std::fputs("\n\n", f);
+        written++;
+    }
+    std::fclose(f);
+    return written;
 }
 
 // ---------------------------------------------------------------- Node-API glue
@@ -917,6 +1140,118 @@ Napi::Value Tree(const Napi::CallbackInfo & a) {
     });
 }
 
+
+std::vector<uint> numList(const Napi::CallbackInfo & a, size_t i) {
+    std::vector<uint> out;
+    if (i < a.Length() && a[i].IsArray()) {
+        auto arr = a[i].As<Napi::Array>();
+        for (uint k = 0; k < arr.Length(); k++) { Napi::Value v = arr.Get(k); if (v.IsNumber()) out.push_back(v.As<Napi::Number>().Uint32Value()); }
+    }
+    return out;
+}
+
+Napi::Value SetDeleted(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::vector<uint> nums = numList(a, 1);
+    bool on = flag(a, 2);
+    return run(a.Env(), [=]() -> Job {
+        uint n = setDeleted(getBase(slot), nums, on);
+        return [n](Napi::Env env) -> Napi::Value { return Napi::Number::New(env, n); };
+    });
+}
+
+Napi::Value CleanupInfoFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [=]() -> Job {
+        CleanupInfo c = cleanupInfo(getBase(slot));
+        return [c](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            o.Set("numGames", c.numGames);
+            o.Set("deleted", c.deleted);
+            o.Set("noEco", c.noEco);
+            return o;
+        };
+    });
+}
+
+Napi::Value Duplicates(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [=]() -> Job {
+        auto groups = findDuplicates(getBase(slot));
+        return [groups](Napi::Env env) -> Napi::Value {
+            auto arr = Napi::Array::New(env, groups.size());
+            for (size_t i = 0; i < groups.size(); i++) {
+                auto g = Napi::Array::New(env, groups[i].size());
+                for (size_t k = 0; k < groups[i].size(); k++) g.Set(k, groups[i][k]);
+                arr.Set(i, g);
+            }
+            return arr;
+        };
+    });
+}
+
+Napi::Value Players(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [=]() -> Job {
+        auto names = playerNames(getBase(slot));
+        return [names](Napi::Env env) -> Napi::Value {
+            auto arr = Napi::Array::New(env, names.size());
+            for (size_t i = 0; i < names.size(); i++) {
+                auto o = Napi::Object::New(env);
+                o.Set("name", names[i].name);
+                o.Set("games", names[i].games);
+                arr.Set(i, o);
+            }
+            return arr;
+        };
+    });
+}
+
+Napi::Value RenamePlayer(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string from = str(a, 1), to = str(a, 2);
+    return run(a.Env(), [=]() -> Job {
+        uint n = renamePlayer(getBase(slot), from, to);
+        return [n](Napi::Env env) -> Napi::Value { return Napi::Number::New(env, n); };
+    });
+}
+
+Napi::Value ClassifyFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    bool all = flag(a, 1);
+    return run(a.Env(), [=]() -> Job {
+        uint n = classifyEco(getBase(slot), all);
+        return [n](Napi::Env env) -> Napi::Value { return Napi::Number::New(env, n); };
+    });
+}
+
+Napi::Value Compact(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [=]() -> Job {
+        Base * b = getBase(slot);
+        uint removed = compactBase(b);
+        uint total = b->numGames();
+        return [removed, total](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            o.Set("removed", removed);
+            o.Set("numGames", total);
+            return o;
+        };
+    });
+}
+
+Napi::Value ExportPgnFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string path = str(a, 1), filter = str(a, 2);
+    bool filterOnly = flag(a, 3);
+    return run(a.Env(), [=]() -> Job {
+        Base * b = getBase(slot);
+        if (filterOnly) applyFilter(b, filter);
+        uint n = exportPgn(b, path, filterOnly);
+        return [n](Napi::Env env) -> Napi::Value { return Napi::Number::New(env, n); };
+    });
+}
+
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("version", Napi::Function::New(env, Version));
     exports.Set("loadEco", Napi::Function::New(env, LoadEco));
@@ -931,6 +1266,14 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("importFile", Napi::Function::New(env, ImportFile));
     exports.Set("importText", Napi::Function::New(env, ImportText));
     exports.Set("tree", Napi::Function::New(env, Tree));
+    exports.Set("setDeleted", Napi::Function::New(env, SetDeleted));
+    exports.Set("cleanupInfo", Napi::Function::New(env, CleanupInfoFn));
+    exports.Set("duplicates", Napi::Function::New(env, Duplicates));
+    exports.Set("players", Napi::Function::New(env, Players));
+    exports.Set("renamePlayer", Napi::Function::New(env, RenamePlayer));
+    exports.Set("classify", Napi::Function::New(env, ClassifyFn));
+    exports.Set("compact", Napi::Function::New(env, Compact));
+    exports.Set("exportPgn", Napi::Function::New(env, ExportPgnFn));
     return exports;
 }
 

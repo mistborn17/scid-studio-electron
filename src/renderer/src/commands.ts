@@ -6,6 +6,7 @@ import * as T from './statsActions'
 import * as Rep from './repActions'
 import * as Pl from './playActions'
 import * as Su from './setupActions'
+import * as C from './cleanupActions'
 
 const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
 
@@ -19,6 +20,9 @@ export const COMMANDS: Command[] = [
   { id: 'base.openPgn', label: 'Database: Open PGN File…', key: `${mod}⇧O`, run: () => A.openBaseDialog() },
   { id: 'base.create', label: 'Database: New…', run: () => A.createBaseDialog() },
   { id: 'base.importPgn', label: 'Database: Import PGN File…', run: () => A.importPgnInto() },
+  { id: 'base.cleanup', label: 'Database: Clean Up (Repeated Games, Names, Opening Codes)…', run: () => C.openCleanup() },
+  { id: 'base.exportPgn', label: 'Database: Export as PGN…', run: () => { const s = C.cleanupSlot(); if (s != null) C.exportGames(s, 'pgn') } },
+  { id: 'base.exportPdf', label: 'Database: Export as PDF…', run: () => { const s = C.cleanupSlot(); if (s != null) C.exportGames(s, 'pdf') } },
   { id: 'quickOpen', label: 'Go to Game…', key: `${mod}P`, run: () => setState({ palette: 'games' }) },
   { id: 'board.flip', label: 'Board: Flip', key: `${mod}F`, run: () => A.getFlip() },
   { id: 'pos.copyFen', label: 'Position: Copy FEN', key: `${mod}⇧C`, run: () => copyFen() },

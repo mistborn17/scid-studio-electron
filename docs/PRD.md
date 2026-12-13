@@ -126,8 +126,8 @@ Each item notes where the idea comes from. Built roughly in this order.
 | 6 | Board editor | Set up any position by dragging pieces, with side to move and castling rights | Lichess, Scid vs. Mac, ChessBase | Done |
 | 7 | Eval graph and saved arrows | An evaluation chart under each game; arrows and coloured squares saved in the PGN as [%cal] and [%csl], the format Lichess and ChessBase read | Lichess, ChessBase | Done |
 | 8 | Player stats | Rating over time, results by opening and by colour, and form over recent games | Lichess Insights, Scid vs. Mac player info, ChessBase dossier | Done |
-| 9 | Database cleanup | Find and remove duplicate games, fix player name spellings, delete games, export to PGN and PDF | Scid vs. Mac, ChessBase | In progress |
-| 10 | Guess the move | Play through master games, guess each move, and score against the master's choice and the engine | ChessBase | Planned |
+| 9 | Database cleanup | Find and remove duplicate games, fix player name spellings, delete games, export to PGN and PDF | Scid vs. Mac, ChessBase | Done |
+| 10 | Guess the move | Play through master games, guess each move, and score against the master's choice and the engine | ChessBase | In progress |
 
 ## Screenshots
 

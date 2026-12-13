@@ -47,6 +47,14 @@ interface StudioApi {
     importFile(slot: number, path: string): Promise<{ added: number; numGames: number; errors?: string }>
     importText(slot: number, pgn: string): Promise<{ added: number; numGames: number; errors?: string }>
     tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
+    setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
+    cleanupInfo(slot: number): Promise<{ numGames: number; deleted: number; noEco: number }>
+    duplicates(slot: number): Promise<number[][]>
+    players(slot: number): Promise<{ name: string; games: number }[]>
+    renamePlayer(slot: number, from: string, to: string): Promise<number>
+    classify(slot: number, all: boolean): Promise<number>
+    compact(slot: number): Promise<{ removed: number; numGames: number }>
+    export(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null>
   }
   dialog: {
     openBase(): Promise<string[]>

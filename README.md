@@ -12,7 +12,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Opponent prep](docs/screenshots/opponent-prep.png) | ![Repertoire trainer](docs/screenshots/repertoire.png) |
 | ![Playing the engine](docs/screenshots/play.png) | ![Search](docs/screenshots/search.png) |
 | ![Board editor](docs/screenshots/board-editor.png) | ![Eval graph and saved arrows](docs/screenshots/eval-graph.png) |
-| ![Player stats](docs/screenshots/player-stats.png) | |
+| ![Player stats](docs/screenshots/player-stats.png) | ![Database clean-up](docs/screenshots/database-cleanup.png) |
 
 ## What it does
 
@@ -33,6 +33,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Board editor** (⌘⇧N): set up any position by dragging pieces on and off the board, pick the side to move, castling rights and en passant, or paste a FEN. Open it as a new game to analyse, or find the games that reach it.
 - **Eval graph and saved arrows:** a chart under each game shows who was better move by move, and a click jumps to that move. Evaluate the game scores every move with Stockfish. Arrows and coloured squares you draw (right-drag, with Shift or Alt for other colours) are saved in the PGN as [%cal] and [%csl], so Lichess and ChessBase show them too.
 - **Player stats** (⌘⇧A): for your Lichess account or anyone in a database, see the rating over time, results as White and Black, by opening, by opponent strength and by year, a performance rating, recent form and best wins, with a few plain sentences on what stands out.
+- **Database clean-up** (File > Clean Up Database, or the Clean up… button in a game list): find repeated games and delete the extra copies (the one with the most notes is kept), merge player names spelled more than one way, add missing ECO codes, mark games as deleted with the Delete key and remove them for good, and export a database as PGN or as a two-column PDF.
 - **Support** tab for donations.
 
 Coming next: database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.

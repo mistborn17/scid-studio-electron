@@ -22,7 +22,15 @@ const api = {
     save: inv('scid:save'),
     importFile: inv('scid:importFile'),
     importText: inv('scid:importText'),
-    tree: inv('scid:tree')
+    tree: inv('scid:tree'),
+    setDeleted: inv('scid:setDeleted'),
+    cleanupInfo: inv('scid:cleanupInfo'),
+    duplicates: inv('scid:duplicates'),
+    players: inv('scid:players'),
+    renamePlayer: inv('scid:renamePlayer'),
+    classify: inv('scid:classify'),
+    compact: inv('scid:compact'),
+    export: inv('scid:export')
   },
   dialog: {
     openBase: inv('dialog:openBase'),

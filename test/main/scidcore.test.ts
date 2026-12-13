@@ -109,3 +109,63 @@ describe('ScidCore', () => {
     expect((await scid.list(b.slot, 'white:carlsen', 1, 10)).filterCount).toBe(1)
   })
 })
+
+describe('ScidCore cleanup', () => {
+  const G = (w: string, b: string, moves: string, res = '1-0', extra = '') =>
+    `[Event "E"]\n[Date "2024.01.01"]\n[White "${w}"]\n[Black "${b}"]\n[Result "${res}"]\n${extra}\n${moves} ${res}\n\n`
+
+  it('marks, finds duplicates, renames players, classifies openings, compacts and exports', async () => {
+    const b = await scid.create(join(dir, 'tidy'))
+    await scid.importText(b.slot,
+      G('Carlsen, M', 'Nakamura, H', '1. e4 c5 2. Nf3 d6 3. d4 cxd4') +
+      G('Carlsen, M', 'Nakamura, H', '1. e4 c5 2. Nf3 d6 3. d4 cxd4 { a note }') +   // the same game, annotated
+      G('Carlsen, M', 'Nakamura, H', '1. e4 c5 2. Nf3 d6 3. d4 cxd4') +
+      G('Carlsen, M', 'Nakamura, H', '1. e4 c5 2. Nf3 e6 3. d4 cxd4') +              // same length, other moves
+      G('carlsen, magnus', 'So, W', '1. d4 Nf6 2. c4 e6 3. Nc3 Bb4') +
+      G('Caruana, F', 'So, W', '1. e4 e5', '0-1'))
+    expect(await scid.cleanupInfo(b.slot)).toEqual({ numGames: 6, deleted: 0, noEco: 6 })
+
+    // The annotated copy is kept, the plain copies go.
+    expect(await scid.duplicates(b.slot)).toEqual([[2, 1, 3]])
+    expect(await scid.setDeleted(b.slot, [1, 3, 99], true)).toBe(2)
+    expect(await scid.setDeleted(b.slot, [1], true)).toBe(0)
+    expect((await scid.list(b.slot, '', 1, 1)).text.trim().endsWith('D')).toBe(true)
+    expect(await scid.duplicates(b.slot)).toEqual([])
+    expect((await scid.cleanupInfo(b.slot)).deleted).toBe(2)
+
+    const players = await scid.players(b.slot)
+    expect(players.find((p) => p.name === 'Carlsen, M')).toEqual({ name: 'Carlsen, M', games: 4 })
+    expect(await scid.renamePlayer(b.slot, 'carlsen, magnus', 'Carlsen, M')).toBe(1)
+    expect((await scid.players(b.slot)).find((p) => p.name === 'Carlsen, M')!.games).toBe(5)
+    expect((await scid.players(b.slot)).find((p) => p.name === 'carlsen, magnus')).toBeUndefined()
+    expect(await scid.renamePlayer(b.slot, 'So, W', 'So, W')).toBe(0)
+    await expect(scid.renamePlayer(b.slot, 'Nobody', 'X')).rejects.toThrow('No player is called Nobody.')
+    await expect(scid.renamePlayer(b.slot, 'So, W', '')).rejects.toThrow('Type the new name.')
+
+    expect(await scid.classify(b.slot, false)).toBe(6)
+    expect((await scid.cleanupInfo(b.slot)).noEco).toBe(0)
+    expect(await scid.classify(b.slot, true)).toBe(0)
+    expect((await scid.list(b.slot, '', 5, 1)).text.split('\t')[9]).toMatch(/^E2/)
+
+    const out = join(dir, 'tidy.pgn')
+    expect(await scid.exportPgn(b.slot, out, '', false)).toBe(4)
+    expect(await scid.exportPgn(b.slot, join(dir, 'so.pgn'), 'So', true)).toBe(2)
+    await expect(scid.exportPgn(b.slot, '/nonexistent/dir/x.pgn', '', false)).rejects.toThrow('Could not write')
+
+    expect(await scid.compact(b.slot)).toEqual({ removed: 2, numGames: 4 })
+    expect(await scid.compact(b.slot)).toEqual({ removed: 0, numGames: 4 })
+    expect((await scid.game(b.slot, 1)).pgn).toContain('a note')
+    await scid.close(b.slot)
+    const again = await scid.open(join(dir, 'tidy.si4'))
+    expect(again.numGames).toBe(4)
+    expect((await scid.players(again.slot)).find((p) => p.name === 'Carlsen, M')!.games).toBe(3)
+    await scid.close(again.slot)
+
+    const pgnBase = await scid.open(PGN)
+    await expect(scid.setDeleted(pgnBase.slot, [1], true)).rejects.toThrow('only in memory')
+    await scid.close(pgnBase.slot)
+    const ro = await scid.open(join(dir, 'tidy.si4'), true)
+    await expect(scid.compact(ro.slot)).rejects.toThrow('read-only')
+    await scid.close(ro.slot)
+  })
+})

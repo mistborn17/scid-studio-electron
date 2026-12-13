@@ -5,8 +5,9 @@ import { useStore, ListTab, updateTab } from '../store'
 import * as A from '../actions'
 import { SearchPanel } from './SearchPanel'
 import { searchFen } from '../lib/search'
+import * as C from '../cleanupActions'
 
-interface Row { n: number; white: string; black: string; result: string; date: string; event: string; moves: string; welo: string; belo: string; eco: string; site: string; round: string }
+interface Row { deleted: boolean; n: number; white: string; black: string; result: string; date: string; event: string; moves: string; welo: string; belo: string; eco: string; site: string; round: string }
 
 const PAGE = 200
 const COLS: { key: keyof Row; label: string; w: number; align?: 'right' | 'center' }[] = [
@@ -31,7 +32,7 @@ function parseRows(text: string): Row[] {
   for (const line of text.split('\n')) {
     if (!line.trim()) continue
     const f = line.split('\t').map((x) => x.trim())
-    out.push({ n: Number(f[0]), white: f[1], black: f[2], result: RESULTS[f[3]] ?? f[3], date: f[4], event: f[5], moves: f[6], welo: f[7], belo: f[8], eco: f[9], site: f[10], round: f[11] })
+    out.push({ n: Number(f[0]), white: f[1], black: f[2], result: RESULTS[f[3]] ?? f[3], date: f[4], event: f[5], moves: f[6], welo: f[7], belo: f[8], eco: f[9], site: f[10], round: f[11], deleted: f[13] === 'D' })
   }
   return out
 }
@@ -101,6 +102,17 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
     if (r) A.openGame(tab.slot, r.n, preview, searchFen(tab.filter))
   }
 
+  /** Marks or unmarks a game as deleted; it stays in the list, greyed out, until the base is cleaned up. */
+  const toggleDelete = async (i: number) => {
+    const r = rowAt(i)
+    if (!r) return
+    try {
+      await C.toggleDeleted(tab.slot, r.n, !r.deleted)
+      r.deleted = !r.deleted
+      force((x) => x + 1)
+    } catch (e) { setError(A.errText(e)) }
+  }
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
@@ -115,6 +127,8 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
       open(selected, false)
     } else if (e.key === ' ') {
       e.preventDefault(); open(selected, true)
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && !base?.readOnly && !base?.clipbase) {
+      e.preventDefault(); toggleDelete(selected)
     }
     e.stopPropagation()
   }
@@ -136,6 +150,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
         <button className={tab.searchOpen ? 'on' : ''} onClick={() => updateTab(tab.id, { searchOpen: !tab.searchOpen })} title="Search by rating, date, result, opening or position (⌘⇧F)">Search…</button>
         <button onClick={() => A.newGame()} title="New game (⌘N)">New game</button>
         {!base.readOnly && <button onClick={() => A.importPgnInto(tab.slot)}>Import PGN…</button>}
+        <button onClick={() => C.openCleanup(tab.slot)} title="Repeated games, player names, opening codes, deleted games and export">Clean up…</button>
       </div>
       {tab.searchOpen && <SearchPanel tab={tab} />}
       {error && <div className="list-error error">{error}</div>}
@@ -149,7 +164,8 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
             return (
               <div
                 key={it.key}
-                className={'list-row' + (it.index === selected ? ' sel' : '') + (it.index % 2 ? ' odd' : '')}
+                className={'list-row' + (it.index === selected ? ' sel' : '') + (it.index % 2 ? ' odd' : '') + (r?.deleted ? ' deleted' : '')}
+                title={r?.deleted ? 'Deleted. Press Delete to restore it, or clean up the database to remove it.' : undefined}
                 style={{ transform: `translateY(${it.start}px)`, height: it.size }}
                 onClick={() => { setSelected(it.index); open(it.index, true) }}
                 onDoubleClick={() => open(it.index, false)}

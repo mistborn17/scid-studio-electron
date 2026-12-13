@@ -360,6 +360,44 @@ describe('GameListEditor', () => {
     rect.mockRestore()
   })
 
+  it('marks games as deleted with the Delete key and greys them out', async () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 1000, height: 600, top: 0, left: 0, bottom: 600, right: 1000, x: 0, y: 0, toJSON() {} } as DOMRect)
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 600 })
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 })
+    S.scid.filterText.mockResolvedValue(2)
+    S.scid.list.mockResolvedValue({ filterCount: 2, text: '1\tKept\tB\t1-0\t2020\tE\t40\t0\t0\tB20\tS\t1\tf\t\n2\tGone\tB\t1-0\t2020\tE\t40\t0\t0\tB20\tS\t1\tf\tD\n' })
+    mount()
+    await tick(10); await tick(10)
+    const row = (t: string) => screen.getByText(t).closest('.list-row')!
+    expect(row('Gone').className).toContain('deleted')
+    expect(row('Kept').className).not.toContain('deleted')
+    const list = document.querySelector('.list-scroll')!
+    fireEvent.keyDown(list, { key: 'Delete' })
+    await tick()
+    expect(S.scid.setDeleted).toHaveBeenLastCalledWith(2, [1], true)
+    expect(row('Kept').className).toContain('deleted')
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    fireEvent.keyDown(list, { key: 'Backspace' })
+    await tick()
+    expect(S.scid.setDeleted).toHaveBeenLastCalledWith(2, [2], false)
+    expect(row('Gone').className).not.toContain('deleted')
+    S.scid.setDeleted.mockRejectedValueOnce(new Error('This database is read-only.'))
+    fireEvent.keyDown(list, { key: 'Delete' })
+    await tick()
+    expect(screen.getByText('This database is read-only.')).toBeTruthy()
+    fireEvent.click(screen.getByText('Clean up…'))
+    expect(getState().activeId).toBe('cleanup-2')
+    rect.mockRestore()
+  })
+
+  it('leaves Delete alone in a read-only base', async () => {
+    S.scid.filterText.mockResolvedValue(0)
+    mount({}, { readOnly: true })
+    await tick(10)
+    fireEvent.keyDown(document.querySelector('.list-scroll')!, { key: 'Delete' })
+    expect(S.scid.setDeleted).not.toHaveBeenCalled()
+  })
+
   it('searches as you type', async () => {
     S.scid.filterText.mockImplementation(async (_s: number, f: string) => (f ? 1 : 450))
     mount()

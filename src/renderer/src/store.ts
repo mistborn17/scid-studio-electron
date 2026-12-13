@@ -31,7 +31,8 @@ export interface StatsTab { kind: 'stats'; id: string; preview: false }
 export interface RepTab { kind: 'repertoire'; id: string; preview: false }
 export interface PlayTab { kind: 'play'; id: string; preview: false }
 export interface SetupTab { kind: 'setup'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab
+export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {

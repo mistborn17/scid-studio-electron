@@ -20,7 +20,17 @@ interface Native {
   importFile(slot: number, path: string): Promise<{ added: number; numGames: number; errors: string }>
   importText(slot: number, pgn: string): Promise<{ added: number; numGames: number; errors: string }>
   tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
+  setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
+  cleanupInfo(slot: number): Promise<CleanupInfo>
+  duplicates(slot: number): Promise<number[][]>
+  players(slot: number): Promise<{ name: string; games: number }[]>
+  renamePlayer(slot: number, from: string, to: string): Promise<number>
+  classify(slot: number, all: boolean): Promise<number>
+  compact(slot: number): Promise<{ removed: number; numGames: number }>
+  exportPgn(slot: number, path: string, filter: string, filterOnly: boolean): Promise<number>
 }
+
+export interface CleanupInfo { numGames: number; deleted: number; noEco: number }
 
 export const CLIPBASE = '[clipbase]'
 
@@ -84,4 +94,12 @@ export class ScidCore {
   importFile(slot: number, path: string) { return this.m.importFile(slot, path) }
   importText(slot: number, pgn: string) { return this.m.importText(slot, pgn) }
   tree(slot: number, fen: string, uciMoves: string[]) { return this.m.tree(slot, fen, uciMoves) }
+  setDeleted(slot: number, nums: number[], on: boolean) { return this.m.setDeleted(slot, nums, on) }
+  cleanupInfo(slot: number) { return this.m.cleanupInfo(slot) }
+  duplicates(slot: number) { return this.m.duplicates(slot) }
+  players(slot: number) { return this.m.players(slot) }
+  renamePlayer(slot: number, from: string, to: string) { return this.m.renamePlayer(slot, from, to) }
+  classify(slot: number, all: boolean) { return this.m.classify(slot, all) }
+  compact(slot: number) { return this.m.compact(slot) }
+  exportPgn(slot: number, path: string, filter: string, filterOnly: boolean) { return this.m.exportPgn(slot, path, filter, filterOnly) }
 }

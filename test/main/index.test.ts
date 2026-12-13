@@ -40,7 +40,10 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
     start: vi.fn(async () => { if (opts.startError) throw new Error('core missing') }),
     bases: vi.fn(async () => []), open: vi.fn(async (p: string) => ({ slot: 2, file: p })), create: vi.fn(async () => ({ slot: 3 })),
     close: vi.fn(async () => true), list: vi.fn(), filterText: vi.fn(), game: vi.fn(), save: vi.fn(),
-    importFile: vi.fn(), importText: vi.fn(), tree: vi.fn()
+    importFile: vi.fn(), importText: vi.fn(), tree: vi.fn(),
+    setDeleted: vi.fn(async () => 1), cleanupInfo: vi.fn(async () => ({ numGames: 1 })), duplicates: vi.fn(async () => [[1, 2]]),
+    players: vi.fn(async () => []), renamePlayer: vi.fn(async () => 3), classify: vi.fn(async () => 4), compact: vi.fn(async () => ({ removed: 1 })),
+    exportPgn: vi.fn(async (_s: number, path: string) => { require('fs').writeFileSync(path, '[White "A"]\n1.e4 *\n\n[White "B"]\n1.d4 *'); return 2 })
   }
   vi.doMock('electron', () => env.electron)
   vi.doMock('../../src/main/scidcore', () => ({ ScidCore: vi.fn(function () { return scid }) }))
@@ -137,6 +140,34 @@ describe('main process', () => {
     expect(await call('dialog:createBase')).toBe('/new.si4')
     expect(await call('dialog:chooseEngine')).toBe('/x')
     expect(await call('dialog:chooseBook')).toEqual(['/x', '/y'])
+  })
+
+  it('passes clean-up requests to the core', async () => {
+    const { call } = env
+    expect(await call('scid:setDeleted', 2, [1], true)).toBe(1)
+    expect(scid.setDeleted).toHaveBeenCalledWith(2, [1], true)
+    expect(await call('scid:cleanupInfo', 2)).toEqual({ numGames: 1 })
+    expect(await call('scid:duplicates', 2)).toEqual([[1, 2]])
+    expect(await call('scid:players', 2)).toEqual([])
+    expect(await call('scid:renamePlayer', 2, 'a', 'b')).toBe(3)
+    expect(await call('scid:classify', 2, false)).toBe(4)
+    expect(await call('scid:compact', 2)).toEqual({ removed: 1 })
+  })
+
+  it('exports games as PGN or PDF after asking where', async () => {
+    const { call, electron } = env
+    const { mkdtempSync, readFileSync } = require('fs')
+    const dir = mkdtempSync(require('path').join(require('os').tmpdir(), 'exp-'))
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: true })
+    expect(await call('scid:export', 2, 'pgn', 'My: db', '', false)).toBeNull()
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].defaultPath).toBe('My db.pgn')
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: dir + '/a.pgn' })
+    expect(await call('scid:export', 2, 'pgn', '', 'f', true)).toEqual({ path: dir + '/a.pgn', count: 2 })
+    expect(scid.exportPgn).toHaveBeenLastCalledWith(2, dir + '/a.pgn', 'f', true)
+    electron.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: dir + '/a.pdf' })
+    expect(await call('scid:export', 2, 'pdf', 'db', '', false)).toEqual({ path: dir + '/a.pdf', count: 2, capped: undefined })
+    expect(readFileSync(dir + '/a.pdf', 'utf8')).toBe('%PDF')
+    expect(electron.BrowserWindow.getAllWindows().some((w: any) => w.opts.webPreferences?.javascript === false)).toBe(false)
   })
 
   it('lists bundled files and handles small app requests', async () => {

@@ -23,13 +23,15 @@ export function makeElectron() {
       setWindowOpenHandler: (fn: any) => { this.openHandler = fn },
       once: (ev: string, fn: any) => { this.events.set('wc:' + ev, fn) },
       executeJavaScript: vi.fn(async (code: string) => (code.includes('throw') ? Promise.reject(new Error('boom')) : code.includes('str') ? 'done' : 1)),
-      capturePage: vi.fn(async () => ({ toPNG: () => Buffer.from('png') }))
+      capturePage: vi.fn(async () => ({ toPNG: () => Buffer.from('png') })),
+      printToPDF: vi.fn(async () => Buffer.from('%PDF'))
     }
     constructor(opts: any) { this.opts = opts; windows.push(this) }
     once(ev: string, fn: any) { this.events.set(ev, fn) }
     on(ev: string, fn: any) { this.events.set(ev, fn) }
     show() { this.shown = true }
     isDestroyed() { return this.destroyed }
+    destroy() { this.destroyed = true }
     loadURL(u: string) { this.loaded = u }
     loadFile(f: string) { this.loaded = f }
   }
