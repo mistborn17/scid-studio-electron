@@ -1,3 +1,4 @@
+import type { RepCard } from './lib/repertoire'
 export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; memoryOnly?: boolean; clipbase: boolean }
 export interface TreeRow { san: string; total: number; pct: number; score: number; draws: number; elo: number | null; perf: number | null; year: number | null; eco: string }
 export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
@@ -69,6 +70,7 @@ interface StudioApi {
     onSynced(cb: (r: SyncResult) => void): Unsub
   }
   review: { evaluate(cfg: EngineConfig, fen: string, ms: number): Promise<Evaluation>; stop(): Promise<boolean> }
+  repertoire: { load(): Promise<RepCard[]>; save(cards: RepCard[]): Promise<number> }
   puzzles: {
     status(): Promise<{ pack: number; mine: number }>
     download(): Promise<number>

@@ -57,6 +57,7 @@ export function makeStudio() {
       wikibook: vi.fn(async () => null as any),
       onSynced: on('lichess:synced')
     },
+    repertoire: { load: vi.fn(async () => [] as any[]), save: vi.fn(async (c: any[]) => c.length) },
     puzzles: {
       status: vi.fn(async () => ({ pack: 0, mine: 0 })),
       download: vi.fn(async () => 100),

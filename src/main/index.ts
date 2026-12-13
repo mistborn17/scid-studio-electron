@@ -6,6 +6,7 @@ import { bookLookup } from './polyglot'
 import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, splitPgn, tablebase, wikibook, lichessPuzzle } from './lichess'
 import { puzzleStatus, downloadPuzzles, cancelPuzzleDownload, pickPuzzle, addMyPuzzles, removeMyPuzzle, PickOptions, Puzzle } from './puzzles'
 import { syncLichess, defaultSyncBase } from './lichessSync'
+import { loadRepertoire, saveRepertoire, RepCard } from './repertoire'
 import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
@@ -129,7 +130,8 @@ function buildMenu() {
         { label: 'Add Engine…', click: cmd('engine.add') },
         { type: 'separator' },
         { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') },
-        { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') }
+        { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
+        { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') }
       ]
     },
     {
@@ -276,6 +278,8 @@ function registerIpc() {
   h('puzzles:online', (angle: string, difficulty: string) => lichessPuzzle(angle, difficulty))
   h('puzzles:addMine', (list: Puzzle[]) => addMyPuzzles(list))
   h('puzzles:removeMine', (id: string) => removeMyPuzzle(id))
+  h('repertoire:load', () => loadRepertoire())
+  h('repertoire:save', (cards: RepCard[]) => saveRepertoire(cards))
   h('review:stop', () => { evalEngine?.quit(); evalEngine = null; return true })
 
   // Opening books

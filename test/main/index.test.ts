@@ -186,6 +186,9 @@ describe('main process', () => {
     expect(await call('puzzles:online', 'fork', 'normal')).toEqual({ online: 'forknormal' })
     expect(await call('puzzles:addMine', [1, 2])).toBe(2)
     expect(await call('puzzles:removeMine', 'x')).toBe(0)
+    expect(await call('repertoire:load')).toEqual([])
+    expect(await call('repertoire:save', [{ fen: 'f', move: 'e2e4' }])).toBe(1)
+    expect(await call('repertoire:load')).toEqual([{ fen: 'f', move: 'e2e4' }])
   })
 
   it('pulls Lichess games one pull at a time', async () => {

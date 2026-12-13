@@ -321,3 +321,11 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .prep-path { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono, monospace); font-size: 12px; }
 .prep-path a { color: var(--accent); cursor: pointer; }
 .prep .good-for-you { color: #3a8a4a; font-weight: 600; }
+
+/* Repertoire */
+.repertoire h3 { margin: 0 0 4px; font-size: 13px; color: var(--fg-strong); }
+.rep-help { line-height: 1.5; }
+.rep-checks { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.rep-checks a { color: var(--accent); cursor: pointer; }
+.rep-list td { white-space: normal; }
+.rep-list .tab-close { visibility: visible; cursor: pointer; }

@@ -456,7 +456,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)
@@ -532,6 +532,11 @@ export function cancelReview() {
 
 /** Opens a reviewed game with its judgements as comments, at a given move. */
 export function openReviewedGame(g: GameReview, ply?: number) { openPgnAt(g.pgn, ply) }
+
+/** Opens a game you built in code, at a given move. */
+export function openModel(model: GameModel, cursor: MoveNode = model.root) {
+  addGameTab({ kind: 'game', id: newId('game'), model, cursor, dirty: false, preview: false, rev: 0 })
+}
 
 /** Opens a game from its PGN, at a given move of the main line. */
 export function openPgnAt(pgn: string, ply?: number) {

@@ -3,6 +3,7 @@ import type { BaseInfo, EngineUpdate, Settings } from './api'
 import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
+import type { RepCard, Deviation } from './lib/repertoire'
 import { GameModel, MoveNode } from './lib/game'
 
 export interface GameTab {
@@ -22,7 +23,31 @@ export interface ReviewTab { kind: 'review'; id: string; preview: false }
 export interface SupportTab { kind: 'support'; id: string; preview: false }
 export interface PuzzleTab { kind: 'puzzle'; id: string; preview: false }
 export interface PrepTab { kind: 'prep'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab
+export interface RepTab { kind: 'repertoire'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab
+
+export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
+export interface RepState {
+  cards: RepCard[]
+  loaded: boolean
+  /** Train only this side, or both. */
+  side: 'both' | 'white' | 'black'
+  card: RepCard | null
+  fen: string
+  lastMove?: string
+  /** play: your move; wrong: try again; right: going to the next card; done: nothing due. */
+  status: 'idle' | 'play' | 'wrong' | 'right' | 'done'
+  message: string
+  tries: number
+  /** The arrow for your move, after a miss or when you asked. */
+  shown: boolean
+  session: { right: number; wrong: number }
+  checks: RepCheck[] | null
+  checked: number
+  checking: boolean
+  checkError: string
+}
+export const initialRep = (): RepState => ({ cards: [], loaded: false, side: 'both', card: null, fen: '', status: 'idle', message: '', tries: 0, shown: false, session: { right: 0, wrong: 0 }, checks: null, checked: 0, checking: false, checkError: '' })
 
 export interface PrepState {
   source: 'lichess' | 'base'
@@ -109,6 +134,7 @@ export interface State {
   syncing: boolean
   puzzle: PuzzleState
   prep: PrepState
+  rep: RepState
 }
 
 export const initialState = (): State => ({
@@ -138,7 +164,8 @@ export const initialState = (): State => ({
   review: { running: false, progress: null, report: null, error: '' },
   syncing: false,
   puzzle: initialPuzzle(),
-  prep: initialPrep()
+  prep: initialPrep(),
+  rep: initialRep()
 })
 let state: State = initialState()
 
