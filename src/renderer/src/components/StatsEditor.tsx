@@ -2,6 +2,7 @@ import { useStore } from '../store'
 import { Wdl, Card } from './PrepEditor'
 import { StatsReport, Row, RatingPoint, smooth } from '../lib/stats'
 import * as T from '../statsActions'
+import * as Rp from '../reportActions'
 
 const SPEEDS = [['', 'All speeds'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['classical', 'Classical'], ['correspondence', 'Correspondence']]
 const COUNTS = [100, 300, 1000, 3000]
@@ -43,6 +44,12 @@ export function StatsEditor() {
         </div>
         {p.error && <div className="error">{p.error}</div>}
       </div>
+      {p.report && (
+        <div className="form-actions report-save">
+          <button onClick={() => void Rp.savePlayerReport('pdf')}>Save report as PDF</button>
+          <button onClick={() => void Rp.savePlayerReport('html')}>Save as web page</button>
+        </div>
+      )}
       {p.report && <Report r={p.report} />}
     </div>
   )

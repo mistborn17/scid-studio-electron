@@ -125,6 +125,7 @@ function buildMenu() {
         { label: 'Search Games…', accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search.open') },
         { label: 'Find Games with This Position', click: cmd('search.position') },
         { label: 'Find Novelty', accelerator: 'CmdOrCtrl+Alt+N', click: cmd('game.novelty') },
+        { label: 'Opening Report', accelerator: 'CmdOrCtrl+Alt+P', click: cmd('game.openingReport') },
         { label: 'Merge Game…', accelerator: 'CmdOrCtrl+Alt+M', click: cmd('game.merge') },
         { label: 'Bookmark This Position', accelerator: 'CmdOrCtrl+D', click: cmd('game.bookmark') },
         { label: 'Bookmarks…', accelerator: 'CmdOrCtrl+Alt+B', click: cmd('view.bookmarks') },
@@ -309,6 +310,19 @@ function registerIpc() {
     const r = await dialog.showSaveDialog(win!, { title: 'Save the game as a PGN file', defaultPath: `${safe}.pgn`, filters: [{ name: 'PGN', extensions: ['pgn'] }] })
     if (r.canceled || !r.filePath) return null
     writeFileNow(r.filePath, text.endsWith('\n') ? text : text + '\n')
+    return r.filePath
+  })
+  h('report:save', async (html: string, name: string, kind: 'html' | 'pdf') => {
+    const safe = (name || 'Report').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Report'
+    const pdf = kind === 'pdf'
+    const r = await dialog.showSaveDialog(win!, { title: pdf ? 'Save the report as PDF' : 'Save the report as a web page', defaultPath: `${safe}.${pdf ? 'pdf' : 'html'}`, filters: [pdf ? { name: 'PDF', extensions: ['pdf'] } : { name: 'Web page', extensions: ['html'] }] })
+    if (r.canceled || !r.filePath) return null
+    if (!pdf) { writeFileNow(r.filePath, html); return r.filePath }
+    const page = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
+    try {
+      await page.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+      writeFileNow(r.filePath, await page.webContents.printToPDF({ pageSize: 'A4', printBackground: true }))
+    } finally { page.destroy() }
     return r.filePath
   })
   h('dialog:chooseBook', async () => {

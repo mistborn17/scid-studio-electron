@@ -47,7 +47,8 @@ const api = {
     chooseBook: inv('dialog:chooseBook'),
     openMask: inv('dialog:openMask'),
     saveMask: inv('dialog:saveMask'),
-    savePgn: inv('game:savePgn')
+    savePgn: inv('game:savePgn'),
+    saveReport: inv('report:save')
   },
   app: {
     samples: inv('app:samples'),

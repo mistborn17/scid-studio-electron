@@ -15,6 +15,7 @@ import * as Bm from './bookmarkActions'
 import * as Mg from './mergeActions'
 import * as Mk from './maskActions'
 import * as Tn from './tournamentActions'
+import * as Rp from './reportActions'
 import * as Nv from './noveltyActions'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
@@ -25,6 +26,7 @@ export interface Command { id: string; label: string; key?: string; run: () => v
 
 export const COMMANDS: Command[] = [
   { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
+  { id: 'game.openingReport', label: 'Game: Opening Report for This Position', key: `${mod}${alt}P`, run: () => void Rp.openOpeningReport() },
   { id: 'game.new960', label: 'Game: New Chess960 Game', key: `${mod}${alt}R`, run: () => A.newChess960Game() },
   { id: 'game.novelty', label: 'Game: Find Novelty', key: `${mod}${alt}N`, run: () => Nv.findNovelty() },
   { id: 'view.eco', label: 'Database: Browse Openings by ECO Code', key: `${mod}${alt}O`, run: () => void Eco.openEcoBrowser() },

@@ -630,3 +630,11 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .setup-castling label.check.wide { grid-column: 1 / -1; }
 .setup-960 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .setup-960 input { width: 72px; }
+
+/* Opening report */
+.opening-report .or-head { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 8px; }
+.opening-report .or-board { width: 220px; height: 220px; flex: none; }
+.opening-report .or-title { margin: 0 0 4px; font-weight: 500; font-size: 18px; color: var(--fg-strong); }
+.opening-report .or-head .cards { margin-top: 10px; }
+.opening-report .or-two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.report-save { margin: 0 0 8px; }

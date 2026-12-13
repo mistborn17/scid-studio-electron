@@ -83,6 +83,8 @@ interface StudioApi {
     saveMask(): Promise<string | null>
     /** Asks where to save, writes the PGN there and returns the path, or null when cancelled. */
     savePgn(text: string, name: string): Promise<string | null>
+    /** Saves a report page as HTML, or prints it to PDF; the path, or null when cancelled. */
+    saveReport(html: string, name: string, kind: 'html' | 'pdf'): Promise<string | null>
   }
   app: { samples(): Promise<{ bases: string[]; books: string[] }>; revealFile(p: string): Promise<void>; pendingOpen(): Promise<string[]>; openExternal(url: string): Promise<void> }
   settings: { get(): Promise<Settings>; set(p: Partial<Settings>): Promise<Settings> }

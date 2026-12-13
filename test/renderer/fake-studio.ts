@@ -51,7 +51,8 @@ export function makeStudio() {
       chooseBook: vi.fn(async () => [] as string[]),
       openMask: vi.fn(async () => null as string | null),
       saveMask: vi.fn(async () => null as string | null),
-      savePgn: vi.fn(async (_t: string, name: string) => `/games/${name}.pgn` as string | null)
+      savePgn: vi.fn(async (_t: string, name: string) => `/games/${name}.pgn` as string | null),
+      saveReport: vi.fn(async (_h: string, name: string, kind: string) => `/reports/${name}.${kind}` as string | null)
     },
     app: {
       samples: vi.fn(async () => ({ bases: [] as string[], books: [] as string[] })),

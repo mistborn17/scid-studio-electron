@@ -4,6 +4,7 @@ import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
 import type { StatsReport } from './lib/stats'
+import type { OpeningReport } from './lib/report'
 import type { GuessResult } from './lib/guess'
 import type { AnnotateSummary } from './lib/annotate'
 import type { RepCard, Deviation } from './lib/repertoire'
@@ -102,9 +103,22 @@ export interface TournamentState {
 }
 export const initialTournament = (): TournamentState => ({ entrants: [], cycles: 2, ms: 250, maxMoves: 150, chess960: false, slot: null, status: 'setup', games: [], current: -1, fen: '', plies: 0, error: '' })
 export interface BookmarksTab { kind: 'bookmarks'; id: string; preview: false }
+export interface ReportTab { kind: 'report'; id: string; preview: false }
+/** The opening report: a position, the database it is read from, and what was found. */
+export interface OpeningReportState {
+  slot: number | null
+  startFen: string
+  ucis: string[]
+  sans: string[]
+  startPly: number
+  fen: string
+  loading: boolean
+  error: string
+  data: OpeningReport | null
+}
 export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab | ReportTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -328,6 +342,7 @@ export interface State {
   /** Show only the moves the mask marks, in the tree. */
   maskOnly: boolean
   tournament: TournamentState
+  openingReport: OpeningReportState
   busy: string | null
   /** Practising an endgame: the computer answers with tablebase moves in this game. */
   practice: { tabId: string; color: 'white' | 'black' } | null
@@ -379,6 +394,7 @@ export const initialState = (): State => ({
   mask: null,
   maskOnly: false,
   tournament: initialTournament(),
+  openingReport: { slot: null, startFen: '', ucis: [], sans: [], startPly: 0, fen: '', loading: false, error: '', data: null },
   busy: null,
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },

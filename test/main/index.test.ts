@@ -161,6 +161,23 @@ describe('main process', () => {
     expect(require('fs').readFileSync(dir + '/h.pgn', 'utf8')).toBe('1. d4 *\n')
   })
 
+  it('saves a report as a web page or a PDF', async () => {
+    const { call, electron } = env
+    const { mkdtempSync, readFileSync } = require('fs')
+    const dir = mkdtempSync(require('path').join(require('os').tmpdir(), 'rep-'))
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: true })
+    expect(await call('report:save', '<p>x</p>', 'Sicilian: Najdorf report', 'html')).toBeNull()
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].defaultPath).toBe('Sicilian Najdorf report.html')
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: dir + '/r.html' })
+    expect(await call('report:save', '<p>x</p>', '', 'html')).toBe(dir + '/r.html')
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].defaultPath).toBe('Report.html')
+    expect(readFileSync(dir + '/r.html', 'utf8')).toBe('<p>x</p>')
+    electron.dialog.showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: dir + '/r.pdf' })
+    expect(await call('report:save', '<p>x</p>', 'R', 'pdf')).toBe(dir + '/r.pdf')
+    expect(electron.dialog.showSaveDialog.mock.calls.at(-1)[1].filters[0].name).toBe('PDF')
+    expect(readFileSync(dir + '/r.pdf', 'utf8')).toBe('%PDF')
+  })
+
   it('passes clean-up requests to the core', async () => {
     const { call } = env
     expect(await call('scid:setDeleted', 2, [1], true)).toBe(1)
