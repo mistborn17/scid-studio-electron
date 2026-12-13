@@ -11,6 +11,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Learn tab with endgame lessons](docs/screenshots/learn.png) | ![Game review](docs/screenshots/review.png) |
 | ![Opponent prep](docs/screenshots/opponent-prep.png) | ![Repertoire trainer](docs/screenshots/repertoire.png) |
 | ![Playing the engine](docs/screenshots/play.png) | ![Search](docs/screenshots/search.png) |
+| ![Board editor](docs/screenshots/board-editor.png) | |
 
 ## What it does
 
@@ -28,9 +29,10 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Repertoire trainer** (⌘⇧Y): add your opening lines from any game with the ♜+ button, drill them with spaced repetition, and check your recent games for where you or your opponent left the repertoire.
 - **Play the engine** (⌘⇧G): play Stockfish or any engine you added at eight levels, from about 800 to full strength, with or without a clock. Take moves back, resign, and open the finished game to analyse or save it.
 - **Search** (⌘⇧F): find games by player, colour, event, site, rating, date, result, opening code and length, or every game that reaches a position (exact, same pawns or same material). The search box takes the same terms, such as `player:carlsen elo:2700 result:1-0 date:2020-`.
+- **Board editor** (⌘⇧N): set up any position by dragging pieces on and off the board, pick the side to move, castling rights and en passant, or paste a FEN. Open it as a new game to analyse, or find the games that reach it.
 - **Support** tab for donations.
 
-Coming next: a board editor, an eval graph, player stats, database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.
+Coming next: an eval graph, player stats, database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.
 
 ## Install on a Mac with Homebrew
 

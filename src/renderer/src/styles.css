@@ -356,3 +356,17 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .search-grid input, .search-grid select { width: 100%; min-width: 0; box-sizing: border-box; }
 .search-grid label.check input { width: auto; }
 .search-grid .pair > label { min-width: 0; }
+
+/* position editor */
+.setup .board-col { flex-direction: column; }
+.setup .board-square { flex: none; width: min(100cqh - 150px, 100cqw - 28px); }
+.setup-palette { display: flex; gap: 4px; justify-content: center; position: static; width: auto; height: auto; }
+.setup-palette .spare { width: 46px; height: 46px; padding: 2px; border-radius: 6px; background: #c9d2d8; border: 2px solid transparent; position: relative; }
+.setup-palette .spare.on { border-color: var(--accent); background: #9fc3e6; }
+.setup-palette .spare piece { position: absolute; inset: 3px; width: auto; height: auto; background-size: cover; pointer-events: none; transform: none !important; }
+.setup-castling { border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; }
+.setup-castling legend { font-size: 11px; color: var(--fg-dim); padding: 0 4px; }
+.setup-castling label.check { display: flex; align-items: center; gap: 6px; }
+.setup-fen { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--fg-dim); }
+.fen-row { display: flex; gap: 6px; }
+.fen-row input { flex: 1; min-width: 0; font-size: 12px; }

@@ -4,6 +4,7 @@ import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
 import type { RepCard, Deviation } from './lib/repertoire'
+import { startSetup, SetupPos } from './lib/setup'
 import { GameModel, MoveNode } from './lib/game'
 
 export interface GameTab {
@@ -25,7 +26,8 @@ export interface PuzzleTab { kind: 'puzzle'; id: string; preview: false }
 export interface PrepTab { kind: 'prep'; id: string; preview: false }
 export interface RepTab { kind: 'repertoire'; id: string; preview: false }
 export interface PlayTab { kind: 'play'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab
+export interface SetupTab { kind: 'setup'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -49,6 +51,18 @@ export interface RepState {
   checkError: string
 }
 export const initialRep = (): RepState => ({ cards: [], loaded: false, side: 'both', card: null, fen: '', status: 'idle', message: '', tries: 0, shown: false, session: { right: 0, wrong: 0 }, checks: null, checked: 0, checking: false, checkError: '' })
+
+/** What a click on the board does in the position editor: move pieces, erase, or put down a piece like "wN". */
+export type SetupTool = 'move' | 'erase' | string
+export interface SetupState {
+  pos: SetupPos
+  tool: SetupTool
+  orientation: 'white' | 'black'
+  /** What is typed in the FEN box, and why it can't be read. */
+  fenText: string
+  fenError: string
+}
+export const initialSetup = (): SetupState => ({ pos: startSetup(), tool: 'move', orientation: 'white', fenText: '', fenError: '' })
 
 export interface PlayState {
   /** The colour you choose for the next game. */
@@ -159,6 +173,7 @@ export interface State {
   prep: PrepState
   rep: RepState
   play: PlayState
+  setup: SetupState
 }
 
 export const initialState = (): State => ({
@@ -190,7 +205,8 @@ export const initialState = (): State => ({
   puzzle: initialPuzzle(),
   prep: initialPrep(),
   rep: initialRep(),
-  play: initialPlay()
+  play: initialPlay(),
+  setup: initialSetup()
 })
 let state: State = initialState()
 

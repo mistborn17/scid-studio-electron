@@ -78,6 +78,7 @@ function buildMenu() {
       label: 'File',
       submenu: [
         { label: 'New Game', accelerator: 'CmdOrCtrl+N', click: cmd('game.new') },
+        { label: 'Set Up a Position…', accelerator: 'CmdOrCtrl+Shift+N', click: cmd('setup.open') },
         { label: 'Open Database…', accelerator: 'CmdOrCtrl+O', click: cmd('base.open') },
         { label: 'Open PGN File…', accelerator: 'CmdOrCtrl+Shift+O', click: cmd('base.openPgn') },
         { label: 'New Database…', click: cmd('base.create') },

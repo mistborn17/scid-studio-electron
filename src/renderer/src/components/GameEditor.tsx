@@ -8,6 +8,7 @@ import { EvalBar } from './EvalBar'
 import { Splitter } from './Splitter'
 import * as A from '../actions'
 import * as Rep from '../repActions'
+import * as Su from '../setupActions'
 import { prettyResult } from '../lib/format'
 
 const NAG_BUTTONS: [number, string, string][] = [
@@ -69,6 +70,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Delete from here (Delete)" disabled={!c.parent} onClick={() => A.deleteFromCursor()}>✕</button>
           <button title={`Add the moves up to here to my ${flipped ? 'Black' : 'White'} repertoire`} disabled={!c.parent} onClick={() => Rep.addGameToRep(false)}>♜+</button>
           <button title="Find games with this position" onClick={() => A.searchPosition()}>⌕</button>
+          <button title="Set up a position from here (⌘⇧N)" onClick={() => Su.openSetup()}>✎</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>
