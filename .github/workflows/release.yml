@@ -35,8 +35,25 @@ jobs:
         run: ARCH=x86_64 ARCH_DIR=x64 npm run native
       - name: Test
         run: npm test
-      - name: Build the app (ad-hoc signed, not notarised)
-        run: npx electron-vite build && npx electron-builder --mac --publish never
+      - name: Build the app
+        # With the Apple signing secrets set (docs/SIGNING.md), the app is signed with the
+        # Developer ID and notarised by Apple. Without them it is ad-hoc signed, as before.
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npx electron-vite build
+          if [ -n "$CSC_LINK" ] && [ -n "$APPLE_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "Signing with the Developer ID and notarising"
+            npx electron-builder --config build/signed.config.cjs --mac --publish never
+          else
+            echo "No Apple signing secrets, so the app is ad-hoc signed and not notarised"
+            unset CSC_LINK CSC_KEY_PASSWORD
+            npx electron-builder --mac --publish never
+          fi
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
