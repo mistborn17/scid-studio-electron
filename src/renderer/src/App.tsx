@@ -56,8 +56,8 @@ export function App() {
       studio.onCommand(runCommand),
       studio.onOpenPath((p) => A.openBase(p)),
       studio.onLog((s) => log(s.trim())),
-      studio.engine.onUpdate((u) => setState({ engineUpdate: u })),
-      studio.engine.onStopped(() => setState({ engineOn: false })),
+      studio.engine.onUpdate((u) => setState(u.which === 1 ? { engine2Update: u } : { engineUpdate: u })),
+      studio.engine.onStopped((which) => setState(which === 1 ? { engine2On: false } : { engineOn: false })),
       studio.lichess.onSynced((r) => A.onSynced(r)),
       studio.puzzles.onProgress((n) => P.onPuzzleProgress(n))
     ]
@@ -284,7 +284,7 @@ function StatusBar() {
     return ''
   })
   const side = useStore((s) => { const g = focusGame(s); return g ? (g.cursor.fen.split(' ')[1] === 'w' ? 'White to move' : 'Black to move') : '' })
-  const engine = useStore((s) => (s.engineOn ? s.engineUpdate?.engineName ?? 'Engine starting' : ''))
+  const engine = useStore((s) => [s.engineOn && (s.engineUpdate?.engineName ?? 'Engine starting'), s.engine2On && (s.engine2Update?.engineName ?? 'Second engine starting')].filter(Boolean).join(' + '))
   return (
     <footer className="statusbar">
       <span className={err ? 'err' : ''} title={err}>{err ? '⚠ Scid engine missing' : version ? `Scid ${version}` : 'Starting…'}</span>
@@ -311,8 +311,10 @@ function Busy() {
 /** Keeps the engine on the board position of the game in focus. */
 function useEngineFollower() {
   const on = useStore((s) => s.engineOn)
+  const on2 = useStore((s) => s.engine2On)
   const fen = useStore((s) => analysisFen(s)?.fen ?? null)
   const engineId = useStore((s) => s.activeEngine)
+  const engine2Id = useStore((s) => s.secondEngine)
   const multiPv = useStore((s) => s.settings?.multiPv ?? 3)
   useEffect(() => {
     if (!on || !fen) return
@@ -325,6 +327,17 @@ function useEngineFollower() {
     }, 40)
     return () => clearTimeout(t)
   }, [on, fen, engineId, multiPv])
+  useEffect(() => {
+    if (!on2 || !fen) return
+    const cfg = A.secondEngineConfig()
+    if (!cfg) return
+    const t = setTimeout(() => {
+      studio.engine.analyse(cfg, fen, [], multiPv, 1).catch((e) => {
+        setState({ engine2On: false, engine2Error: A.errText(e) })
+      })
+    }, 40)
+    return () => clearTimeout(t)
+  }, [on2, fen, engine2Id, multiPv])
 }
 
 /** In practice mode the computer answers with the tablebase's best move. */

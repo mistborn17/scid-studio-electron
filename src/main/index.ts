@@ -17,7 +17,8 @@ const scid = new ScidCore()
 /** The most games one PDF holds; past this the page gets too slow to lay out. */
 export const PDF_MAX_GAMES = 2000
 let win: BrowserWindow | null = null
-let engine: UciEngine | null = null
+/** Live analysis: the main engine (0) and an optional second one (1) on the same position. */
+const engines: (UciEngine | null)[] = [null, null]
 // Engines for batch work (review, annotation, the eval graph), one per parallel worker.
 const evalPool: (EvalEngine | undefined)[] = []
 let evalPoolKey = ''
@@ -150,6 +151,7 @@ function buildMenu() {
       label: 'Engine',
       submenu: [
         { label: 'Start / Stop Analysis', accelerator: 'CmdOrCtrl+E', click: cmd('engine.toggle') },
+        { label: 'Start / Stop Second Engine', accelerator: 'CmdOrCtrl+Alt+E', click: cmd('engine.toggle2') },
         { label: 'Add Engine…', click: cmd('engine.add') },
         { type: 'separator' },
         { label: 'Annotate This Game', accelerator: 'CmdOrCtrl+Shift+H', click: cmd('annotate.game') },
@@ -348,19 +350,26 @@ function registerIpc() {
 
   // UCI engines
   h('engine:detect', () => detectEngines())
-  h('engine:analyse', async (cfg: EngineConfig, fen: string, moves: string[], multipv: number) => {
-    if (!engine || engine.config.path !== cfg.path) {
-      engine?.quit()
-      engine = new UciEngine(cfg)
-      engine.on('update', (u: EngineUpdate) => send('engine:update', u))
-      engine.on('exit', () => send('engine:stopped'))
-      await engine.start()
+  h('engine:analyse', async (cfg: EngineConfig, fen: string, moves: string[], multipv: number, which = 0) => {
+    const i = which === 1 ? 1 : 0
+    let e = engines[i]
+    if (!e || e.config.path !== cfg.path) {
+      e?.quit()
+      e = new UciEngine(cfg)
+      engines[i] = e
+      e.on('update', (u: EngineUpdate) => send('engine:update', { ...u, which: i }))
+      e.on('exit', () => { if (engines[i] === e) engines[i] = null; send('engine:stopped', i) })
+      await e.start()
     }
-    engine.analyse(fen, moves, multipv)
-    return engine.name
+    e.analyse(fen, moves, multipv)
+    return e.name
   })
-  h('engine:stop', () => { engine?.stop(); return true })
-  h('engine:quit', () => { engine?.quit(); engine = null; return true })
+  /** Stops one engine, or both when `which` is left out. */
+  h('engine:stop', (which?: number) => { for (const [i, e] of engines.entries()) if (which == null || which === i) e?.stop(); return true })
+  h('engine:quit', (which?: number) => {
+    for (const [i, e] of engines.entries()) if (which == null || which === i) { e?.quit(); engines[i] = null }
+    return true
+  })
 }
 
 // Double-click on a .si4/.pgn in Finder
@@ -386,7 +395,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => { engine?.quit(); stopEvalPool(); playEngine?.quit() })
+app.on('before-quit', () => { for (const e of engines) e?.quit(); stopEvalPool(); playEngine?.quit() })
 
 /** Asks where to save, then writes the games as PGN, or lays them out and prints a PDF. Deleted games are left out. */
 export async function exportGames(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null> {

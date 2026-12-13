@@ -3,7 +3,7 @@ export interface BaseInfo { slot: number; name: string; file: string; numGames: 
 export interface TreeRow { san: string; total: number; pct: number; score: number; draws: number; elo: number | null; perf: number | null; year: number | null; eco: string }
 export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
 export interface EngineLine { multipv: number; depth: number; seldepth?: number; scoreCp?: number; mate?: number; nodes?: number; nps?: number; time?: number; pv: string[] }
-export interface EngineUpdate { fen: string; lines: EngineLine[]; engineName: string; running: boolean }
+export interface EngineUpdate { fen: string; lines: EngineLine[]; engineName: string; running: boolean; /** 0 the main engine, 1 the second one. */ which?: number }
 export interface Settings {
   engines: EngineConfig[]
   books: string[]
@@ -110,11 +110,11 @@ interface StudioApi {
   book: { lookup(path: string, keyHex: string): Promise<{ move: number; weight: number; learn: number }[]> }
   engine: {
     detect(): Promise<EngineConfig[]>
-    analyse(cfg: EngineConfig, fen: string, moves: string[], multipv: number): Promise<string>
-    stop(): Promise<boolean>
-    quit(): Promise<boolean>
+    analyse(cfg: EngineConfig, fen: string, moves: string[], multipv: number, which?: number): Promise<string>
+    stop(which?: number): Promise<boolean>
+    quit(which?: number): Promise<boolean>
     onUpdate(cb: (u: EngineUpdate) => void): Unsub
-    onStopped(cb: () => void): Unsub
+    onStopped(cb: (which?: number) => void): Unsub
   }
   onCommand(cb: (id: string) => void): Unsub
   onOpenPath(cb: (p: string) => void): Unsub

@@ -321,17 +321,40 @@ describe('main process', () => {
     expect(engines.length).toBe(1)
     expect(engines[0].analyse).toHaveBeenLastCalledWith('fen2', [], 2)
     engines[0].emit('update', { u: 1 })
-    engines[0].emit('exit')
-    expect(env.windows[0].sent).toContainEqual(['engine:update', { u: 1 }])
-    expect(env.windows[0].sent).toContainEqual(['engine:stopped'])
+    expect(env.windows[0].sent).toContainEqual(['engine:update', { u: 1, which: 0 }])
     await call('engine:analyse', { path: '/b' }, 'fen', [], 1)
     expect(engines[0].quit).toHaveBeenCalled()
+    engines[0].emit('exit')                       // the old engine going away changes nothing
+    expect(env.windows[0].sent).toContainEqual(['engine:stopped', 0])
     await call('engine:stop')
     expect(engines[1].stop).toHaveBeenCalled()
     env.appEvents.get('before-quit')!()
     expect(engines[1].quit).toHaveBeenCalled()
     expect(await call('engine:quit')).toBe(true)
     env.appEvents.get('before-quit')!()
+  })
+
+  it('runs a second engine beside the first', async () => {
+    const { call } = env
+    await call('engine:analyse', { path: '/a' }, 'fen', [], 2)
+    await call('engine:analyse', { path: '/b' }, 'fen', [], 1, 1)
+    expect(engines).toHaveLength(2)
+    expect(engines[1].analyse).toHaveBeenLastCalledWith('fen', [], 1)
+    engines[1].emit('update', { u: 2 })
+    expect(env.windows[0].sent).toContainEqual(['engine:update', { u: 2, which: 1 }])
+    await call('engine:stop', 1)
+    expect(engines[1].stop).toHaveBeenCalledTimes(1)
+    expect(engines[0].stop).not.toHaveBeenCalled()
+    await call('engine:quit', 1)
+    expect(engines[1].quit).toHaveBeenCalled()
+    expect(engines[0].quit).not.toHaveBeenCalled()
+    engines[1].emit('exit')
+    expect(env.windows[0].sent).toContainEqual(['engine:stopped', 1])
+    await call('engine:analyse', { path: '/b' }, 'fen2', [], 1, 1)
+    expect(engines).toHaveLength(3)
+    engines[2].emit('exit')                       // a crash frees the slot, so the next call starts it again
+    await call('engine:analyse', { path: '/b' }, 'fen3', [], 1, 1)
+    expect(engines).toHaveLength(4)
   })
 
   it('reports an engine that fails to start', async () => {

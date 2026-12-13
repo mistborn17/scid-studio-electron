@@ -243,6 +243,11 @@ export interface State {
   engineUpdate: EngineUpdate | null
   engineError: string
   activeEngine: string | null
+  /** The second engine, analysing the same position beside the first. */
+  engine2On: boolean
+  engine2Update: EngineUpdate | null
+  engine2Error: string
+  secondEngine: string | null
   treeSlot: number | null
   activeBook: string | null
   logs: string[]
@@ -283,6 +288,10 @@ export const initialState = (): State => ({
   engineUpdate: null,
   engineError: '',
   activeEngine: null,
+  engine2On: false,
+  engine2Update: null,
+  engine2Error: '',
+  secondEngine: null,
   treeSlot: null,
   activeBook: null,
   logs: [],

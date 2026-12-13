@@ -26,16 +26,22 @@ export function GameEditor({ tab }: { tab: GameTab }) {
   const flipped = useStore((s) => s.flipped)
   const notationW = useStore((s) => s.settings?.layout.notation ?? 380)
   const update = useStore((s) => (s.engineOn ? s.engineUpdate : null))
+  const update2 = useStore((s) => (s.engine2On ? s.engine2Update : null))
   const c = tab.cursor
   const whiteToMove = c.fen.split(' ')[1] === 'w'
   const lines = update && update.fen === c.fen ? update.lines : []
+  const best2 = update2 && update2.fen === c.fen ? update2.lines[0]?.pv[0] : undefined
 
-  const shapes = useMemo<DrawShape[]>(() => lines.slice(0, 3).filter((l) => l.pv[0]).map((l, i) => ({
-    orig: l.pv[0].slice(0, 2) as Key,
-    dest: l.pv[0].slice(2, 4) as Key,
-    brush: i === 0 ? 'paleBlue' : 'paleGrey',
-    modifiers: { lineWidth: i === 0 ? 12 : 7 }
-  })), [lines])
+  // The main engine's lines in blue and grey; the second engine's best move in green.
+  const shapes = useMemo<DrawShape[]>(() => [
+    ...lines.slice(0, 3).filter((l) => l.pv[0]).map((l, i) => ({
+      orig: l.pv[0].slice(0, 2) as Key,
+      dest: l.pv[0].slice(2, 4) as Key,
+      brush: i === 0 ? 'paleBlue' : 'paleGrey',
+      modifiers: { lineWidth: i === 0 ? 12 : 7 }
+    })),
+    ...(best2 && best2 !== lines[0]?.pv[0] ? [{ orig: best2.slice(0, 2) as Key, dest: best2.slice(2, 4) as Key, brush: 'paleGreen', modifiers: { lineWidth: 10 } }] : [])
+  ], [lines, best2])
 
   const ownComment = c.parent ? c.comment : tab.model.gameComment
   const drawn = useMemo(() => parseAnnot(ownComment).shapes, [ownComment, c.id])

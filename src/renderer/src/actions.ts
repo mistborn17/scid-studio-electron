@@ -590,7 +590,35 @@ export function startEngine() {
 
 export async function stopEngine() {
   setState({ engineOn: false })
-  await studio.engine.stop()
+  await studio.engine.stop(0)
+}
+
+/** The engine the second analysis uses: the one picked, or another than the main engine, or the same one. */
+export function secondEngineConfig(s = getState()) {
+  const list = s.settings?.engines ?? []
+  const main = list.find((e) => e.id === s.activeEngine) ?? list[0]
+  return list.find((e) => e.id === s.secondEngine) ?? list.find((e) => e !== main) ?? main
+}
+
+/** Runs a second engine on the same position, so two engines can be compared move by move. */
+export function toggleEngine2() {
+  if (getState().engine2On) stopEngine2()
+  else startEngine2()
+}
+
+export function startEngine2() {
+  const s = getState()
+  if (!s.settings?.engines.length) { toast('Add a UCI engine such as Stockfish first.', 'error'); openView('engines'); return }
+  setState({ engine2On: true, panelOpen: true, panelTab: 'engine', engine2Error: '' })
+}
+
+export async function stopEngine2() {
+  setState({ engine2On: false })
+  await studio.engine.stop(1)
+}
+
+export function setSecondEngine(id: string) {
+  setState({ secondEngine: id, engine2Update: null })
 }
 
 // ---------- books ----------

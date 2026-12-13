@@ -11,7 +11,9 @@ import * as Gu from './guessActions'
 import * as N from './annotateActions'
 import * as X from './crosstableActions'
 
-const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
+const mac = navigator.platform.toLowerCase().includes('mac')
+const mod = mac ? '⌘' : 'Ctrl+'
+const alt = mac ? '⌥' : 'Alt+'
 
 export interface Command { id: string; label: string; key?: string; run: () => void }
 
@@ -35,6 +37,7 @@ export const COMMANDS: Command[] = [
   { id: 'pos.copyPgn', label: 'Game: Copy PGN', run: () => copyPgn() },
   { id: 'pos.paste', label: 'Position: Paste FEN or PGN', key: `${mod}⇧V`, run: () => paste() },
   { id: 'engine.toggle', label: 'Engine: Start / Stop Analysis', key: `${mod}E`, run: () => A.toggleEngine() },
+  { id: 'engine.toggle2', label: 'Engine: Start / Stop Second Engine', key: `${mod}${alt}E`, run: () => A.toggleEngine2() },
   { id: 'engine.add', label: 'Engine: Add Engine…', run: () => A.addEngineDialog() },
   { id: 'book.add', label: 'Books: Add Opening Book…', run: () => A.addBooksDialog() },
   { id: 'view.databases', label: 'View: Databases', key: `${mod}⇧D`, run: () => A.openView('databases') },

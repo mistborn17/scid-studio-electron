@@ -143,7 +143,7 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 | 2 | Board and piece themes | Pick the board colours and piece set, as Scid vs. Mac and Lichess offer | Done: 8 boards, 7 piece sets |
 | 3 | Tournament crosstable | A crosstable for the event of the open game, with scores and performance ratings | Done: all-play-all and Swiss, SB and FIDE performance |
 | 4 | Game flags | Scid's flags (White opening, Black opening, endgame, tactics, brilliancy, custom) set in the list and used in search | Done: list column, right-click menu, chips in the game header, flag:/noflag: search and named custom flags |
-| 5 | Two engines at once | Run a second engine beside the first and compare their lines | Planned |
+| 5 | Two engines at once | Run a second engine beside the first and compare their lines | Done: a second engine under the first, with its own engine choice, a same or different best move badge and a green arrow on the board |
 | 6 | Novelty finder | Find the first move of the open game that no game in a reference database played | Planned |
 | 7 | ECO browser | Browse the opening classification tree, with how each line scores in the database | Planned |
 | 8 | Bookmarks | Bookmark games and positions to come back to | Planned |

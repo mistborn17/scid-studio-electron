@@ -18,6 +18,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Comments in the move list](docs/screenshots/inline-comments.png) | ![Guess the move](docs/screenshots/guess-the-move.png) |
 | ![Engine annotation](docs/screenshots/annotate.png) | ![Board and pieces](docs/screenshots/appearance.png) |
 | ![Tournament crosstable](docs/screenshots/crosstable.png) | ![Game flags](docs/screenshots/flags.png) |
+| ![Two engines at once](docs/screenshots/two-engines.png) | |
 
 ## What it does
 
@@ -30,6 +31,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Lichess:** connect your account, pull your games into a database, and pull new ones automatically every 15 minutes.
 - **Tournament crosstable** (⌘⇧X, or ▦ under the board): the table of the open game's event, from its database. All-play-all events get the full grid, Swiss events a column per round. Scores, Sonneborn-Berger and FIDE performance ratings are shown, and any result opens its game.
 - **Game flags**: Scid's flags (White or Black opening, middlegame, endgame, novelty, tactics, brilliancy, blunder and six custom ones you can name) show in a column of the game list. Right-click a game or press F to set them, or click the chips under the players in the game. Search with `flag:WT` or `noflag:D`, or pick flags in the search form.
+- **Two engines at once** (⌘⌥E, or ＋ Second engine in the analysis panel): a second engine analyses the same position under the first. Pick which engine it is, see whether the two agree on the best move, and see its choice as a green arrow on the board.
 - **Board and pieces** (View > Board and Pieces…): eight board colours and seven piece sets from Lichess, used on every board in the app.
 - **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, 35 opening lessons in four families (open games, other answers to 1.e4, queen's pawn openings and flank openings) and 12 endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.
