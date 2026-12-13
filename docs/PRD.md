@@ -145,7 +145,7 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 | 4 | Game flags | Scid's flags (White opening, Black opening, endgame, tactics, brilliancy, custom) set in the list and used in search | Done: list column, right-click menu, chips in the game header, flag:/noflag: search and named custom flags |
 | 5 | Two engines at once | Run a second engine beside the first and compare their lines | Done: a second engine under the first, with its own engine choice, a same or different best move badge and a green arrow on the board |
 | 6 | Novelty finder | Find the first move of the open game that no game in a reference database played | Done: one pass over the base finds the first position no game reaches, by any move order, optionally only older games; about a quarter of a second on 50,000 games |
-| 7 | ECO browser | Browse the opening classification tree, with how each line scores in the database | Planned |
+| 7 | ECO browser | Browse the opening classification tree, with how each line scores in the database | Done: Database > Browse Openings by ECO Code (⌘⌥O), with counts, results, White's score, the named lines of each code and a button to code unclassified games |
 | 8 | Bookmarks | Bookmark games and positions to come back to | Planned |
 | 9 | Merge games | Merge another game into the open one as variations | Planned |
 | 10 | Tree mask | Mark moves in the opening tree with your own notes and colours, kept in a mask file | Planned |

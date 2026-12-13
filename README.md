@@ -19,6 +19,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Engine annotation](docs/screenshots/annotate.png) | ![Board and pieces](docs/screenshots/appearance.png) |
 | ![Tournament crosstable](docs/screenshots/crosstable.png) | ![Game flags](docs/screenshots/flags.png) |
 | ![Two engines at once](docs/screenshots/two-engines.png) | ![Novelty finder](docs/screenshots/novelty.png) |
+| ![ECO browser](docs/screenshots/eco-browser.png) | |
 
 ## What it does
 
@@ -33,6 +34,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Game flags**: Scid's flags (White or Black opening, middlegame, endgame, novelty, tactics, brilliancy, blunder and six custom ones you can name) show in a column of the game list. Right-click a game or press F to set them, or click the chips under the players in the game. Search with `flag:WT` or `noflag:D`, or pick flags in the search form.
 - **Two engines at once** (⌘⌥E, or ＋ Second engine in the analysis panel): a second engine analyses the same position under the first. Pick which engine it is, see whether the two agree on the best move, and see its choice as a green arrow on the board.
 - **Novelty finder** (⌘⌥N, or ✦ under the board): finds the first move of the game that leads to a position no game in a database reaches, by any move order, and jumps to it. Pick the database, choose whether only older games count, and open the newest game that reached the position before it.
+- **ECO browser** (⌘⌥O, Database menu): walks Scid's opening codes from A to E99 with how often each was played in a database, a bar of White wins, draws and Black wins, and White's score. Click down to a code to see its named lines, open one as a game, or show the games in the list. Games without a code get one with a click.
 - **Board and pieces** (View > Board and Pieces…): eight board colours and seven piece sets from Lichess, used on every board in the app.
 - **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, 35 opening lessons in four families (open games, other answers to 1.e4, queen's pawn openings and flank openings) and 12 endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.

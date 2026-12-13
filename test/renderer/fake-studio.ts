@@ -29,6 +29,7 @@ export function makeStudio() {
       tree: vi.fn(async () => [] as any[]),
       setDeleted: vi.fn(async (_s: number, nums: number[]) => nums.length),
       setFlag: vi.fn(async (_s: number, nums: number[]) => nums.length),
+      ecoStats: vi.fn(async () => ({ codes: { B20: [10, 4, 3, 2, 1], B21: [2, 1, 0, 1, 0], C20: [5, 2, 2, 1, 0] }, none: 3 })),
       novelty: vi.fn(async () => ({ first: 3, games: 12, example: 7, searched: 100 })),
       gameFlags: vi.fn(async () => ''),
       customFlags: vi.fn(async () => ['', '', '', '', '', '']),
@@ -85,6 +86,7 @@ export function makeStudio() {
     review: { evaluate: vi.fn(async () => ({ scoreCp: 20, best: 'e2e4', depth: 12 })), stop: vi.fn(async () => true), workers: vi.fn(async () => 1) },
     play: { move: vi.fn(async (): Promise<string | null> => 'e7e5'), stop: vi.fn(async () => true) },
     book: { lookup: vi.fn(async () => [] as any[]) },
+    eco: { book: vi.fn(async () => [{ code: 'B20', name: 'Sicilian Defence', moves: '1.e4 c5' }, { code: 'B20a', name: 'Sicilian: Wing Gambit', moves: '1.e4 c5 2.b4' }, { code: 'C20', name: 'Open Game', moves: '1.e4 e5' }]) },
     engine: {
       detect: vi.fn(async () => [] as any[]),
       analyse: vi.fn(async () => 'Fake'),

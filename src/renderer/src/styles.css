@@ -517,3 +517,33 @@ table.ct tbody tr:hover { background: var(--hover); }
 .novelty-strip .novelty-opts select { max-width: 140px; }
 .novelty-strip label.check { display: flex; align-items: center; gap: 4px; font-size: 12px; }
 button.link { border: none; background: none; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; }
+
+/* ECO browser */
+.eco-browser { padding: 16px 24px; overflow: auto; height: 100%; box-sizing: border-box; }
+.eco-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.eco-head h2 { margin: 0; font-weight: 500; font-size: 18px; color: var(--fg-strong); }
+.eco-crumbs { margin: 4px 0 10px; font-size: 13px; }
+.eco-crumbs .sep { color: var(--fg-dim); }
+.eco-summary { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.eco-summary .eco-bar { width: 220px; }
+.eco-bar { display: inline-flex; height: 10px; width: 100%; border-radius: 2px; overflow: hidden; border: 1px solid var(--border2); vertical-align: middle; }
+.eco-bar.empty { opacity: .3; }
+.eco-bar .w { background: var(--win); }
+.eco-bar .d { background: var(--draw); }
+.eco-bar .b { background: var(--loss); }
+.eco-table { border-collapse: collapse; width: 100%; max-width: 980px; font-size: 13px; }
+.eco-table th { text-align: left; font-weight: 500; color: var(--fg-dim); border-bottom: 1px solid var(--border2); padding: 4px 8px; }
+.eco-table td { padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.eco-table tr.go { cursor: pointer; }
+.eco-table tr.go:hover, .eco-table tr:focus { background: var(--hover); outline: none; }
+.eco-table tr.none { color: var(--fg-dim); }
+.eco-table .code { font-family: var(--mono, monospace); white-space: nowrap; width: 90px; }
+.eco-table .num { text-align: right; position: relative; white-space: nowrap; width: 90px; }
+.eco-table .bar { width: 200px; }
+.eco-count { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--sel); opacity: .6; z-index: -1; }
+.eco-table td.num { z-index: 0; }
+.eco-lines h3 { font-weight: 500; font-size: 14px; margin: 16px 0 6px; }
+.eco-lines ul { list-style: none; margin: 0; padding: 0; max-width: 980px; }
+.eco-lines li { display: grid; grid-template-columns: 80px minmax(180px, 1fr) 2fr auto; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.eco-lines .code { font-family: var(--mono, monospace); }
+.eco-lines .moves { color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

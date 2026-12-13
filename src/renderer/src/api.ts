@@ -54,6 +54,7 @@ interface StudioApi {
     tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
     setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
     setFlag(slot: number, nums: number[], flag: string, on: boolean): Promise<number>
+    ecoStats(slot: number): Promise<{ codes: Record<string, [number, number, number, number, number]>; none: number }>
     novelty(slot: number, fen: string, moves: string[], before: string, skip: number): Promise<{ first: number; games: number; example: number; searched: number }>
     gameFlags(slot: number, n: number): Promise<string>
     customFlags(slot: number): Promise<string[]>
@@ -109,6 +110,7 @@ interface StudioApi {
     onProgress(cb: (kept: number) => void): () => void
   }
   book: { lookup(path: string, keyHex: string): Promise<{ move: number; weight: number; learn: number }[]> }
+  eco: { book(): Promise<{ code: string; name: string; moves: string }[]> }
   engine: {
     detect(): Promise<EngineConfig[]>
     analyse(cfg: EngineConfig, fen: string, moves: string[], multipv: number, which?: number): Promise<string>

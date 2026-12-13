@@ -7,6 +7,8 @@ export interface BaseInfo { slot: number; name: string; file: string; numGames: 
 /** The first position of a line (index into it, 0 the start) that no game reaches, or -1;
  * how many games reach the position before it, and the newest of them. */
 export interface NoveltyResult { first: number; games: number; example: number; searched: number }
+/** Games per ECO code: [total, White wins, draws, Black wins, unfinished]; `none` have no code. */
+export interface EcoStats { codes: Record<string, [number, number, number, number, number]>; none: number }
 export interface TreeRow { san: string; uci: string; total: number; pct: number; score: number; white: number; draws: number; black: number; elo: number | null; perf: number | null; year: number | null; eco: string }
 
 interface Native {
@@ -26,6 +28,7 @@ interface Native {
   setDeleted(slot: number, nums: number[], on: boolean): Promise<number>
   setFlag(slot: number, nums: number[], flag: string, on: boolean): Promise<number>
   novelty(slot: number, fen: string, moves: string[], before: string, skip: number): Promise<NoveltyResult>
+  ecoStats(slot: number): Promise<EcoStats>
   gameFlags(slot: number, n: number): Promise<string>
   customFlags(slot: number): Promise<string[]>
   setCustomFlag(slot: number, c: number, name: string): Promise<void>
@@ -107,6 +110,7 @@ export class ScidCore {
   setDeleted(slot: number, nums: number[], on: boolean) { return this.m.setDeleted(slot, nums, on) }
   setFlag(slot: number, nums: number[], flag: string, on: boolean) { return this.m.setFlag(slot, nums, flag, on) }
   novelty(slot: number, fen: string, moves: string[], before = '', skip = 0) { return this.m.novelty(slot, fen, moves, before, skip) }
+  ecoStats(slot: number) { return this.m.ecoStats(slot) }
   gameFlags(slot: number, n: number) { return this.m.gameFlags(slot, n) }
   customFlags(slot: number) { return this.m.customFlags(slot) }
   setCustomFlag(slot: number, c: number, name: string) { return this.m.setCustomFlag(slot, c, name) }

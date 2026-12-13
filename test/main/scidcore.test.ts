@@ -257,6 +257,14 @@ describe('ScidCore cleanup', () => {
     // A start no game has is new at once.
     expect(await scid.novelty(b.slot, '8/8/8/8/8/8/8/K6k w - - 0 1', [], '', 0)).toMatchObject({ first: 0, games: 0, example: 0 })
     await expect(scid.novelty(b.slot, '', ['e2e5'], '', 0)).rejects.toThrow('Invalid move e2e5.')
+    // Games per opening code; unclassified games are counted apart.
+    expect(await scid.ecoStats(b.slot)).toEqual({ codes: {}, none: 3 })
+    await scid.classify(b.slot, true)
+    await scid.setDeleted(b.slot, [1], true)
+    const st = await scid.ecoStats(b.slot)
+    expect(st.none).toBe(0)
+    expect(Object.values(st.codes).reduce((a, c) => a + c[0], 0)).toBe(2)
+    expect(Object.values(st.codes).every((c) => c[4] === c[0])).toBe(true)     // all unfinished
     await scid.close(b.slot)
   })
 })

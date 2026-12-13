@@ -55,9 +55,22 @@ export interface NoveltyState {
     slot: number
   }
 }
+/** The ECO browser: which database it counts and where in the A00 to E99 tree it is. */
+export interface EcoState {
+  slot: number | null
+  /** '', 'B', 'B2' or 'B20'. */
+  code: string
+  /** Games per three-letter code: [total, White wins, draws, Black wins, unfinished]. */
+  stats: Record<string, [number, number, number, number, number]> | null
+  /** Games with no opening code. */
+  none: number
+  loading: boolean
+  error: string
+}
 export interface CrosstableTab { kind: 'crosstable'; id: string; preview: false }
+export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -285,6 +298,7 @@ export interface State {
   crosstable: CrosstableState | null
   /** The novelty finder's result for one game. */
   novelty: NoveltyState | null
+  eco: EcoState
   rep: RepState
   play: PlayState
   setup: SetupState
@@ -329,6 +343,7 @@ export const initialState = (): State => ({
   annotate: initialAnnotate(),
   crosstable: null,
   novelty: null,
+  eco: { slot: null, code: '', stats: null, none: 0, loading: false, error: '' },
   rep: initialRep(),
   play: initialPlay(),
   setup: initialSetup(),

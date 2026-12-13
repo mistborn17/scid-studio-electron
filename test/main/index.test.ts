@@ -41,7 +41,7 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
     bases: vi.fn(async () => []), open: vi.fn(async (p: string) => ({ slot: 2, file: p })), create: vi.fn(async () => ({ slot: 3 })),
     close: vi.fn(async () => true), list: vi.fn(), filterText: vi.fn(), game: vi.fn(), save: vi.fn(),
     importFile: vi.fn(), importText: vi.fn(), tree: vi.fn(),
-    setDeleted: vi.fn(async () => 1), setFlag: vi.fn(async () => 1), novelty: vi.fn(async () => ({ first: 1 })), gameFlags: vi.fn(async () => 'W'), customFlags: vi.fn(async () => ['']), setCustomFlag: vi.fn(async () => undefined), cleanupInfo: vi.fn(async () => ({ numGames: 1 })), duplicates: vi.fn(async () => [[1, 2]]),
+    setDeleted: vi.fn(async () => 1), setFlag: vi.fn(async () => 1), novelty: vi.fn(async () => ({ first: 1 })), ecoStats: vi.fn(async () => ({ codes: {}, none: 0 })), gameFlags: vi.fn(async () => 'W'), customFlags: vi.fn(async () => ['']), setCustomFlag: vi.fn(async () => undefined), cleanupInfo: vi.fn(async () => ({ numGames: 1 })), duplicates: vi.fn(async () => [[1, 2]]),
     players: vi.fn(async () => []), renamePlayer: vi.fn(async () => 3), classify: vi.fn(async () => 4), ecoLookup: vi.fn(async () => [null]), compact: vi.fn(async () => ({ removed: 1 })),
     exportPgn: vi.fn(async (_s: number, path: string) => { require('fs').writeFileSync(path, '[White "A"]\n1.e4 *\n\n[White "B"]\n1.d4 *'); return 2 })
   }
@@ -203,6 +203,8 @@ describe('main process', () => {
     expect(await call('lichess:setToken', 't')).toBe(true)
     expect(await call('lichess:hasToken')).toBe(false)
     expect(await call('book:lookup', '/b.bin', 'ab')).toEqual([{ move: 1 }])
+    expect(await call('scid:ecoStats', 2)).toEqual({ codes: {}, none: 0 })
+    expect(Array.isArray(await call('eco:book'))).toBe(true)
   })
 
   it('passes Lichess, tablebase and Wikibooks requests on', async () => {

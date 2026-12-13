@@ -26,6 +26,7 @@ const api = {
     setDeleted: inv('scid:setDeleted'),
     setFlag: inv('scid:setFlag'),
     novelty: inv('scid:novelty'),
+    ecoStats: inv('scid:ecoStats'),
     gameFlags: inv('scid:gameFlags'),
     customFlags: inv('scid:customFlags'),
     setCustomFlag: inv('scid:setCustomFlag'),
@@ -53,6 +54,7 @@ const api = {
   },
   settings: { get: inv('settings:get'), set: inv('settings:set') },
   book: { lookup: inv('book:lookup') },
+  eco: { book: inv('eco:book') },
   lichess: {
     explorer: inv('lichess:explorer'),
     setToken: inv('lichess:setToken'),

@@ -8,6 +8,7 @@
 #include <napi.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <climits>
 #include <cstdint>
@@ -820,6 +821,30 @@ void setupPosition(Position & pos, const std::string & fen, const std::vector<st
 }
 
 
+// Games per ECO code (A00 to E99), for the ECO browser: total, White wins, draws,
+// Black wins and unfinished, from one pass over the index. Deleted games are left out.
+std::map<std::string, std::array<uint, 5>> ecoStats(Base * b, uint * none) {
+    std::map<std::string, std::array<uint, 5>> out;
+    *none = 0;
+    char code[8];
+    for (uint i = 0; i < b->numGames(); i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        if (ie->GetDeleteFlag()) continue;
+        ecoT e = ie->GetEcoCode();
+        if (e == ECO_None) { (*none)++; continue; }
+        eco_ToBasicString(e, code);
+        auto & c = out[code];
+        c[0]++;
+        switch (ie->GetResult()) {
+            case RESULT_White: c[1]++; break;
+            case RESULT_Draw: c[2]++; break;
+            case RESULT_Black: c[3]++; break;
+            default: c[4]++;
+        }
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------- novelty
 //
 // Scid's novelty finder: the first position of a line that no game in the base reaches,
@@ -1329,6 +1354,26 @@ Napi::Value ImportText(const Napi::CallbackInfo & a) {
     });
 }
 
+Napi::Value EcoStatsFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [=]() -> Job {
+        uint none = 0;
+        auto stats = ecoStats(getBase(slot), &none);
+        return [stats, none](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            auto codes = Napi::Object::New(env);
+            for (auto & kv : stats) {
+                auto arr = Napi::Array::New(env, 5);
+                for (uint k = 0; k < 5; k++) arr.Set(k, kv.second[k]);
+                codes.Set(kv.first, arr);
+            }
+            o.Set("codes", codes);
+            o.Set("none", none);
+            return o;
+        };
+    });
+}
+
 Napi::Value NoveltyFn(const Napi::CallbackInfo & a) {
     int slot = (int)num(a, 0);
     std::string fen = str(a, 1);
@@ -1606,6 +1651,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("tree", Napi::Function::New(env, Tree));
     exports.Set("setDeleted", Napi::Function::New(env, SetDeleted));
     exports.Set("novelty", Napi::Function::New(env, NoveltyFn));
+    exports.Set("ecoStats", Napi::Function::New(env, EcoStatsFn));
     exports.Set("setFlag", Napi::Function::New(env, SetFlagFn));
     exports.Set("gameFlags", Napi::Function::New(env, GameFlagsFn));
     exports.Set("customFlags", Napi::Function::New(env, CustomFlagsFn));
