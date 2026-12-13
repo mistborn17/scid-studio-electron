@@ -38,7 +38,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Database clean-up** (File > Clean Up Database, or the Clean up… button in a game list): find repeated games and delete the extra copies (the one with the most notes is kept), merge player names spelled more than one way, add missing ECO codes, mark games as deleted with the Delete key and remove them for good, and export a database as PGN or as a two-column PDF.
 - **Support** tab for donations.
 
-Coming next: database cleanup and guess the move. See [docs/PRD.md](docs/PRD.md) for the full plan.
+All ten features planned in [docs/PRD.md](docs/PRD.md) are built. The PRD also has the full plan.
 
 ## Install on a Mac with Homebrew
 
@@ -47,7 +47,7 @@ brew tap mistborn17/scid-studio-electron https://github.com/mistborn17/scid-stud
 brew install --cask scid-studio
 ```
 
-This works once the first release is published on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open.
+Version 0.1.0 is out on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page, for Apple silicon and Intel Macs. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open.
 
 ## Build and run on a Mac
 
