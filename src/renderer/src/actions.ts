@@ -2,7 +2,7 @@ import { studio } from './api'
 import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
 import type { LichessSync, SyncResult } from './api'
 import type { Lesson } from './lib/learn'
-import { reviewGame, summarize, mainline, playerColor, terminalScore, GameReview, Score } from './lib/review'
+import { reviewGame, summarize, mainline, playerColor, terminalScore, mistakePuzzles, GameReview, Score } from './lib/review'
 import { GameModel, MoveNode } from './lib/game'
 import { baseName } from './lib/format'
 
@@ -456,7 +456,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-function singleTab(kind: 'review' | 'support') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)
@@ -486,7 +486,7 @@ export async function runReview(o: ReviewOptions) {
   if (!cfg) { setState({ review: { ...s.review, error: 'Add an engine first, such as the built-in Stockfish.' } }); return }
   if (!o.player.trim()) { setState({ review: { ...s.review, error: 'Type the player whose games to review.' } }); return }
   const run = ++reviewRun
-  setState({ review: { running: true, progress: null, report: null, error: '' } })
+  setState({ review: { running: true, progress: null, report: null, error: '', saved: 0 } })
   studio.settings.set({ reviewTime: o.seconds })
   try {
     const pgns = await reviewGames(o)
@@ -505,7 +505,12 @@ export async function runReview(o: ReviewOptions) {
         setState((st) => ({ review: { ...st.review, progress: { game: i + 1, games: pgns.length, ply: j, plies: nodes.length } } }))
         scores.push(terminalScore(nodes[j].fen) ?? await studio.review.evaluate(cfg, nodes[j].fen, o.seconds * 1000))
       }
-      games.push(reviewGame(model, color, scores))
+      const reviewed = reviewGame(model, color, scores)
+      games.push(reviewed)
+      try {
+        const n = await studio.puzzles.addMine(mistakePuzzles(reviewed))
+        if (n) setState((st) => ({ review: { ...st.review, saved: (st.review.saved ?? 0) + n }, puzzle: { ...st.puzzle, mine: st.puzzle.mine + n } }))
+      } catch { /* saving puzzles is a bonus; the review goes on */ }
       setState((st) => ({ review: { ...st.review, report: summarize(o.player, games, skipped) } }))
     }
     if (run !== reviewRun) return

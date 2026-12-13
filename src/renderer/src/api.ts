@@ -17,6 +17,7 @@ export interface Settings {
   explorerDb?: 'masters' | 'lichess'
   lichessSync?: LichessSync
   reviewTime?: number
+  puzzleStats?: PuzzleStats
 }
 export interface LichessSync { enabled: boolean; username: string; base: string; since: number; lastRun?: number; lastAdded?: number }
 export interface SyncResult { added: number; username: string; slot: number; base: string; numGames: number }
@@ -68,6 +69,16 @@ interface StudioApi {
     onSynced(cb: (r: SyncResult) => void): Unsub
   }
   review: { evaluate(cfg: EngineConfig, fen: string, ms: number): Promise<Evaluation>; stop(): Promise<boolean> }
+  puzzles: {
+    status(): Promise<{ pack: number; mine: number }>
+    download(): Promise<number>
+    cancel(): Promise<boolean>
+    pick(o: PickOptions): Promise<Puzzle | null>
+    online(angle: string, difficulty: string): Promise<OnlinePuzzle>
+    addMine(list: Puzzle[]): Promise<number>
+    removeMine(id: string): Promise<number>
+    onProgress(cb: (kept: number) => void): () => void
+  }
   book: { lookup(path: string, keyHex: string): Promise<{ move: number; weight: number; learn: number }[]> }
   engine: {
     detect(): Promise<EngineConfig[]>
@@ -85,3 +96,19 @@ interface StudioApi {
 declare global { interface Window { studio: StudioApi } }
 
 export const studio: StudioApi = window.studio
+
+export interface PuzzleStats { rating: number; solved: number; failed: number; streak: number; bestStreak: number; recent: string[] }
+export interface Puzzle {
+  id: string
+  fen: string
+  moves: string[]
+  rating: number
+  themes: string[]
+  opening?: string
+  gameUrl?: string
+  source: 'lichess' | 'mine'
+  title?: string
+  played?: string
+}
+export interface PickOptions { theme?: string; min: number; max: number; exclude?: string[]; source: 'lichess' | 'mine' }
+export interface OnlinePuzzle { id: string; rating: number; themes: string[]; solution: string[]; initialPly: number; pgn: string; gameId?: string }

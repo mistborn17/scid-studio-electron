@@ -184,3 +184,17 @@ export async function wikibook(sans: string[]): Promise<WikiPage | null> {
   wikiCache.set(title, page)
   return page
 }
+
+export interface OnlinePuzzle { id: string; rating: number; themes: string[]; solution: string[]; initialPly: number; pgn: string; gameId?: string }
+
+/**
+ * One puzzle from the Lichess API, for when the puzzle set isn't downloaded. `angle` is a theme
+ * (or "mix") and `difficulty` one of easiest, easier, normal, harder, hardest. The game's moves
+ * lead up to the puzzle; the solution starts with the solver's move.
+ */
+export async function lichessPuzzle(angle: string, difficulty: string): Promise<OnlinePuzzle> {
+  const q = new URLSearchParams({ angle: angle || 'mix', difficulty: difficulty || 'normal' })
+  const j = (await (await get(`https://lichess.org/api/puzzle/next?${q}`, 'application/json', 'Lichess')).json()) as any
+  if (!j?.puzzle?.solution?.length || typeof j?.game?.pgn !== 'string') throw new Error('Lichess sent a puzzle this app could not read.')
+  return { id: String(j.puzzle.id), rating: Number(j.puzzle.rating) || 1500, themes: j.puzzle.themes ?? [], solution: j.puzzle.solution, initialPly: Number(j.puzzle.initialPly) || 0, pgn: j.game.pgn, gameId: j.game.id }
+}

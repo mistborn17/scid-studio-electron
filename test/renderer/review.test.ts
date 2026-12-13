@@ -118,7 +118,7 @@ describe('reviewGame', () => {
 
 let n = 0
 function mv(phase: Phase, drop: number, judgement: Judgement | null = null, missedMate = false): MoveReview {
-  return { ply: ++n, moveNo: '1.', san: 'e4', best: '', bestSan: '', drop, cpLoss: drop * 2, judgement, phase, missedMate }
+  return { ply: ++n, moveNo: '1.', san: 'e4', best: '', bestSan: '', drop, cpLoss: drop * 2, judgement, phase, missedMate, fen: '' }
 }
 function game(p: Partial<GameReview> & { moves: MoveReview[] }): GameReview {
   const counts = { inaccuracy: 0, mistake: 0, blunder: 0 }

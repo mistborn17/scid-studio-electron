@@ -23,6 +23,8 @@ export interface MoveReview {
   judgement: Judgement | null
   phase: Phase
   missedMate: boolean
+  /** The position before the move. */
+  fen: string
 }
 
 export interface GameReview {
@@ -167,7 +169,7 @@ export function reviewGame(model: GameModel, color: 'white' | 'black', scores: (
     accs.push(moveAccuracy(drop))
     cpLossSum += cpLoss
     const bestSan = best && !playedBest ? uciToSan(before.fen, best) : ''
-    moves.push({ ply: node.ply, moveNo: `${Math.ceil(node.ply / 2)}${node.ply % 2 ? '.' : '...'}`, san: node.san, best, bestSan, drop, cpLoss, judgement, phase: phaseOf(before.fen, before.ply), missedMate })
+    moves.push({ ply: node.ply, moveNo: `${Math.ceil(node.ply / 2)}${node.ply % 2 ? '.' : '...'}`, san: node.san, best, bestSan, drop, cpLoss, judgement, phase: phaseOf(before.fen, before.ply), missedMate, fen: before.fen })
     if (judgement) {
       node.nags = [NAG[judgement]]
       const what = judgement[0].toUpperCase() + judgement.slice(1)
@@ -183,7 +185,7 @@ export function reviewGame(model: GameModel, color: 'white' | 'black', scores: (
   const opening = h('Opening') || (h('ECO') && h('ECO') !== '?' ? h('ECO') : 'Unknown opening')
   return {
     title: `${h('White') || '?'} – ${h('Black') || '?'}`,
-    opponent: opponent || '?', color, result, score, opening, date: h('Date').replace(/\.\?\?/g, ''),
+    opponent: opponent || '?', color, result, score, opening, date: h('Date').replace(/\.\?\?/g, '').replace(/^\?+$/, ''),
     accuracy: gameAccuracy(accs), acpl: moves.length ? cpLossSum / moves.length : 0,
     counts, moves, bestWin, pgn: model.toPgn()
   }
@@ -267,4 +269,14 @@ export function summarize(player: string, games: GameReview[], skipped = 0): Rev
   }
   if (skipped) feedback.push(`${plural(skipped, 'game')} didn't have ${player} as White or Black, so I left ${skipped === 1 ? 'it' : 'them'} out.`)
   return { player, games, skipped, accuracy, acpl, record, counts, phases, openings, byColor, feedback }
+}
+
+/** Positions where the player made a mistake or blunder and the engine had a better move: puzzles to practise. */
+export function mistakePuzzles(g: GameReview): { id: string; fen: string; moves: string[]; rating: number; themes: string[]; source: 'mine'; title: string; played: string }[] {
+  return g.moves.filter((m) => (m.judgement === 'mistake' || m.judgement === 'blunder') && m.best).map((m) => ({
+    id: `mine-${m.fen.split(' ').slice(0, 4).join('_').replace(/\//g, '')}`,
+    fen: m.fen, moves: [m.best], rating: m.judgement === 'blunder' ? 1400 : 1600,
+    themes: [m.judgement as string, m.phase, ...(m.missedMate ? ['mate'] : [])],
+    source: 'mine' as const, title: `${g.title}${g.date ? ', ' + g.date : ''}, move ${m.moveNo}`, played: m.san
+  }))
 }

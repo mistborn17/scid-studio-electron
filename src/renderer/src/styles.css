@@ -291,3 +291,25 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .report-cols > div { flex: 1; min-width: 280px; }
 .clickable tr { cursor: pointer; }
 .support .qr { border-radius: 6px; margin: 6px 0; }
+
+/* puzzles */
+.puzzle { display: flex; height: 100%; }
+.puzzle .board-col { flex: 1; }
+.puzzle-empty { display: grid; place-items: center; width: 100%; height: 100%; border: 1px dashed var(--border); border-radius: 6px; }
+.puzzle-side { flex: none; width: 360px; background: var(--bg2); padding: 18px 20px; overflow: auto; display: flex; flex-direction: column; gap: 12px; user-select: text; }
+.puzzle-side h2 { margin: 0; font-weight: 500; }
+.puzzle-msg { font-size: 14px; color: var(--fg-strong); display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); }
+.puzzle-msg.good { border-color: #3a8a4a; }
+.puzzle-msg.bad { border-color: var(--err); }
+.turn-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #888; flex: none; }
+.turn-dot.white { background: #fff; }
+.turn-dot.black { background: #000; }
+.puzzle-info { display: flex; flex-direction: column; gap: 6px; }
+.puzzle-info .links { display: flex; gap: 14px; flex-wrap: wrap; }
+.puzzle-info a, .puzzle-side a { color: var(--accent); cursor: pointer; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: var(--hover); }
+.puzzle-stats { margin-top: 0; }
+.puzzle-stats .card { min-width: 130px; flex: 1; }
+.puzzle-download { border-top: 1px solid var(--border); padding-top: 12px; }
+.puzzle-download p { margin: 6px 0 10px; line-height: 1.5; }

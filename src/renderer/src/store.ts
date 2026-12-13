@@ -1,6 +1,7 @@
 import { useSyncExternalStore, useRef } from 'react'
 import type { BaseInfo, EngineUpdate, Settings } from './api'
 import type { ReviewReport } from './lib/review'
+import type { PuzzleRun } from './lib/puzzle'
 import { GameModel, MoveNode } from './lib/game'
 
 export interface GameTab {
@@ -18,7 +19,36 @@ export interface ListTab { kind: 'list'; id: string; slot: number; filter: strin
 export interface WelcomeTab { kind: 'welcome'; id: string; preview: false }
 export interface ReviewTab { kind: 'review'; id: string; preview: false }
 export interface SupportTab { kind: 'support'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab
+export interface PuzzleTab { kind: 'puzzle'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab
+
+export type PuzzleSource = 'lichess' | 'online' | 'mine'
+export interface PuzzleState {
+  run: PuzzleRun | null
+  /** Index of the next solution move. */
+  step: number
+  fen: string
+  lastMove?: string
+  /** play: your move; good: right, the reply is coming; wrong: try again; solved; shown: the solution was shown. */
+  status: 'idle' | 'loading' | 'play' | 'good' | 'wrong' | 'solved' | 'shown' | 'empty'
+  message: string
+  /** You went wrong or asked for the solution, so this puzzle counts as failed. */
+  failed: boolean
+  recorded: boolean
+  hint: 0 | 1 | 2
+  /** Wrong tries on this puzzle; the board is reset after each. */
+  tries: number
+  source: PuzzleSource
+  theme: string
+  level: string
+  pack: number
+  mine: number
+  downloading: number | null
+}
+export const initialPuzzle = (): PuzzleState => ({
+  run: null, step: 0, fen: '', status: 'idle', message: '', failed: false, recorded: false, hint: 0, tries: 0,
+  source: 'online', theme: '', level: 'normal', pack: 0, mine: 0, downloading: null
+})
 
 export type SideView = 'databases' | 'tree' | 'explorer' | 'learn' | 'books' | 'engines'
 
@@ -27,6 +57,8 @@ export interface ReviewState {
   progress: { game: number; games: number; ply: number; plies: number } | null
   report: ReviewReport | null
   error: string
+  /** Mistakes saved as puzzles by the last review. */
+  saved?: number
 }
 
 export interface State {
@@ -56,6 +88,7 @@ export interface State {
   practice: { tabId: string; color: 'white' | 'black' } | null
   review: ReviewState
   syncing: boolean
+  puzzle: PuzzleState
 }
 
 export const initialState = (): State => ({
@@ -83,7 +116,8 @@ export const initialState = (): State => ({
   busy: null,
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },
-  syncing: false
+  syncing: false,
+  puzzle: initialPuzzle()
 })
 let state: State = initialState()
 

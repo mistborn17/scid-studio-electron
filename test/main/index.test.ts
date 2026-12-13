@@ -44,11 +44,16 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
   vi.doMock('../../src/main/scidcore', () => ({ ScidCore: vi.fn(function () { return scid }) }))
   evals = []
   vi.doMock('../../src/main/uci', () => ({ UciEngine: FakeEngine, EvalEngine: FakeEval, detectEngines: () => [{ id: 'd' }] }))
+  vi.doMock('../../src/main/puzzles', () => ({
+    puzzleStatus: () => ({ pack: 1, mine: 2 }), cancelPuzzleDownload: vi.fn(), pickPuzzle: (o: any) => ({ picked: o }),
+    addMyPuzzles: (l: any[]) => l.length, removeMyPuzzle: () => 0,
+    downloadPuzzles: async (cb: (n: number) => void) => { cb(5); return 5 }
+  }))
   vi.doMock('../../src/main/lichessSync', () => ({ syncLichess: sync, defaultSyncBase: (u: string) => `/docs/${u}.si4` }))
   vi.doMock('../../src/main/polyglot', () => ({ bookLookup: vi.fn(async () => [{ move: 1 }]) }))
   vi.doMock('../../src/main/lichess', () => ({ explorer: vi.fn(async () => 'ex'), setLichessToken: vi.fn(() => true), hasLichessToken: () => false,
     lichessAccount: vi.fn(async () => ({ username: 'kish' })), userGames: vi.fn(async () => 'a\n\nb'), splitPgn: (t: string) => t.split('\n\n'),
-    tablebase: vi.fn(async (f: string) => ({ tb: f })), wikibook: vi.fn(async (s: string[]) => ({ wiki: s })) }))
+    tablebase: vi.fn(async (f: string) => ({ tb: f })), lichessPuzzle: vi.fn(async (a: string, d: string) => ({ online: a + d })), wikibook: vi.fn(async (s: string[]) => ({ wiki: s })) }))
   const plat = Object.getOwnPropertyDescriptor(process, 'platform')!
   if (opts.platform) Object.defineProperty(process, 'platform', { value: opts.platform, configurable: true })
   const argv = process.argv
@@ -165,6 +170,18 @@ describe('main process', () => {
     expect(await call('lichess:defaultSyncBase', 'kish')).toBe('/docs/kish.si4')
     expect(await call('lichess:tablebase', 'f')).toEqual({ tb: 'f' })
     expect(await call('lichess:wikibook', ['e4'])).toEqual({ wiki: ['e4'] })
+  })
+
+  it('passes puzzle requests on and reports download progress', async () => {
+    const { call } = env
+    expect(await call('puzzles:status')).toEqual({ pack: 1, mine: 2 })
+    expect(await call('puzzles:download')).toBe(5)
+    expect(env.windows[0].sent).toContainEqual(['puzzles:progress', 5])
+    expect(await call('puzzles:cancel')).toBe(true)
+    expect(await call('puzzles:pick', { source: 'mine' })).toEqual({ picked: { source: 'mine' } })
+    expect(await call('puzzles:online', 'fork', 'normal')).toEqual({ online: 'forknormal' })
+    expect(await call('puzzles:addMine', [1, 2])).toBe(2)
+    expect(await call('puzzles:removeMine', 'x')).toBe(0)
   })
 
   it('pulls Lichess games one pull at a time', async () => {

@@ -28,6 +28,16 @@ export interface Settings {
   lichessSync?: LichessSync
   /** Seconds the engine spends on each position in a game review. */
   reviewTime?: number
+  puzzleStats?: PuzzleStats
+}
+export interface PuzzleStats {
+  rating: number
+  solved: number
+  failed: number
+  streak: number
+  bestStreak: number
+  /** Recently seen puzzle ids, newest last, so they don't come back too soon. */
+  recent: string[]
 }
 
 const defaults: Settings = {

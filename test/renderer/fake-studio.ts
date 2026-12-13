@@ -57,6 +57,16 @@ export function makeStudio() {
       wikibook: vi.fn(async () => null as any),
       onSynced: on('lichess:synced')
     },
+    puzzles: {
+      status: vi.fn(async () => ({ pack: 0, mine: 0 })),
+      download: vi.fn(async () => 100),
+      cancel: vi.fn(async () => true),
+      pick: vi.fn(async () => null as any),
+      online: vi.fn(async () => ({ id: 'on1', rating: 1600, themes: ['fork'], solution: ['h5f7'], initialPly: 4, pgn: 'e4 e5 Bc4 Nc6 Qh5 Nf6', gameId: 'g1' })),
+      addMine: vi.fn(async (l: any[]) => l.length),
+      removeMine: vi.fn(async () => 0),
+      onProgress: on('puzzles:progress')
+    },
     review: { evaluate: vi.fn(async () => ({ scoreCp: 20, best: 'e2e4', depth: 12 })), stop: vi.fn(async () => true) },
     book: { lookup: vi.fn(async () => [] as any[]) },
     engine: {

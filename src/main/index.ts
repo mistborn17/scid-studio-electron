@@ -3,7 +3,8 @@ import { join, basename } from 'path'
 import { existsSync, readdirSync } from 'fs'
 import { ScidCore } from './scidcore'
 import { bookLookup } from './polyglot'
-import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, splitPgn, tablebase, wikibook } from './lichess'
+import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, splitPgn, tablebase, wikibook, lichessPuzzle } from './lichess'
+import { puzzleStatus, downloadPuzzles, cancelPuzzleDownload, pickPuzzle, addMyPuzzles, removeMyPuzzle, PickOptions, Puzzle } from './puzzles'
 import { syncLichess, defaultSyncBase } from './lichessSync'
 import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
@@ -109,6 +110,7 @@ function buildMenu() {
         { label: 'Engines', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('view.engines') },
         { label: 'Lichess', accelerator: 'CmdOrCtrl+Shift+L', click: cmd('view.explorer') },
         { label: 'Learn', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('view.learn') },
+        { label: 'Puzzles', accelerator: 'CmdOrCtrl+Shift+J', click: cmd('puzzle.open') },
         { label: 'Support Scid Studio', click: cmd('view.support') },
         { type: 'separator' },
         { label: 'Toggle Side Bar', accelerator: 'CmdOrCtrl+B', click: cmd('toggle.sidebar') },
@@ -266,6 +268,13 @@ function registerIpc() {
     }
     return evalEngine.evaluate(fen, ms)
   })
+  h('puzzles:status', () => puzzleStatus())
+  h('puzzles:download', () => downloadPuzzles((n) => send('puzzles:progress', n)))
+  h('puzzles:cancel', () => { cancelPuzzleDownload(); return true })
+  h('puzzles:pick', (o: PickOptions) => pickPuzzle(o))
+  h('puzzles:online', (angle: string, difficulty: string) => lichessPuzzle(angle, difficulty))
+  h('puzzles:addMine', (list: Puzzle[]) => addMyPuzzles(list))
+  h('puzzles:removeMine', (id: string) => removeMyPuzzle(id))
   h('review:stop', () => { evalEngine?.quit(); evalEngine = null; return true })
 
   // Opening books

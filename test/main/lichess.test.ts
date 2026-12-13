@@ -216,3 +216,18 @@ describe('Wikibooks', () => {
     expect(await L.wikibook(new Array(41).fill('e4'))).toBeNull()
   })
 })
+
+describe('Lichess puzzles online', () => {
+  it('asks for a puzzle by theme and difficulty and reads it', async () => {
+    const L = await load(false)
+    const f = env.electron.net.fetch
+    f.mockResolvedValueOnce(json(200, { game: { id: 'g1', pgn: 'e4 e5' }, puzzle: { id: 'p1', rating: 1720, themes: ['fork'], solution: ['g1f3'], initialPly: 1 } }))
+    expect(await L.lichessPuzzle('fork', 'harder')).toEqual({ id: 'p1', rating: 1720, themes: ['fork'], solution: ['g1f3'], initialPly: 1, pgn: 'e4 e5', gameId: 'g1' })
+    expect(f.mock.calls[0][0]).toBe('https://lichess.org/api/puzzle/next?angle=fork&difficulty=harder')
+    f.mockResolvedValueOnce(json(200, { game: { pgn: 'e4' }, puzzle: { id: 7, solution: ['a2a3'] } }))
+    expect(await L.lichessPuzzle('', '')).toMatchObject({ id: '7', rating: 1500, themes: [], initialPly: 0 })
+    expect(f.mock.calls[1][0]).toContain('angle=mix&difficulty=normal')
+    f.mockResolvedValueOnce(json(200, { puzzle: { solution: [] } }))
+    await expect(L.lichessPuzzle('mix', 'normal')).rejects.toThrow('could not read')
+  })
+})

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import type { GameReview, ReviewReport } from '../lib/review'
 import * as A from '../actions'
+import * as P from '../puzzleActions'
 
 const TIMES = [{ s: 0.1, label: 'Quick (0.1 s a move)' }, { s: 0.3, label: 'Normal (0.3 s a move)' }, { s: 1, label: 'Deep (1 s a move)' }]
 
@@ -46,6 +47,12 @@ export function ReviewEditor() {
         {p && <div className="progress"><i style={{ width: `${((p.game - 1 + p.ply / Math.max(1, p.plies)) / p.games) * 100}%` }} /></div>}
         {review.error && <div className="error">{review.error}</div>}
       </div>
+      {(review.saved ?? 0) > 0 && !review.running && (
+        <div className="form-actions">
+          <span>I saved {review.saved} position{review.saved === 1 ? '' : 's'} where you went wrong as puzzles.</span>
+          <button onClick={() => P.openPuzzles('mine')}>Practise my mistakes</button>
+        </div>
+      )}
       {review.report && <Report r={review.report} />}
     </div>
   )

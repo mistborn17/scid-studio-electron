@@ -52,6 +52,16 @@ const api = {
     onSynced: on('lichess:synced')
   },
   review: { evaluate: inv('review:eval'), stop: inv('review:stop') },
+  puzzles: {
+    status: inv('puzzles:status'),
+    download: inv('puzzles:download'),
+    cancel: inv('puzzles:cancel'),
+    pick: inv('puzzles:pick'),
+    online: inv('puzzles:online'),
+    addMine: inv('puzzles:addMine'),
+    removeMine: inv('puzzles:removeMine'),
+    onProgress: on('puzzles:progress')
+  },
   engine: {
     detect: inv('engine:detect'),
     analyse: inv('engine:analyse'),

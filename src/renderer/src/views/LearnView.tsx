@@ -4,11 +4,29 @@ import { useStore, focusGame } from '../store'
 import { Section } from '../components/Section'
 import { OPENINGS, ENDGAMES, FREE_BOOKS, WEB_COURSES, Lesson, FreeBook } from '../lib/learn'
 import * as A from '../actions'
+import * as P from '../puzzleActions'
+import { NEW_STATS } from '../lib/puzzle'
+
+function Puzzles() {
+  const mine = useStore((s) => s.puzzle.mine)
+  const rating = useStore((s) => (s.settings?.puzzleStats ?? NEW_STATS).rating)
+  useEffect(() => { void P.refreshPuzzleStatus() }, [])
+  return (
+    <div className="pad">
+      <p className="dim">Your puzzle rating is {rating}.</p>
+      <div className="form-actions">
+        <button className="primary" onClick={() => P.openPuzzles()}>Solve puzzles</button>
+        <button onClick={() => P.openPuzzles('mine')} disabled={!mine} title={mine ? '' : 'Review your games first: the positions where you went wrong are saved here'}>My mistakes ({mine})</button>
+      </div>
+    </div>
+  )
+}
 
 /** Opening theory and endgame help for the position on the board, plus lessons and free books. */
 export function LearnView() {
   return (
     <div className="view learn">
+      <Section title="Puzzles"><Puzzles /></Section>
       <Section title="Opening theory"><OpeningTheory /></Section>
       <Section title="Endgame tablebase"><Tablebase /></Section>
       <Section title="Opening lessons" collapsed><LessonList lessons={OPENINGS} /></Section>

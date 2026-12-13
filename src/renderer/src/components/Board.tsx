@@ -12,11 +12,15 @@ interface Props {
   check: boolean
   orientation: 'white' | 'black'
   shapes?: DrawShape[]
+  /** Change this to put the pieces back as `fen` says, e.g. after a move that was refused. */
+  resetKey?: number
+  /** Only this side's pieces can be moved (default: the side to move). */
+  movableColor?: 'white' | 'black' | 'none'
   onMove: (orig: string, dest: string, promotion?: string) => void
 }
 
 /** Lichess's board (chessground): instant drag and click moves, premove-free analysis mode. */
-export function Board({ fen, lastMove, check, orientation, shapes, onMove }: Props) {
+export function Board({ fen, lastMove, check, orientation, shapes, resetKey, movableColor, onMove }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
   const moveRef = useRef(onMove)
@@ -48,7 +52,7 @@ export function Board({ fen, lastMove, check, orientation, shapes, onMove }: Pro
       check: check ? turn : false,
       lastMove: lm,
       movable: {
-        color: turn,
+        color: movableColor === 'none' ? undefined : movableColor ?? turn,
         dests,
         events: {
           after: (orig: Key, dest: Key) => {
@@ -64,7 +68,7 @@ export function Board({ fen, lastMove, check, orientation, shapes, onMove }: Pro
       }
     })
     setPromo(null)
-  }, [fen, lastMove, check, orientation])
+  }, [fen, lastMove, check, orientation, resetKey, movableColor])
 
   useEffect(() => { api.current?.setAutoShapes(shapes ?? []) }, [shapes])
 

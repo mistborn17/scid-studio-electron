@@ -10,4 +10,5 @@ createRoot(document.getElementById('root')!).render(<App />)
 // Handy in DevTools: window.__studio.A.newGame(), window.__studio.getState()
 import * as A from './actions'
 import { getState, setState } from './store'
-;(window as any).__studio = { A, getState, setState }
+import * as P from './puzzleActions'
+;(window as any).__studio = { A, P, getState, setState }

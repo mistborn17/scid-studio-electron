@@ -248,7 +248,7 @@ describe('CommandPalette', () => {
     act(() => setState({ palette: 'commands' }))
     fireEvent.change(screen.getByPlaceholderText('Type a command'), { target: { value: 'gmnw' } })
     expect(screen.getByText('Game: New Game')).toBeTruthy()
-    fireEvent.change(screen.getByPlaceholderText('Type a command'), { target: { value: 'zzzz' } })
+    fireEvent.change(screen.getByPlaceholderText('Type a command'), { target: { value: 'qqqqq' } })
     expect(document.querySelectorAll('.palette-item').length).toBe(0)
     fireEvent.keyDown(screen.getByPlaceholderText('Type a command'), { key: 'Enter' })
     fireEvent.change(screen.getByPlaceholderText('Type a command'), { target: { value: '' } })

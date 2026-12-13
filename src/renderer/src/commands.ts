@@ -1,5 +1,6 @@
 import { getState, setState, activeTab } from './store'
 import * as A from './actions'
+import * as P from './puzzleActions'
 
 const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
 
@@ -26,6 +27,9 @@ export const COMMANDS: Command[] = [
   { id: 'view.explorer', label: 'View: Lichess', key: `${mod}⇧L`, run: () => A.openView('explorer') },
   { id: 'view.learn', label: 'View: Learn', key: `${mod}⇧K`, run: () => A.openView('learn') },
   { id: 'view.support', label: 'Help: Support Scid Studio', run: () => A.openSupportTab() },
+  { id: 'puzzle.open', label: 'Puzzles: Solve Puzzles', key: `${mod}⇧J`, run: () => P.openPuzzles() },
+  { id: 'puzzle.mine', label: 'Puzzles: Practise My Mistakes', run: () => P.openPuzzles('mine') },
+  { id: 'puzzle.next', label: 'Puzzles: Next Puzzle', run: () => P.nextPuzzle() },
   { id: 'review.open', label: 'Review: My Recent Games…', key: `${mod}⇧R`, run: () => A.openReviewTab() },
   { id: 'lichess.sync', label: 'Lichess: Pull New Games Now', run: () => A.syncNow() },
   { id: 'practice.start', label: 'Endgame: Practise This Position Against the Tablebase', run: () => A.startPractice() },
