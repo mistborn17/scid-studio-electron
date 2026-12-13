@@ -190,12 +190,12 @@ function MoveRow({ m, total }: { m: MoveStat; total: number }) {
   )
 }
 
-function Wdl({ w, d, l }: { w: number; d: number; l: number }) {
+export function Wdl({ w, d, l }: { w: number; d: number; l: number }) {
   const n = w + d + l || 1
   const W = (w / n) * 100, D = (d / n) * 100, L = 100 - W - D
   return <div className="wdl"><i className="w" style={{ width: `${W}%` }}>{W >= 18 ? Math.round(W) : ''}</i><i className="d" style={{ width: `${D}%` }}>{D >= 18 ? Math.round(D) : ''}</i><i className="b" style={{ width: `${L}%` }}>{L >= 18 ? Math.round(L) : ''}</i></div>
 }
 
-function Card({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
+export function Card({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
   return <div className="card" title={hint}><div className={'card-value ' + (tone ?? '')}>{value}</div><div className="dim small">{label}</div></div>
 }

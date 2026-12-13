@@ -562,7 +562,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)

@@ -3,6 +3,7 @@ import type { BaseInfo, EngineUpdate, Settings } from './api'
 import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
+import type { StatsReport } from './lib/stats'
 import type { RepCard, Deviation } from './lib/repertoire'
 import { startSetup, SetupPos } from './lib/setup'
 import { GameModel, MoveNode } from './lib/game'
@@ -26,10 +27,11 @@ export interface ReviewTab { kind: 'review'; id: string; preview: false }
 export interface SupportTab { kind: 'support'; id: string; preview: false }
 export interface PuzzleTab { kind: 'puzzle'; id: string; preview: false }
 export interface PrepTab { kind: 'prep'; id: string; preview: false }
+export interface StatsTab { kind: 'stats'; id: string; preview: false }
 export interface RepTab { kind: 'repertoire'; id: string; preview: false }
 export interface PlayTab { kind: 'play'; id: string; preview: false }
 export interface SetupTab { kind: 'setup'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -105,6 +107,18 @@ export interface PrepState {
 }
 export const initialPrep = (): PrepState => ({ source: 'lichess', player: '', count: 300, speed: '', loading: false, error: '', report: null, color: 'white', path: [] })
 
+export interface StatsState {
+  source: 'lichess' | 'base'
+  player: string
+  count: number
+  speed: string
+  slot?: number
+  loading: boolean
+  error: string
+  report: StatsReport | null
+}
+export const initialStats = (): StatsState => ({ source: 'lichess', player: '', count: 300, speed: '', loading: false, error: '', report: null })
+
 export type PuzzleSource = 'lichess' | 'online' | 'mine'
 export interface PuzzleState {
   run: PuzzleRun | null
@@ -173,6 +187,7 @@ export interface State {
   syncing: boolean
   puzzle: PuzzleState
   prep: PrepState
+  stats: StatsState
   rep: RepState
   play: PlayState
   setup: SetupState
@@ -208,6 +223,7 @@ export const initialState = (): State => ({
   syncing: false,
   puzzle: initialPuzzle(),
   prep: initialPrep(),
+  stats: initialStats(),
   rep: initialRep(),
   play: initialPlay(),
   setup: initialSetup(),

@@ -137,7 +137,8 @@ function buildMenu() {
         { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') },
         { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
         { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') },
-        { label: 'Play the Engine', accelerator: 'CmdOrCtrl+Shift+G', click: cmd('play.open') }
+        { label: 'Play the Engine', accelerator: 'CmdOrCtrl+Shift+G', click: cmd('play.open') },
+        { label: 'Player Stats…', accelerator: 'CmdOrCtrl+Shift+A', click: cmd('stats.open') }
       ]
     },
     {

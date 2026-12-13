@@ -389,3 +389,18 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .eg-bar b { color: var(--fg-strong); font-variant-numeric: tabular-nums; }
 .eg-bar button { padding: 2px 8px; font-size: 12px; }
 .eg-error { color: #e06c6c; }
+
+/* Player stats */
+.form-strip { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.form-strip > span[class^="form-"] { width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 4px; font-weight: 600; font-size: 12px; cursor: pointer; color: #fff; }
+.form-strip .form-W { background: #3d9a50; }
+.form-strip .form-D { background: #8a8a8a; }
+.form-strip .form-L { background: #c94a4a; }
+.form-strip .small { margin-left: 8px; }
+.rating-chart { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.rating-chart svg { display: block; width: 100%; height: 160px; }
+.rating-chart .rc-grid { stroke: var(--border2); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.rating-chart .rc-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.rating-chart .rc-peak { fill: #e6a700; }
+.rc-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.rating-chart .rc-raw { fill: none; stroke: var(--accent); stroke-opacity: 0.25; stroke-width: 1; vector-effect: non-scaling-stroke; }

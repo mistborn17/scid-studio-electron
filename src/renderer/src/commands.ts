@@ -2,6 +2,7 @@ import { getState, setState, activeTab } from './store'
 import * as A from './actions'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
+import * as T from './statsActions'
 import * as Rep from './repActions'
 import * as Pl from './playActions'
 import * as Su from './setupActions'
@@ -33,6 +34,7 @@ export const COMMANDS: Command[] = [
   { id: 'view.support', label: 'Help: Support Scid Studio', run: () => A.openSupportTab() },
   { id: 'puzzle.open', label: 'Puzzles: Solve Puzzles', key: `${mod}⇧J`, run: () => P.openPuzzles() },
   { id: 'puzzle.mine', label: 'Puzzles: Practise My Mistakes', run: () => P.openPuzzles('mine') },
+  { id: 'stats.open', label: 'Player Stats: Rating, Openings and Form…', key: `${mod}⇧A`, run: () => T.openStats() },
   { id: 'prep.open', label: 'Opponent Prep: Prepare for an Opponent…', key: `${mod}⇧U`, run: () => R.openPrep() },
   { id: 'search.open', label: 'Search: Search Games…', key: `${mod}⇧F`, run: () => A.openSearch() },
   { id: 'search.position', label: 'Search: Find Games with This Position', run: () => A.searchPosition() },
