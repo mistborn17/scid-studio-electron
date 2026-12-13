@@ -10,14 +10,14 @@ cask "scid-studio" do
   desc "Fast, modern chess database app built on Scid vs. PC"
   homepage "https://github.com/mistborn17/scid-studio-electron"
 
-  depends_on macos: ">= :big_sur"
+  # Electron 44 and later need macOS 13 Ventura or newer.
+  depends_on macos: :ventura
 
   app "Scid Studio.app"
 
   # The app is not notarised by Apple yet, so clear the download quarantine flag.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Scid Studio.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Scid Studio.app"], must_succeed: false
   end
 
   zap trash: [

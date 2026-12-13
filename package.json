@@ -73,7 +73,7 @@
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "13.0"
     },
     "linux": {
       "target": [
