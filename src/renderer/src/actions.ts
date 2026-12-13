@@ -330,6 +330,30 @@ export function setComment(text: string) {
   changed(t, t.cursor)
 }
 
+export type CommentSpot = 'after' | 'before' | 'game'
+
+/** Sets the words of a comment anywhere in a game: after a move, before it, or on the whole game. Arrows and scores stay. */
+export function setCommentAt(tabId: string, nodeId: number, where: CommentSpot, text: string) {
+  const t = getState().tabs.find((x) => x.id === tabId) as GameTab | undefined
+  if (!t || t.kind !== 'game') return
+  const n = t.model.byId.get(nodeId) ?? t.model.root
+  const clean = text.trim()
+  if (where === 'game' || n === t.model.root) {
+    const after = withText(t.model.gameComment, clean)
+    if (after === t.model.gameComment) return
+    t.model.gameComment = after
+  } else if (where === 'before') {
+    const after = withText(n.startComment, clean)
+    if (after === n.startComment) return
+    n.startComment = after
+  } else {
+    const after = withText(n.comment, clean)
+    if (after === n.comment) return
+    n.comment = after
+  }
+  changed(t, t.cursor)
+}
+
 /** Saves the arrows and squares drawn on the board into the comment at the cursor. */
 export function setShapes(shapes: DrawShape[], tabId?: string) {
   const t = tabId ? (getState().tabs.find((x) => x.id === tabId) as GameTab | undefined) : gameTab()

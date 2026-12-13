@@ -413,3 +413,17 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .cleanup .rename-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .cleanup .rename-row input { flex: 1; max-width: 260px; }
 button.danger { color: var(--err); }
+
+/* Saving and editing comments in the move list */
+.save-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--bg2); font-size: 12px; }
+.save-bar .save-where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-dim); }
+.save-bar .dot-dirty { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.notation { position: relative; }
+.notation .cmt[data-cmt] { cursor: text; border-radius: 3px; }
+.notation .cmt[data-cmt]:hover { background: var(--hover); }
+.cmt-edit { display: block; width: 100%; box-sizing: border-box; margin: 4px 0; font: italic 13px/1.4 inherit; color: var(--cmt); background: var(--input); border: 1px solid var(--accent); border-radius: 4px; padding: 4px 6px; resize: vertical; }
+.ctx-menu { position: absolute; z-index: 20; min-width: 220px; padding: 4px; background: var(--bg2); border: 1px solid var(--border2); border-radius: 6px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.ctx-menu button { text-align: left; background: none; border: 0; padding: 5px 10px; border-radius: 4px; }
+.ctx-menu button:hover { background: var(--accent); color: var(--accent-fg); }
+.ctx-menu button.danger:hover { color: var(--accent-fg); }
+.ctx-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }

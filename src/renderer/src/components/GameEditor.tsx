@@ -65,6 +65,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           </div>
           <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
         </div>
+        {tab.dirty && <SaveBar tab={tab} />}
         <Notation model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
         <EvalGraph model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
         <div className="toolbar">
@@ -87,6 +88,24 @@ export function GameEditor({ tab }: { tab: GameTab }) {
         <CommentBox key={`${tab.id}-${c.id}`} initial={visibleText(ownComment)} label={c.parent ? `Comment after ${c.san}` : 'Game comment'} />
         <HeaderEditor tab={tab} />
       </div>
+    </div>
+  )
+}
+
+/** Shows while the game has changes that aren't in a database yet. */
+function SaveBar({ tab }: { tab: GameTab }) {
+  const bases = useStore((s) => s.bases)
+  const own = tab.slot != null ? bases.find((b) => b.slot === tab.slot) : undefined
+  const target = own && !own.readOnly ? own : bases.find((b) => !b.readOnly && !b.clipbase) ?? bases.find((b) => !b.readOnly)
+  const where = !target ? 'Open or create a database to save into.'
+    : own === target && tab.gameNumber ? `Unsaved changes · ${target.name} #${tab.gameNumber}`
+    : `Not saved yet · goes into ${target.name}`
+  return (
+    <div className="save-bar" role="status">
+      <span className="dot-dirty" />
+      <span className="save-where" title={where}>{where}</span>
+      <button className="primary" disabled={!target} onClick={() => A.saveGame()} title="Save (⌘S)">Save</button>
+      {own === target && tab.gameNumber ? <button onClick={() => A.saveGame(true)} title="Save as a new game (⌘⇧S)">Save as new</button> : null}
     </div>
   )
 }
