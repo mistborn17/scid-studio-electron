@@ -33,10 +33,12 @@ const api = {
   app: {
     samples: inv('app:samples'),
     revealFile: inv('app:revealFile'),
-    pendingOpen: inv('app:pendingOpen')
+    pendingOpen: inv('app:pendingOpen'),
+    openExternal: inv('app:openExternal')
   },
   settings: { get: inv('settings:get'), set: inv('settings:set') },
   book: { lookup: inv('book:lookup') },
+  lichess: { explorer: inv('lichess:explorer'), setToken: inv('lichess:setToken'), hasToken: inv('lichess:hasToken') },
   engine: {
     detect: inv('engine:detect'),
     analyse: inv('engine:analyse'),

@@ -18,7 +18,7 @@ export function EnginesView() {
         </div>
       )}
       {engines.map((e) => (
-        <div key={e.id} className={'item' + (active === e.id ? ' active' : '')} onClick={() => { setState({ activeEngine: e.id }); if (on) A.startEngine() }} title={e.path}>
+        <div key={e.id} className={'item' + (active === e.id ? ' active' : '')} onClick={() => { setState({ activeEngine: e.id }); if (on) A.startEngine() }} title={e.path.startsWith('builtin:') ? 'Bundled with Scid Studio. It runs as WebAssembly, so a native Stockfish is faster.' : e.path}>
           <span className="ico">{active === e.id ? '◉' : '○'}</span>
           <span className="label">{e.name}</span>
           <span className="actions"><button className="icon" title="Remove" onClick={(ev) => { ev.stopPropagation(); A.removeEngine(e.id) }}>✕</button></span>

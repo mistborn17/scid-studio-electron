@@ -2,7 +2,16 @@ import { spawn, ChildProcessWithoutNullStreams } from 'child_process'
 import { EventEmitter } from 'events'
 import { existsSync } from 'fs'
 import { cpus } from 'os'
+import { join } from 'path'
 import type { EngineConfig } from './settings'
+import { resourcesDir } from './paths'
+
+/** Stored engine path for the bundled WebAssembly Stockfish; resolved at start. */
+export const BUILTIN_STOCKFISH = 'builtin:stockfish-lite'
+
+export function builtinStockfishPath(): string {
+  return join(resourcesDir(), 'stockfish', 'stockfish-19-lite.js')
+}
 
 export interface EngineLine {
   multipv: number
@@ -33,6 +42,7 @@ export class UciEngine extends EventEmitter {
   private current?: { fen: string; moves: string[] }
   private lines = new Map<number, EngineLine>()
   private flushTimer?: NodeJS.Timeout
+  private wasm = false
   name = ''
   options: Record<string, { type: string; default?: string }> = {}
 
@@ -40,8 +50,14 @@ export class UciEngine extends EventEmitter {
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (!existsSync(this.config.path)) return reject(new Error(`Engine not found: ${this.config.path}`))
-      const proc = spawn(this.config.path, [], { stdio: 'pipe' })
+      const builtin = this.config.path === BUILTIN_STOCKFISH
+      const path = builtin ? builtinStockfishPath() : this.config.path
+      if (!existsSync(path)) return reject(new Error(`Engine not found: ${path}`))
+      // The built-in engine is JavaScript + WebAssembly, run by Electron's own Node.
+      const proc = builtin
+        ? spawn(process.execPath, [path], { stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+        : spawn(path, [], { stdio: 'pipe' })
+      this.wasm = builtin
       this.proc = proc
       this.name = this.config.name
       proc.stdout.setEncoding('utf8')
@@ -73,7 +89,7 @@ export class UciEngine extends EventEmitter {
     if (line === 'uciok') {
       const threads = Math.max(1, Math.floor(cpus().length / 2))
       if (this.options['Threads']) this.send(`setoption name Threads value ${threads}`)
-      if (this.options['Hash']) this.send('setoption name Hash value 256')
+      if (this.options['Hash']) this.send(`setoption name Hash value ${this.wasm ? 64 : 256}`)
       for (const [k, v] of Object.entries(this.config.options ?? {})) this.send(`setoption name ${k} value ${v}`)
       this.send('isready')
       return
@@ -172,5 +188,10 @@ export function detectEngines(): EngineConfig[] {
   for (const p of candidates) {
     if (existsSync(p) && !found.some((f) => f.path === p)) found.push({ id: 'auto-' + found.length, name: 'Stockfish', path: p })
   }
+  if (existsSync(builtinStockfishPath())) found.push(builtinEngine())
   return found
+}
+
+export function builtinEngine(): EngineConfig {
+  return { id: 'builtin', name: 'Stockfish 19 lite (built-in)', path: BUILTIN_STOCKFISH }
 }

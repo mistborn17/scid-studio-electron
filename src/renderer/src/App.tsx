@@ -9,6 +9,7 @@ import { CommandPalette } from './components/CommandPalette'
 import { DatabasesView } from './views/DatabasesView'
 import { TreeView } from './views/TreeView'
 import { BooksView } from './views/BooksView'
+import { ExplorerView } from './views/ExplorerView'
 import { EnginesView } from './views/EnginesView'
 import { runCommand } from './commands'
 import { baseName } from './lib/format'
@@ -18,10 +19,11 @@ import { Icon } from './components/Icons'
 const VIEWS: { id: SideView; title: string }[] = [
   { id: 'databases', title: 'Databases (⌘⇧D)' },
   { id: 'tree', title: 'Opening Tree (⌘⇧T)' },
+  { id: 'explorer', title: 'Lichess Explorer (⌘⇧L)' },
   { id: 'books', title: 'Opening Books (⌘⇧B)' },
   { id: 'engines', title: 'Engines (⌘⇧E)' }
 ]
-const VIEW_TITLES: Record<SideView, string> = { databases: 'DATABASES', tree: 'OPENING TREE', books: 'OPENING BOOKS', engines: 'ENGINES' }
+const VIEW_TITLES: Record<SideView, string> = { databases: 'DATABASES', tree: 'OPENING TREE', explorer: 'LICHESS EXPLORER', books: 'OPENING BOOKS', engines: 'ENGINES' }
 
 export function App() {
   useEffect(() => {
@@ -54,6 +56,7 @@ export function App() {
               <div className="sidebar-title">{VIEW_TITLES[sidebar]}</div>
               {sidebar === 'databases' && <DatabasesView />}
               {sidebar === 'tree' && <TreeView />}
+              {sidebar === 'explorer' && <ExplorerView />}
               {sidebar === 'books' && <BooksView />}
               {sidebar === 'engines' && <EnginesView />}
             </aside>

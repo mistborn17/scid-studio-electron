@@ -7,6 +7,9 @@ export const Icon = {
   tree: () => (
     <svg width="24" height="24" viewBox="0 0 24 24" {...P}><circle cx="12" cy="4.5" r="2" /><circle cx="5.5" cy="19.5" r="2" /><circle cx="12" cy="19.5" r="2" /><circle cx="18.5" cy="19.5" r="2" /><path d="M12 6.5v11M12 11c-6.5 0-6.5 3-6.5 6.5M12 11c6.5 0 6.5 3 6.5 6.5" /></svg>
   ),
+  explorer: () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" {...P}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>
+  ),
   books: () => (
     <svg width="24" height="24" viewBox="0 0 24 24" {...P}><path d="M3 5.5c3-1.3 6-1.3 9 .5v14c-3-1.8-6-1.8-9-.5z" /><path d="M21 5.5c-3-1.3-6-1.3-9 .5v14c3-1.8 6-1.8 9-.5z" /></svg>
   ),

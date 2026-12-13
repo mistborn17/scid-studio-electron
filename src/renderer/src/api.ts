@@ -13,7 +13,12 @@ export interface Settings {
   pieceSet: string
   multiPv: number
   layout: { sidebar: number; panel: number; notation: number }
+  lichessToken?: string
+  explorerDb?: 'masters' | 'lichess'
 }
+
+export interface ExplorerMove { uci: string; san: string; white: number; draws: number; black: number; averageRating?: number }
+export interface ExplorerResult { white: number; draws: number; black: number; moves: ExplorerMove[]; opening: { eco: string; name: string } | null }
 
 type Unsub = () => void
 interface StudioApi {
@@ -39,8 +44,13 @@ interface StudioApi {
     chooseEngine(): Promise<string | null>
     chooseBook(): Promise<string[]>
   }
-  app: { samples(): Promise<{ bases: string[]; books: string[] }>; revealFile(p: string): Promise<void>; pendingOpen(): Promise<string[]> }
+  app: { samples(): Promise<{ bases: string[]; books: string[] }>; revealFile(p: string): Promise<void>; pendingOpen(): Promise<string[]>; openExternal(url: string): Promise<void> }
   settings: { get(): Promise<Settings>; set(p: Partial<Settings>): Promise<Settings> }
+  lichess: {
+    explorer(db: 'masters' | 'lichess', fen: string, play: string[]): Promise<ExplorerResult>
+    setToken(token: string): Promise<boolean>
+    hasToken(): Promise<boolean>
+  }
   book: { lookup(path: string, keyHex: string): Promise<{ move: number; weight: number; learn: number }[]> }
   engine: {
     detect(): Promise<EngineConfig[]>

@@ -23,6 +23,7 @@ export const COMMANDS: Command[] = [
   { id: 'book.add', label: 'Books: Add Opening Book…', run: () => A.addBooksDialog() },
   { id: 'view.databases', label: 'View: Databases', key: `${mod}⇧D`, run: () => A.openView('databases') },
   { id: 'view.tree', label: 'View: Opening Tree', key: `${mod}⇧T`, run: () => A.openView('tree') },
+  { id: 'view.explorer', label: 'View: Lichess Explorer', key: `${mod}⇧L`, run: () => A.openView('explorer') },
   { id: 'view.books', label: 'View: Opening Books', key: `${mod}⇧B`, run: () => A.openView('books') },
   { id: 'view.engines', label: 'View: Engines', key: `${mod}⇧E`, run: () => A.openView('engines') },
   { id: 'toggle.sidebar', label: 'View: Toggle Side Bar', key: `${mod}B`, run: () => setState((s) => ({ sidebar: s.sidebar ? null : 'databases' })) },

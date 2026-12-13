@@ -17,7 +17,7 @@ export interface ListTab { kind: 'list'; id: string; slot: number; filter: strin
 export interface WelcomeTab { kind: 'welcome'; id: string; preview: false }
 export type Tab = GameTab | ListTab | WelcomeTab
 
-export type SideView = 'databases' | 'tree' | 'books' | 'engines'
+export type SideView = 'databases' | 'tree' | 'explorer' | 'books' | 'engines'
 
 export interface State {
   ready: boolean

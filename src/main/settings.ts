@@ -13,6 +13,8 @@ export interface Settings {
   pieceSet: string
   multiPv: number
   layout: { sidebar: number; panel: number; notation: number }
+  lichessToken?: string
+  explorerDb?: 'masters' | 'lichess'
 }
 
 const defaults: Settings = {

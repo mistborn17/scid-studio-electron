@@ -3,6 +3,7 @@ import { join, basename } from 'path'
 import { existsSync, readdirSync } from 'fs'
 import { ScidBridge, tq } from './scid'
 import { bookLookup } from './polyglot'
+import { explorer, setLichessToken, hasLichessToken } from './lichess'
 import { UciEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
@@ -103,6 +104,7 @@ function buildMenu() {
         { label: 'Opening Tree', accelerator: 'CmdOrCtrl+Shift+T', click: cmd('view.tree') },
         { label: 'Opening Books', accelerator: 'CmdOrCtrl+Shift+B', click: cmd('view.books') },
         { label: 'Engines', accelerator: 'CmdOrCtrl+Shift+E', click: cmd('view.engines') },
+        { label: 'Lichess Explorer', accelerator: 'CmdOrCtrl+Shift+L', click: cmd('view.explorer') },
         { type: 'separator' },
         { label: 'Toggle Side Bar', accelerator: 'CmdOrCtrl+B', click: cmd('toggle.sidebar') },
         { label: 'Toggle Panel', accelerator: 'CmdOrCtrl+J', click: cmd('toggle.panel') },
@@ -198,8 +200,16 @@ function registerIpc() {
   h('app:pendingOpen', () => pendingOpen.splice(0))
 
   // Settings
-  h('settings:get', () => loadSettings())
-  h('settings:set', (patch) => saveSettings(patch))
+  const pub = (s: ReturnType<typeof loadSettings>) => ({ ...s, lichessToken: undefined })
+  h('settings:get', () => pub(loadSettings()))
+  h('settings:set', (patch) => { delete patch.lichessToken; return pub(saveSettings(patch)) })
+
+  // Lichess opening explorer
+  h('lichess:explorer', (db: 'masters' | 'lichess', fen: string, play: string[]) => explorer(db, fen, play))
+  h('lichess:setToken', (t: string) => setLichessToken(t))
+  h('lichess:hasToken', () => hasLichessToken())
+  // Only the Lichess token page opens in the browser.
+  h('app:openExternal', (url: string) => { if (url === 'https://lichess.org/account/oauth/token/create?description=Scid+Studio') shell.openExternal(url) })
 
   // Opening books
   h('book:lookup', (path: string, keyHex: string) => bookLookup(path, keyHex))

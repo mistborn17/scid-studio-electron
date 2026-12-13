@@ -14,7 +14,9 @@
     "dist": "electron-vite build && electron-builder",
     "dist:mac": "electron-vite build && electron-builder --mac",
     "dist:linux": "electron-vite build && electron-builder --linux",
-    "dist:win": "electron-vite build && electron-builder --win"
+    "dist:win": "electron-vite build && electron-builder --win",
+    "stockfish": "node scripts/copy-stockfish.mjs",
+    "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "build": {
     "appId": "app.scidstudio.desktop",
@@ -82,6 +84,7 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "stockfish": "^19.0.2",
     "typescript": "5.9",
     "vite": "^8.4.2"
   }
