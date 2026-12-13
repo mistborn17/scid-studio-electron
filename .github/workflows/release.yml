@@ -6,15 +6,25 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag to build again, like v0.1.0'
+        required: true
 
 permissions:
   contents: write
 
 jobs:
   mac:
-    runs-on: macos-14
+    # GitHub retired macos-14; macos-latest follows the current Apple silicon image.
+    runs-on: macos-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,14 +40,17 @@ jobs:
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           files: |
             dist/*.dmg
             dist/*.zip
           generate_release_notes: true
       - name: Point the Homebrew cask at this release
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
+          # The tag can be behind main, so the cask commit goes on top of the latest main.
+          git fetch origin main
+          git checkout -B cask origin/main
           node scripts/update-cask.mjs "$VERSION" dist/Scid-Studio-$VERSION-arm64.dmg dist/Scid-Studio-$VERSION-x64.dmg
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
