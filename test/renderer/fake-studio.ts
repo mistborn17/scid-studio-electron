@@ -48,8 +48,16 @@ export function makeStudio() {
     lichess: {
       explorer: vi.fn(async () => ({ white: 0, draws: 0, black: 0, moves: [], opening: null })),
       setToken: vi.fn(async (t: string) => !!t.trim()),
-      hasToken: vi.fn(async () => true)
+      hasToken: vi.fn(async () => true),
+      account: vi.fn(async () => ({ id: 'kishen', username: 'Kishen', perfs: {} })),
+      games: vi.fn(async () => [] as string[]),
+      sync: vi.fn(async () => ({ added: 0, username: 'Kishen', slot: 4, base: '/tmp/l.si4', numGames: 0 })),
+      defaultSyncBase: vi.fn(async (u: string) => `/docs/Lichess ${u}.si4`),
+      tablebase: vi.fn(async () => null as any),
+      wikibook: vi.fn(async () => null as any),
+      onSynced: on('lichess:synced')
     },
+    review: { evaluate: vi.fn(async () => ({ scoreCp: 20, best: 'e2e4', depth: 12 })), stop: vi.fn(async () => true) },
     book: { lookup: vi.fn(async () => [] as any[]) },
     engine: {
       detect: vi.fn(async () => [] as any[]),

@@ -48,7 +48,7 @@ describe('App', () => {
   it('switches side views from the activity bar', async () => {
     render(<App />)
     await tick()
-    for (const [title, head] of [['Opening Tree (⌘⇧T)', 'OPENING TREE'], ['Lichess Explorer (⌘⇧L)', 'LICHESS EXPLORER'], ['Opening Books (⌘⇧B)', 'OPENING BOOKS'], ['Engines (⌘⇧E)', 'ENGINES'], ['Databases (⌘⇧D)', 'DATABASES']]) {
+    for (const [title, head] of [['Opening Tree (⌘⇧T)', 'OPENING TREE'], ['Lichess (⌘⇧L)', 'LICHESS'], ['Learn (⌘⇧K)', 'LEARN'], ['Opening Books (⌘⇧B)', 'OPENING BOOKS'], ['Engines (⌘⇧E)', 'ENGINES'], ['Databases (⌘⇧D)', 'DATABASES']]) {
       fireEvent.click(screen.getByTitle(title))
       expect(screen.getByText(head)).toBeTruthy()
     }
