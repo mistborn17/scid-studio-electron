@@ -302,6 +302,9 @@ export function setCursor(node: MoveNode, tabId?: string) {
   updateTab(t.id, { cursor: node })
 }
 
+/** Records an edit made to a game in place: undo step, unsaved mark and a redraw. */
+export function gameEdited(t: GameTab, cursor: MoveNode) { changed(t, cursor) }
+
 function changed(t: GameTab, cursor: MoveNode) {
   H.record(t.id, t.model, cursor)
   updateTab(t.id, { cursor, dirty: true, preview: false, rev: t.rev + 1 })

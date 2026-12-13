@@ -121,6 +121,7 @@ function buildMenu() {
         { label: 'Search Games…', accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search.open') },
         { label: 'Find Games with This Position', click: cmd('search.position') },
         { label: 'Find Novelty', accelerator: 'CmdOrCtrl+Alt+N', click: cmd('game.novelty') },
+        { label: 'Merge Game…', accelerator: 'CmdOrCtrl+Alt+M', click: cmd('game.merge') },
         { label: 'Bookmark This Position', accelerator: 'CmdOrCtrl+D', click: cmd('game.bookmark') },
         { label: 'Bookmarks…', accelerator: 'CmdOrCtrl+Alt+B', click: cmd('view.bookmarks') },
         { label: 'Tournament Crosstable', accelerator: 'CmdOrCtrl+Shift+X', click: cmd('game.crosstable') },

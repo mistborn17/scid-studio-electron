@@ -18,6 +18,7 @@ import { AppearanceEditor } from './components/AppearanceEditor'
 import { CrosstableEditor } from './components/CrosstableEditor'
 import { EcoEditor } from './components/EcoEditor'
 import { BookmarksEditor } from './components/BookmarksEditor'
+import { MergeDialog } from './components/MergeDialog'
 import { PuzzleEditor } from './components/PuzzleEditor'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
@@ -105,6 +106,7 @@ export function App() {
       </div>
       <StatusBar />
       <CommandPalette />
+      <MergeDialog />
       <Toast />
       <Busy />
     </div>

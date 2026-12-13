@@ -562,3 +562,17 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .bm-list .bm-open { text-decoration: none; color: var(--fg-strong); }
 .bm-list .bm-open:hover .bm-title { text-decoration: underline; }
 .bm-list .bm-where { white-space: nowrap; }
+
+/* Dialogs */
+.dim-shade { background: rgba(0, 0, 0, .35); }
+.dialog { position: fixed; z-index: 41; top: 14vh; left: 50%; transform: translateX(-50%); width: 440px; max-width: calc(100vw - 40px); background: var(--bg2); border: 1px solid var(--border2); border-radius: 6px; box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.dialog p { margin: 0; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; color: var(--fg-strong); }
+.dialog-head .x { border: none; background: none; font-size: 16px; padding: 0 4px; }
+.dialog fieldset { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dialog fieldset > select, .dialog fieldset > textarea, .dialog fieldset > .row { margin-left: 22px; }
+.dialog textarea { width: calc(100% - 22px); box-sizing: border-box; font-family: var(--mono, monospace); }
+.dialog .row { display: flex; gap: 8px; align-items: center; }
+.dialog label.check { display: flex; align-items: center; gap: 6px; }
+.dialog input.num { width: 48px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; }

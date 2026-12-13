@@ -286,6 +286,8 @@ export interface State {
   logs: string[]
   toast: { text: string; kind: 'info' | 'error' } | null
   palette: null | 'commands' | 'games'
+  /** The Merge Game dialog, open over the game it merges into. */
+  mergeOpen: boolean
   busy: string | null
   /** Practising an endgame: the computer answers with tablebase moves in this game. */
   practice: { tabId: string; color: 'white' | 'black' } | null
@@ -333,6 +335,7 @@ export const initialState = (): State => ({
   logs: [],
   toast: null,
   palette: null,
+  mergeOpen: false,
   busy: null,
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },
