@@ -442,3 +442,9 @@ button.danger { color: var(--err); }
 .annotate .check { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .annotate .check input { width: auto; }
 .annotate-strip .progress { flex: 1; min-width: 60px; margin: 0; }
+
+/* Sortable game list headings */
+.list-head .cell.sortable { text-align: left; background: none; border: 0; border-radius: 0; height: 100%; font: inherit; color: inherit; cursor: pointer; padding: 0 6px; }
+.list-head .cell.sortable:hover { color: var(--fg-strong); background: var(--hover); }
+.list-head .cell.sorted { color: var(--accent); }
+.list-bar .sort { display: flex; align-items: center; gap: 6px; color: var(--fg-dim); white-space: nowrap; }

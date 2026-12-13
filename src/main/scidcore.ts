@@ -13,7 +13,7 @@ interface Native {
   create(path: string, memoryOnly: boolean): Promise<Omit<BaseInfo, 'clipbase'>>
   close(slot: number): Promise<boolean>
   bases(): Promise<Omit<BaseInfo, 'clipbase'>[]>
-  list(slot: number, filter: string, start: number, count: number): Promise<{ filterCount: number; text: string }>
+  list(slot: number, filter: string, start: number, count: number, sort?: string): Promise<{ filterCount: number; text: string }>
   filterText(slot: number, text: string): Promise<number>
   game(slot: number, n: number): Promise<{ number: number; pgn: string }>
   save(slot: number, n: number, pgn: string): Promise<{ number: number; numGames: number; warnings: string }>
@@ -88,7 +88,8 @@ export class ScidCore {
     if (slot === this.clip) return true // the clipbase stays open
     return this.m.close(slot)
   }
-  list(slot: number, filter: string, start: number, count: number) { return this.m.list(slot, filter, start, count) }
+  /** A page of the filtered games. `sort` orders them, such as "date-" or "white+,date-"; empty keeps database order. */
+  list(slot: number, filter: string, start: number, count: number, sort = '') { return this.m.list(slot, filter, start, count, sort) }
   filterText(slot: number, text: string) { return this.m.filterText(slot, text) }
   game(slot: number, n: number) { return this.m.game(slot, n) }
   save(slot: number, n: number, pgn: string) { return this.m.save(slot, n, pgn) }

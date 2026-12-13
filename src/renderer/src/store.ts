@@ -23,7 +23,7 @@ export interface GameTab {
   preview: boolean
   rev: number
 }
-export interface ListTab { kind: 'list'; id: string; slot: number; filter: string; rev: number; preview: false; searchOpen?: boolean }
+export interface ListTab { kind: 'list'; id: string; slot: number; filter: string; rev: number; preview: false; searchOpen?: boolean; sort?: string }
 export interface WelcomeTab { kind: 'welcome'; id: string; preview: false }
 export interface ReviewTab { kind: 'review'; id: string; preview: false }
 export interface SupportTab { kind: 'support'; id: string; preview: false }

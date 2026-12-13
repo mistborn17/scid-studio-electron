@@ -190,9 +190,60 @@ export function openList(slot: number) {
   const s = getState()
   const ex = s.tabs.find((t) => t.kind === 'list' && t.slot === slot)
   if (ex) { activate(ex.id); return }
-  const tab: Tab = { kind: 'list', id: newId('list'), slot, filter: '', rev: 0, preview: false }
+  const file = s.bases.find((b) => b.slot === slot)?.file ?? ''
+  const sort = s.settings?.listSorts?.[file] || undefined
+  const tab: Tab = { kind: 'list', id: newId('list'), slot, filter: '', rev: 0, preview: false, ...(sort ? { sort } : {}) }
   setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), tab] })
   activate(tab.id)
+}
+
+/** The ways the game list can be sorted, for the Sort menu. "" is database order. */
+export const LIST_SORTS: { v: string; label: string }[] = [
+  { v: '', label: 'Database order' },
+  { v: 'date-', label: 'Newest first' },
+  { v: 'date+', label: 'Oldest first' },
+  { v: 'elo-', label: 'Highest rated (average)' },
+  { v: 'welo-', label: 'White rating' },
+  { v: 'belo-', label: 'Black rating' },
+  { v: 'white+', label: 'White, A to Z' },
+  { v: 'black+', label: 'Black, A to Z' },
+  { v: 'result+', label: 'Result (1-0, ½-½, 0-1)' },
+  { v: 'eco+', label: 'Opening (ECO)' },
+  { v: 'moves-', label: 'Longest games' },
+  { v: 'moves+', label: 'Shortest games' },
+  { v: 'event+', label: 'Event, A to Z' },
+  { v: 'site+', label: 'Site, A to Z' },
+  { v: 'round+', label: 'Round' },
+  { v: 'n-', label: 'Last added first' }
+]
+
+/** Columns whose first click sorts highest or newest first. */
+const DESC_FIRST = new Set(['date', 'welo', 'belo', 'elo', 'moves'])
+
+/**
+ * The sort after a click on a column heading: the first click picks the natural direction
+ * (newest, highest or longest first for dates, ratings and length, A to Z otherwise), the
+ * second reverses it and the third goes back to database order.
+ */
+export function nextSort(current: string | undefined, key: string): string {
+  const first = `${key}${DESC_FIRST.has(key) ? '-' : '+'}`
+  const second = `${key}${DESC_FIRST.has(key) ? '+' : '-'}`
+  if (key === 'n') return current === 'n-' ? '' : 'n-'
+  return current === first ? second : current === second ? '' : first
+}
+
+/** Sorts a game list and remembers the sort for that database. */
+export function setListSort(tabId: string, sort: string) {
+  const s = getState()
+  const tab = s.tabs.find((t) => t.id === tabId)
+  if (!tab || tab.kind !== 'list') return
+  setState({ tabs: s.tabs.map((t) => (t.id === tabId ? { ...tab, sort: sort || undefined } : t)) })
+  const file = s.bases.find((b) => b.slot === tab.slot)?.file
+  if (!file) return
+  const listSorts = { ...(s.settings?.listSorts ?? {}) }
+  if (sort) listSorts[file] = sort
+  else delete listSorts[file]
+  studio.settings.set({ listSorts }).then((settings) => setState({ settings })).catch(() => { /* only a preference */ })
 }
 
 function addGameTab(tab: GameTab) {

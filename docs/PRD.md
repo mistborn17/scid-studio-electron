@@ -62,8 +62,10 @@ Status: Done, In progress, Planned.
 | Reopen the databases that were open last time | Done |
 | Header search (players, Elo, dates, ECO, result) | Planned |
 | Position and material search | Planned |
-| Delete, flag and sort games | Planned |
-| Export filtered games to PGN | Planned |
+| Delete games (mark, then remove for good in Clean up) | Done |
+| Flag games (Scid's white, black, endgame and custom flags) | Planned |
+| Export filtered games to PGN | Done |
+| Sort the game list by any column (date, players, ratings, average rating, result, ECO, length, event, site, round), remembered per database | Done |
 
 ### 6.3 Game editor
 | Feature | Status |

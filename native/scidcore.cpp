@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
+#include <cstdint>
 #include <cstdio>
 #include <iterator>
 #include <cmath>
@@ -95,6 +97,10 @@ struct Base {
     ByteBuffer bbuf;
     std::unique_ptr<Filter> filter;
     std::string filterText;
+    uint filterGen = 0;            // bumped whenever the filter changes, so a sorted order knows it is stale
+    std::string sortSpec;
+    uint sortGen = UINT_MAX;
+    std::vector<uint> order;       // the filtered games in sorted order, as indexes
     std::map<std::string, std::vector<TreeRow>> treeCache;
 
     Base() { bbuf.SetBufferSize(BBUF_SIZE); }
@@ -103,7 +109,7 @@ struct Base {
     }
     uint numGames() { return idx.GetNumGames(); }
     bool readOnly() { return memoryOnly || fileMode == FMODE_ReadOnly; }
-    void resetFilter() { filter.reset(new Filter(numGames())); filterText.clear(); }
+    void resetFilter() { filter.reset(new Filter(numGames())); filterText.clear(); filterGen++; }
     void changed() { treeCache.clear(); }
 };
 
@@ -252,7 +258,7 @@ void saveGame(Base * b, Game * game, uint gnum) {
         b->nb.IncFrequency(NAME_ROUND, oldIE->GetRound(), -1);
     }
     if (b->idx.WriteEntries(&iE, gNumber, 1) != OK) throw std::runtime_error("Could not write the index file.");
-    if (!replace) b->filter->Append(1);
+    if (!replace) { b->filter->Append(1); b->filterGen++; }
 }
 
 void finishWrites(Base * b) {
@@ -468,6 +474,7 @@ uint applyFilter(Base * b, const std::string & text) {
     uint n = b->numGames();
     b->filter.reset(new Filter(n));
     b->filterText = text;
+    b->filterGen++;
     if (text.empty()) return n;
 
     // Match each name once, then test games by name id.
@@ -510,23 +517,129 @@ uint applyFilter(Base * b, const std::string & text) {
     return b->filter->Count();
 }
 
-std::string listGames(Base * b, uint start, uint count) {
+// Sorting the game list. A sort is a comma-separated list of keys, each with + (ascending)
+// or - (descending): "date-", "white+,date-". Keys: n, date, white, black, welo, belo, elo
+// (the average of the two ratings), result, event, site, round, eco, moves. Games without a
+// value (no date, no rating, no opening code, "?" names) go last either way, and ties keep
+// database order.
+
+// Each name's place in alphabetical order, so games compare by a number, not a string.
+std::vector<int64_t> nameRanks(Base * b, nameT nt) {
+    idNumberT n = b->nb.GetNumNames(nt);
+    std::vector<idNumberT> ids(n);
+    for (idNumberT i = 0; i < n; i++) ids[i] = i;
+    auto lower = [](const char * s) { std::string o(s ? s : ""); for (auto & c : o) c = (char)std::tolower((unsigned char)c); return o; };
+    std::vector<std::string> names(n);
+    for (idNumberT i = 0; i < n; i++) names[i] = lower(b->nb.GetName(nt, i));
+    std::stable_sort(ids.begin(), ids.end(), [&](idNumberT x, idNumberT y) { return names[x] < names[y]; });
+    std::vector<int64_t> rank(n);
+    for (idNumberT i = 0; i < n; i++) {
+        const std::string & nm = names[ids[i]];
+        rank[ids[i]] = (nm.empty() || nm == "?" || nm == "-") ? -1 : (int64_t)i;
+    }
+    return rank;
+}
+
+struct SortKey { std::string key; bool desc; };
+
+std::vector<SortKey> parseSort(const std::string & spec) {
+    static const char * known[] = { "n", "date", "white", "black", "welo", "belo", "elo", "result", "event", "site", "round", "eco", "moves" };
+    std::vector<SortKey> keys;
+    size_t p = 0;
+    while (p <= spec.size()) {
+        size_t q = spec.find(',', p);
+        if (q == std::string::npos) q = spec.size();
+        std::string t = spec.substr(p, q - p);
+        p = q + 1;
+        if (t.empty()) continue;
+        bool desc = t.back() == '-';
+        if (t.back() == '-' || t.back() == '+') t.pop_back();
+        if (std::find(std::begin(known), std::end(known), t) == std::end(known)) throw std::runtime_error("Unknown sort: " + t);
+        keys.push_back({ t, desc });
+    }
+    return keys;
+}
+
+// The sorted order of the filtered games, rebuilt only when the sort or the filter changed.
+const std::vector<uint> & sortedOrder(Base * b, const std::string & spec) {
+    if (spec == b->sortSpec && b->sortGen == b->filterGen && b->order.size() == b->filter->Count()) return b->order;
+    std::vector<SortKey> keys = parseSort(spec);
+    const int64_t MISSING = INT64_MAX;
+    std::vector<uint> games;
+    games.reserve(b->filter->Count());
+    for (uint i = 0; i < b->numGames(); i++) if (b->filter->Get(i)) games.push_back(i);
+    // One column of numbers per key, so the sort itself compares numbers.
+    std::vector<std::vector<int64_t>> cols;
+    std::map<nameT, std::vector<int64_t>> ranks;
+    auto rankOf = [&](nameT nt) -> std::vector<int64_t> & {
+        auto it = ranks.find(nt);
+        if (it == ranks.end()) it = ranks.emplace(nt, nameRanks(b, nt)).first;
+        return it->second;
+    };
+    for (const SortKey & k : keys) {
+        std::vector<int64_t> col(games.size());
+        for (size_t g = 0; g < games.size(); g++) {
+            IndexEntry * ie = b->idx.FetchEntry(games[g]);
+            int64_t v = 0;
+            const std::string & key = k.key;
+            if (key == "n") v = games[g];
+            else if (key == "date") { dateT d = ie->GetDate(); v = date_GetYear(d) == 0 ? -1 : (int64_t)d; }
+            else if (key == "white") v = rankOf(NAME_PLAYER)[ie->GetWhite()];
+            else if (key == "black") v = rankOf(NAME_PLAYER)[ie->GetBlack()];
+            else if (key == "event") v = rankOf(NAME_EVENT)[ie->GetEvent()];
+            else if (key == "site") v = rankOf(NAME_SITE)[ie->GetSite()];
+            else if (key == "round") v = rankOf(NAME_ROUND)[ie->GetRound()];
+            else if (key == "welo") v = ie->GetWhiteElo() ? (int64_t)ie->GetWhiteElo() : -1;
+            else if (key == "belo") v = ie->GetBlackElo() ? (int64_t)ie->GetBlackElo() : -1;
+            else if (key == "elo") {
+                uint w = ie->GetWhiteElo(), bl = ie->GetBlackElo();
+                v = w && bl ? (int64_t)(w + bl) : w ? (int64_t)w * 2 : bl ? (int64_t)bl * 2 : -1;
+            }
+            else if (key == "result") {
+                resultT r = ie->GetResult();
+                v = r == RESULT_White ? 0 : r == RESULT_Draw ? 1 : r == RESULT_Black ? 2 : -1;
+            }
+            else if (key == "eco") v = ie->GetEcoCode() == ECO_None ? -1 : (int64_t)ie->GetEcoCode();
+            else if (key == "moves") v = ie->GetNumHalfMoves();
+            col[g] = v < 0 ? MISSING : (k.desc ? -v : v);
+        }
+        cols.push_back(std::move(col));
+    }
+    std::vector<uint> pos(games.size());
+    for (uint i = 0; i < pos.size(); i++) pos[i] = i;
+    std::stable_sort(pos.begin(), pos.end(), [&](uint x, uint y) {
+        for (const auto & c : cols) if (c[x] != c[y]) return c[x] < c[y];
+        return false;
+    });
+    b->order.resize(games.size());
+    for (size_t i = 0; i < pos.size(); i++) b->order[i] = games[pos[i]];
+    b->sortSpec = spec;
+    b->sortGen = b->filterGen;
+    return b->order;
+}
+
+std::string listGames(Base * b, uint start, uint count, const std::string & sort = "") {
     std::string out;
     const char * fmt = "g*\tw*\tb*\tr*\td*\te*\tm*\tW*\tB*\to*\ts*\tn*\tf*";
     uint total = b->filter->Count();
     if (start < 1 || start > total) return out;
-    uint index = b->filter->FilteredCountToIndex(start);
     char line[2048];
     char custom[16];
     b->idx.GetCustomFlagChars(custom);
+    auto print = [&](uint index) {
+        IndexEntry * ie = b->idx.FetchEntry(index);
+        ie->PrintGameInfo(line, start, index + 1, &b->nb, fmt, "", custom);
+        out += utf8(line);
+        out += ie->GetDeleteFlag() ? "\tD\n" : "\t\n";
+    };
+    if (!sort.empty()) {
+        const std::vector<uint> & order = sortedOrder(b, sort);
+        for (uint i = start - 1; i < order.size() && count > 0; i++, count--, start++) print(order[i]);
+        return out;
+    }
+    uint index = b->filter->FilteredCountToIndex(start);
     while (index < b->numGames() && count > 0) {
-        if (b->filter->Get(index)) {
-            IndexEntry * ie = b->idx.FetchEntry(index);
-            ie->PrintGameInfo(line, start, index + 1, &b->nb, fmt, "", custom);
-            out += utf8(line);
-            out += ie->GetDeleteFlag() ? "\tD\n" : "\t\n";
-            count--; start++;
-        }
+        if (b->filter->Get(index)) { print(index); count--; start++; }
         index++;
     }
     return out;
@@ -1012,10 +1125,11 @@ Napi::Value List(const Napi::CallbackInfo & a) {
     int slot = (int)num(a, 0);
     std::string filter = str(a, 1);
     uint start = (uint)num(a, 2), count = (uint)num(a, 3);
+    std::string sort = a.Length() > 4 && a[4].IsString() ? str(a, 4) : "";
     return run(a.Env(), [=]() -> Job {
         Base * b = getBase(slot);
         uint fc = applyFilter(b, filter);
-        std::string text = listGames(b, start, count);
+        std::string text = listGames(b, start, count, sort);
         return [fc, text](Napi::Env env) -> Napi::Value {
             auto o = Napi::Object::New(env);
             o.Set("filterCount", fc);

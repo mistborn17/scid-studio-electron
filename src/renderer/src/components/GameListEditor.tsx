@@ -25,6 +25,18 @@ const COLS: { key: keyof Row; label: string; w: number; align?: 'right' | 'cente
   { key: 'round', label: 'Round', w: 60 }
 ]
 
+/** The sort key behind each column. */
+const SORT_KEY: Record<keyof Row, string> = { n: 'n', white: 'white', welo: 'welo', black: 'black', belo: 'belo', result: 'result', moves: 'moves', eco: 'eco', date: 'date', event: 'event', site: 'site', round: 'round', deleted: 'n' }
+
+/** A name for a sort the menu doesn't list, such as "Event, Z to A" from a second click. */
+function sortLabel(sort: string): string {
+  const names: Record<string, string> = { n: 'Game number', white: 'White', black: 'Black', welo: 'White rating', belo: 'Black rating', elo: 'Rating', result: 'Result', moves: 'Length', eco: 'Opening (ECO)', date: 'Date', event: 'Event', site: 'Site', round: 'Round' }
+  const key = sort.replace(/[+-]$/, '')
+  const desc = sort.endsWith('-')
+  const numeric = ['n', 'welo', 'belo', 'elo', 'moves', 'date', 'eco', 'result'].includes(key)
+  return `${names[key] ?? key}, ${numeric ? (desc ? 'high to low' : 'low to high') : desc ? 'Z to A' : 'A to Z'}`
+}
+
 const RESULTS: Record<string, string> = { '=-=': '½-½', '1-0': '1-0', '0-1': '0-1', '*': '*' }
 
 function parseRows(text: string): Row[] {
@@ -66,7 +78,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
     force((x) => x + 1)
   }, [tab.slot])
 
-  useEffect(() => { reset(tab.filter) }, [tab.rev, tab.filter, reset])
+  useEffect(() => { reset(tab.filter) }, [tab.rev, tab.filter, tab.sort, reset])
   // A search from elsewhere (the form, a position search) shows up in the box.
   useEffect(() => { setQuery(tab.filter) }, [tab.filter])
 
@@ -87,7 +99,7 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
       const g = gen.current
       ;(async () => {
         // The engine keeps one filter per base; passing ours re-applies it if another view changed it.
-        const r = await studio.scid.list(tab.slot, tab.filter, p * PAGE + 1, PAGE)
+        const r = await studio.scid.list(tab.slot, tab.filter, p * PAGE + 1, PAGE, tab.sort ?? '')
         if (g !== gen.current) return
         pages.current.set(p, parseRows(r.text))
         force((x) => x + 1)
@@ -146,6 +158,12 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); scroller.current?.focus() } e.stopPropagation() }}
         />
+        <label className="sort" title="Sort the list. You can also click a column heading.">Sort
+          <select aria-label="Sort" value={tab.sort ?? ''} onChange={(e) => A.setListSort(tab.id, e.target.value)}>
+            {!A.LIST_SORTS.some((x) => x.v === (tab.sort ?? '')) && <option value={tab.sort}>{sortLabel(tab.sort ?? '')}</option>}
+            {A.LIST_SORTS.map((x) => <option key={x.v} value={x.v}>{x.label}</option>)}
+          </select>
+        </label>
         <span className="count">{count.toLocaleString()} {count === 1 ? 'game' : 'games'}{query ? ` of ${base.numGames.toLocaleString()}` : ''}</span>
         <button className={tab.searchOpen ? 'on' : ''} onClick={() => updateTab(tab.id, { searchOpen: !tab.searchOpen })} title="Search by rating, date, result, opening or position (⌘⇧F)">Search…</button>
         <button onClick={() => A.newGame()} title="New game (⌘N)">New game</button>
@@ -156,7 +174,18 @@ export function GameListEditor({ tab }: { tab: ListTab }) {
       {error && <div className="list-error error">{error}</div>}
       <div className="list-scroll" ref={scroller} tabIndex={0} onKeyDown={onKey}>
         <div className="list-head" style={{ width: totalW }}>
-          {COLS.map((c) => <div key={c.label + c.key} className="cell" style={{ width: c.w, textAlign: c.align }}>{c.label}</div>)}
+          {COLS.map((c) => {
+            const k = SORT_KEY[c.key]
+            const dir = tab.sort === `${k}+` ? 'asc' : tab.sort === `${k}-` ? 'desc' : ''
+            return (
+              <button key={c.label + c.key} className={'cell sortable' + (dir ? ' sorted' : '')} style={{ width: c.w, textAlign: c.align }}
+                aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
+                title={`Sort by ${c.key === 'welo' ? 'White rating' : c.key === 'belo' ? 'Black rating' : c.key === 'n' ? 'game number' : c.label.toLowerCase()}`}
+                onClick={() => A.setListSort(tab.id, A.nextSort(tab.sort, k))}>
+                {c.label}{dir === 'asc' ? ' ▲' : dir === 'desc' ? ' ▼' : ''}
+              </button>
+            )
+          })}
         </div>
         <div style={{ height: v.getTotalSize(), width: totalW, position: 'relative' }}>
           {v.getVirtualItems().map((it) => {

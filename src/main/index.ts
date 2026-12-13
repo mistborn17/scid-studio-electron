@@ -218,7 +218,7 @@ function registerIpc() {
     if (path) { const s = loadSettings(); saveSettings({ openBases: s.openBases.filter((p) => p !== path && p !== path.replace(/\.si4$/, '')) }) }
     return true
   })
-  h('scid:list', (slot: number, filter: string, start: number, count: number) => scid.list(slot, filter, start, count))
+  h('scid:list', (slot: number, filter: string, start: number, count: number, sort?: string) => scid.list(slot, filter, start, count, sort))
   h('scid:filterText', (slot: number, text: string) => scid.filterText(slot, text))
   h('scid:game', (slot: number, n: number) => scid.game(slot, n))
   h('scid:save', (slot: number, n: number, pgn: string) => scid.save(slot, n, pgn))

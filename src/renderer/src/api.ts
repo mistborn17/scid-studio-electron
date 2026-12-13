@@ -20,6 +20,8 @@ export interface Settings {
   reviewTime?: number
   puzzleStats?: PuzzleStats
   annotate?: AnnotateSettings
+  /** The game list's sort for each database file, such as "date-". */
+  listSorts?: Record<string, string>
 }
 /** How the engine annotates games: search depth, which side, and what to clear first. */
 export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
@@ -43,7 +45,7 @@ interface StudioApi {
     open(path: string, readonly?: boolean): Promise<BaseInfo>
     create(path: string): Promise<BaseInfo>
     close(slot: number, path?: string): Promise<boolean>
-    list(slot: number, filter: string, start: number, count: number): Promise<{ filterCount: number; text: string }>
+    list(slot: number, filter: string, start: number, count: number, sort?: string): Promise<{ filterCount: number; text: string }>
     filterText(slot: number, text: string): Promise<number>
     game(slot: number, n: number): Promise<{ number: number; pgn: string }>
     save(slot: number, n: number, pgn: string): Promise<{ number: number; numGames: number }>

@@ -30,6 +30,8 @@ export interface Settings {
   reviewTime?: number
   puzzleStats?: PuzzleStats
   /** Depth, side and clean-up choices for engine annotation. */
+  /** The game list's sort for each database file, such as "date-". */
+  listSorts?: Record<string, string>
   annotate?: { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
 }
 export interface PuzzleStats {
