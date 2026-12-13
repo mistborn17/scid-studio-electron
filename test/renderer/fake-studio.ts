@@ -33,6 +33,7 @@ export function makeStudio() {
       players: vi.fn(async () => [] as { name: string; games: number }[]),
       renamePlayer: vi.fn(async () => 2),
       classify: vi.fn(async () => 4),
+      eco: vi.fn(async (fens: string[]) => fens.map(() => null as { eco: string; name: string } | null)),
       compact: vi.fn(async () => ({ removed: 1, numGames: 9 })),
       export: vi.fn(async () => ({ path: '/tmp/out.pgn', count: 10 }) as { path: string; count: number; capped?: boolean } | null)
     },

@@ -201,7 +201,7 @@ export function builtinEngine(): EngineConfig {
   return { id: 'builtin', name: 'Stockfish 19 lite (built-in)', path: BUILTIN_STOCKFISH }
 }
 
-export interface Evaluation { scoreCp?: number; mate?: number; best: string; depth: number }
+export interface Evaluation { scoreCp?: number; mate?: number; best: string; depth: number; pv?: string[] }
 
 /**
  * An engine for batch work such as game review: one position at a time, each searched for a
@@ -267,6 +267,8 @@ export class EvalEngine {
     const sc = t.indexOf('score')
     if (t[sc + 1] === 'cp') e.scoreCp = +t[sc + 2]
     else if (t[sc + 1] === 'mate') e.mate = +t[sc + 2]
+    const pv = t.indexOf('pv')
+    if (pv >= 0) e.pv = t.slice(pv + 1)
     this.last = e
   }
 
@@ -288,14 +290,17 @@ export class EvalEngine {
   /** Tells the engine a new game starts, so it forgets the last one. */
   newGame() { this.send('ucinewgame') }
 
-  /** Searches one position for `ms` milliseconds. Calls queue up and run in order. */
-  evaluate(fen: string, ms: number): Promise<Evaluation> {
+  /**
+   * Searches one position for `ms` milliseconds, or to `depth` plies when a depth is given.
+   * Calls queue up and run in order.
+   */
+  evaluate(fen: string, ms: number, depth?: number): Promise<Evaluation> {
     const run = () => new Promise<Evaluation>((resolve, reject) => {
       if (!this.proc) return reject(new Error('The engine stopped.'))
       this.last = { depth: 0 }
       this.onBest = (best) => (this.proc || best ? resolve({ ...this.last, best: best === '(none)' ? '' : best }) : reject(new Error('The engine stopped.')))
       this.send(`position fen ${fen}`)
-      this.send(`go movetime ${Math.max(10, Math.round(ms))}`)
+      this.send(depth ? `go depth ${Math.max(1, Math.min(60, Math.round(depth)))}` : `go movetime ${Math.max(10, Math.round(ms))}`)
     })
     const p = this.queue.then(run, run)
     this.queue = p.catch(() => undefined)

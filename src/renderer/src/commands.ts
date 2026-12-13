@@ -8,6 +8,7 @@ import * as Pl from './playActions'
 import * as Su from './setupActions'
 import * as C from './cleanupActions'
 import * as Gu from './guessActions'
+import * as N from './annotateActions'
 
 const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
 
@@ -50,6 +51,8 @@ export const COMMANDS: Command[] = [
   { id: 'rep.addLine', label: 'Repertoire: Add Moves Up to Here (side at the bottom)', run: () => Rep.addGameToRep(false) },
   { id: 'rep.addGame', label: 'Repertoire: Add Whole Game with Variations (side at the bottom)', run: () => Rep.addGameToRep(true) },
   { id: 'puzzle.next', label: 'Puzzles: Next Puzzle', run: () => P.nextPuzzle() },
+  { id: 'annotate.game', label: 'Annotate: Annotate This Game with the Engine', key: `${mod}⇧H`, run: () => N.annotateGame() },
+  { id: 'annotate.open', label: 'Annotate: Annotate Games (Lichess or a Database)…', run: () => N.openAnnotate() },
   { id: 'review.open', label: 'Review: My Recent Games…', key: `${mod}⇧R`, run: () => A.openReviewTab() },
   { id: 'lichess.sync', label: 'Lichess: Pull New Games Now', run: () => A.syncNow() },
   { id: 'practice.start', label: 'Endgame: Practise This Position Against the Tablebase', run: () => A.startPractice() },

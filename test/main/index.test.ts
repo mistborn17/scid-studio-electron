@@ -42,7 +42,7 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
     close: vi.fn(async () => true), list: vi.fn(), filterText: vi.fn(), game: vi.fn(), save: vi.fn(),
     importFile: vi.fn(), importText: vi.fn(), tree: vi.fn(),
     setDeleted: vi.fn(async () => 1), cleanupInfo: vi.fn(async () => ({ numGames: 1 })), duplicates: vi.fn(async () => [[1, 2]]),
-    players: vi.fn(async () => []), renamePlayer: vi.fn(async () => 3), classify: vi.fn(async () => 4), compact: vi.fn(async () => ({ removed: 1 })),
+    players: vi.fn(async () => []), renamePlayer: vi.fn(async () => 3), classify: vi.fn(async () => 4), ecoLookup: vi.fn(async () => [null]), compact: vi.fn(async () => ({ removed: 1 })),
     exportPgn: vi.fn(async (_s: number, path: string) => { require('fs').writeFileSync(path, '[White "A"]\n1.e4 *\n\n[White "B"]\n1.d4 *'); return 2 })
   }
   vi.doMock('electron', () => env.electron)
@@ -151,6 +151,7 @@ describe('main process', () => {
     expect(await call('scid:players', 2)).toEqual([])
     expect(await call('scid:renamePlayer', 2, 'a', 'b')).toBe(3)
     expect(await call('scid:classify', 2, false)).toBe(4)
+    expect(await call('scid:eco', ['x'])).toEqual([null])
     expect(await call('scid:compact', 2)).toEqual({ removed: 1 })
   })
 
@@ -267,7 +268,8 @@ describe('main process', () => {
     expect(evals).toHaveLength(2)
     await expect(call('review:eval', { path: '/bad' }, 'f', 1)).rejects.toThrow('no eval')
     expect(await call('review:stop')).toBe(true)
-    await call('review:eval', { path: '/a' }, 'f', 1)
+    await call('review:eval', { path: '/a' }, 'f', 1, 12)
+    expect(evals.at(-1).evaluate).toHaveBeenLastCalledWith('f', 1, 12)
     env.appEvents.get('before-quit')!()
     expect(evals.at(-1).quit).toHaveBeenCalled()
   })

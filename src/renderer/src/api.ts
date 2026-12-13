@@ -19,13 +19,16 @@ export interface Settings {
   lichessSync?: LichessSync
   reviewTime?: number
   puzzleStats?: PuzzleStats
+  annotate?: AnnotateSettings
 }
+/** How the engine annotates games: search depth, which side, and what to clear first. */
+export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
 export interface LichessSync { enabled: boolean; username: string; base: string; since: number; lastRun?: number; lastAdded?: number }
 export interface SyncResult { added: number; username: string; slot: number; base: string; numGames: number }
 export interface TablebaseMove { uci: string; san: string; category: string; dtz: number | null; dtm: number | null; zeroing: boolean; checkmate: boolean; stalemate: boolean }
 export interface TablebaseResult { category: string; dtz: number | null; dtm: number | null; checkmate: boolean; stalemate: boolean; insufficientMaterial: boolean; moves: TablebaseMove[] }
 export interface WikiPage { title: string; url: string; blocks: { kind: 'h' | 'p'; text: string }[] }
-export interface Evaluation { scoreCp?: number; mate?: number; best: string; depth: number }
+export interface Evaluation { scoreCp?: number; mate?: number; best: string; depth: number; pv?: string[] }
 
 export interface ExplorerMove { uci: string; san: string; white: number; draws: number; black: number; averageRating?: number }
 export interface ExplorerResult { white: number; draws: number; black: number; moves: ExplorerMove[]; opening: { eco: string; name: string } | null }
@@ -53,6 +56,8 @@ interface StudioApi {
     players(slot: number): Promise<{ name: string; games: number }[]>
     renamePlayer(slot: number, from: string, to: string): Promise<number>
     classify(slot: number, all: boolean): Promise<number>
+    /** The ECO code and opening name of each position, or null where the ECO book has none. */
+    eco(fens: string[]): Promise<({ eco: string; name: string } | null)[]>
     compact(slot: number): Promise<{ removed: number; numGames: number }>
     export(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null>
   }
@@ -77,7 +82,7 @@ interface StudioApi {
     wikibook(sans: string[]): Promise<WikiPage | null>
     onSynced(cb: (r: SyncResult) => void): Unsub
   }
-  review: { evaluate(cfg: EngineConfig, fen: string, ms: number): Promise<Evaluation>; stop(): Promise<boolean> }
+  review: { evaluate(cfg: EngineConfig, fen: string, ms: number, depth?: number): Promise<Evaluation>; stop(): Promise<boolean> }
   play: { move(cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean): Promise<string | null>; stop(): Promise<boolean> }
   repertoire: { load(): Promise<RepCard[]>; save(cards: RepCard[]): Promise<number> }
   puzzles: {

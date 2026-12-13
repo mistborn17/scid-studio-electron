@@ -145,6 +145,7 @@ describe('ScidCore cleanup', () => {
     expect(await scid.classify(b.slot, false)).toBe(6)
     expect((await scid.cleanupInfo(b.slot)).noEco).toBe(0)
     expect(await scid.classify(b.slot, true)).toBe(0)
+    expect(await scid.ecoLookup(['rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', '8/8/8/8/8/8/8/K6k w - - 0 1', 'not a fen'])).toEqual([{ eco: 'B20', name: 'Sicilian Defence' }, null, null])
     expect((await scid.list(b.slot, '', 5, 1)).text.split('\t')[9]).toMatch(/^E2/)
 
     const out = join(dir, 'tidy.pgn')

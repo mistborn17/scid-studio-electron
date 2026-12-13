@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useStore, setState, focusGame } from '../store'
+import { useStore, setState, analysisFen } from '../store'
 import { formatScore, formatNodes } from '../lib/format'
 import { pvToSan } from '../lib/pv'
 import * as A from '../actions'
@@ -23,7 +23,8 @@ function EnginePanel() {
   const on = useStore((s) => s.engineOn)
   const u = useStore((s) => s.engineUpdate)
   const err = useStore((s) => s.engineError)
-  const fen = useStore((s) => focusGame(s)?.cursor.fen)
+  const target = useStore((s) => analysisFen(s))
+  const fen = target?.fen
   const multiPv = useStore((s) => s.settings?.multiPv ?? 3)
   const hasEngine = useStore((s) => (s.settings?.engines.length ?? 0) > 0)
   const lines = on && u && u.fen === fen ? u.lines : []
@@ -49,7 +50,7 @@ function EnginePanel() {
             <span className={'score' + ((l.mate ?? l.scoreCp ?? 0) * (wtm ? 1 : -1) >= 0 ? ' pos' : ' neg')}>{formatScore(l.scoreCp, l.mate, !!wtm)}</span>
             <span className="moves">
               {pvToSan(fen, l.pv).map((m, i) => (
-                <span key={i} className="pvm" onClick={() => A.playUciLine(m.ucis)}>{m.label && <span className="num">{m.label}</span>}{m.san}</span>
+                <span key={i} className={'pvm' + (target?.game ? '' : ' static')} onClick={() => { if (target?.game) A.playUciLine(m.ucis) }}>{m.label && <span className="num">{m.label}</span>}{m.san}</span>
               ))}
             </span>
           </div>

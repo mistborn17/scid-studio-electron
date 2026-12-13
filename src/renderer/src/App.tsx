@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { studio } from './api'
-import { useStore, setState, getState, focusGame, activeTab, Tab, SideView, log } from './store'
+import { useStore, setState, getState, focusGame, analysisFen, activeTab, Tab, SideView, log } from './store'
 import { GameEditor } from './components/GameEditor'
 import { GameListEditor } from './components/GameListEditor'
 import { Panel } from './components/Panel'
@@ -21,6 +21,8 @@ import * as T from './statsActions'
 import { StatsEditor } from './components/StatsEditor'
 import { CleanupEditor } from './components/CleanupEditor'
 import { GuessEditor } from './components/GuessEditor'
+import { AnnotateEditor } from './components/AnnotateEditor'
+import * as N from './annotateActions'
 import * as Gu from './guessActions'
 import * as C from './cleanupActions'
 import { PrepEditor } from './components/PrepEditor'
@@ -117,6 +119,7 @@ function TitleBar() {
     if (t.kind === 'prep') return 'Opponent prep'
     if (t.kind === 'stats') return 'Player stats'
     if (t.kind === 'guess') return 'Guess the move'
+    if (t.kind === 'annotate') return 'Annotate games'
     if (t.kind === 'cleanup') return 'Clean up ' + (s.bases.find((b) => b.slot === t.slot)?.name ?? 'database')
     if (t.kind === 'repertoire') return 'My repertoire'
     if (t.kind === 'play') return 'Play the engine'
@@ -163,6 +166,7 @@ function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'prep') return 'Prep: ' + (getState().prep.player.trim() || 'opponent')
   if (t.kind === 'stats') return 'Stats: ' + (getState().stats.player.trim() || 'player')
   if (t.kind === 'guess') return 'Guess the move'
+  if (t.kind === 'annotate') return 'Annotate'
   if (t.kind === 'cleanup') return 'Clean up: ' + (bases.find((b) => b.slot === t.slot)?.name ?? 'database')
   const n = t.gameNumber ? ` #${t.gameNumber}` : ''
   return t.model.title() + n
@@ -184,7 +188,7 @@ function EditorArea() {
             onDoubleClick={() => A.pinTab(t.id)}
             title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
           >
-            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : '★'}</span>
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : t.kind === 'annotate' ? '✍' : '★'}</span>
             <span className="tab-label">{tabLabel(t, bases)}</span>
             {t.kind === 'game' && t.dirty
               ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
@@ -206,6 +210,7 @@ function EditorArea() {
         {active?.kind === 'setup' && <SetupEditor />}
         {active?.kind === 'stats' && <StatsEditor />}
         {active?.kind === 'guess' && <GuessEditor />}
+        {active?.kind === 'annotate' && <AnnotateEditor />}
         {active?.kind === 'cleanup' && <CleanupEditor key={active.id} tab={active} />}
       </div>
     </div>
@@ -234,6 +239,7 @@ function Welcome() {
           <a onClick={() => Pl.openPlay()}>Play the engine</a>
           <a onClick={() => P.openPuzzles()}>Solve puzzles</a>
           <a onClick={() => A.openReviewTab()}>Review my recent games…</a>
+          <a onClick={() => N.openAnnotate()}>Annotate games with the engine…</a>
           <a onClick={() => R.openPrep()}>Prepare for an opponent…</a>
           <a onClick={() => T.openStats()}>Player stats…</a>
           <a onClick={() => Rep.openRep()}>Train my repertoire</a>
@@ -297,7 +303,7 @@ function Busy() {
 /** Keeps the engine on the board position of the game in focus. */
 function useEngineFollower() {
   const on = useStore((s) => s.engineOn)
-  const fen = useStore((s) => focusGame(s)?.cursor.fen ?? null)
+  const fen = useStore((s) => analysisFen(s)?.fen ?? null)
   const engineId = useStore((s) => s.activeEngine)
   const multiPv = useStore((s) => s.settings?.multiPv ?? 3)
   useEffect(() => {

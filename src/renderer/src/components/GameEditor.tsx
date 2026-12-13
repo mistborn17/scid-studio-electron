@@ -11,6 +11,8 @@ import { Splitter } from './Splitter'
 import * as A from '../actions'
 import * as Rep from '../repActions'
 import * as Su from '../setupActions'
+import * as N from '../annotateActions'
+import { AnnotateStrip } from './AnnotateEditor'
 import { prettyResult } from '../lib/format'
 
 const NAG_BUTTONS: [number, string, string][] = [
@@ -63,8 +65,9 @@ export function GameEditor({ tab }: { tab: GameTab }) {
             <span className="res">{prettyResult(h.get('Result')) || '*'}</span>
             <span className="pl"><span className="dot black" />{h.get('Black') || '?'}{belo && belo !== '0' ? <em> {belo}</em> : null}</span>
           </div>
-          <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
+          <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO'), h.get('Opening')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
         </div>
+        <AnnotateStrip tabId={tab.id} />
         {tab.dirty && <SaveBar tab={tab} />}
         <Notation model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
         <EvalGraph model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
@@ -80,6 +83,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title={`Add the moves up to here to my ${flipped ? 'Black' : 'White'} repertoire`} disabled={!c.parent} onClick={() => Rep.addGameToRep(false)}>♜+</button>
           <button title="Find games with this position" onClick={() => A.searchPosition()}>⌕</button>
           <button title="Set up a position from here (⌘⇧N)" onClick={() => Su.openSetup()}>✎</button>
+          <button title="Annotate this game with the engine (⌘⇧H)" onClick={() => N.annotateGame(tab.id)}>✍</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>

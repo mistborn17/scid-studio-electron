@@ -116,7 +116,7 @@ export async function importPgnInto(slot?: number) {
   } catch (e) { toast(errText(e), 'error') } finally { setState({ busy: null }) }
 }
 
-function bumpLists(slot: number) {
+export function bumpLists(slot: number) {
   setState((s) => ({ tabs: s.tabs.map((t) => (t.kind === 'list' && t.slot === slot ? { ...t, rev: t.rev + 1 } : t)) }))
 }
 
@@ -586,7 +586,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats' | 'guess') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats' | 'guess' | 'annotate') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)

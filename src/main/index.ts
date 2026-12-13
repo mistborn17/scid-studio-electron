@@ -140,6 +140,8 @@ function buildMenu() {
         { label: 'Start / Stop Analysis', accelerator: 'CmdOrCtrl+E', click: cmd('engine.toggle') },
         { label: 'Add Engine…', click: cmd('engine.add') },
         { type: 'separator' },
+        { label: 'Annotate This Game', accelerator: 'CmdOrCtrl+Shift+H', click: cmd('annotate.game') },
+        { label: 'Annotate Games…', click: cmd('annotate.open') },
         { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') },
         { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
         { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') },
@@ -229,6 +231,7 @@ function registerIpc() {
   h('scid:players', (slot: number) => scid.players(slot))
   h('scid:renamePlayer', (slot: number, from: string, to: string) => scid.renamePlayer(slot, from, to))
   h('scid:classify', (slot: number, all: boolean) => scid.classify(slot, all))
+  h('scid:eco', (fens: string[]) => scid.ecoLookup(fens))
   h('scid:compact', (slot: number) => scid.compact(slot))
   h('scid:export', (slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean) => exportGames(slot, kind, name, filter, filterOnly))
 
@@ -285,13 +288,13 @@ function registerIpc() {
   h('app:openExternal', (url: string) => { if (externalAllowed(url)) shell.openExternal(url) })
 
   // Game review: a second engine process, so live analysis keeps running.
-  h('review:eval', async (cfg: EngineConfig, fen: string, ms: number) => {
+  h('review:eval', async (cfg: EngineConfig, fen: string, ms: number, depth?: number) => {
     if (!evalEngine || evalEngine.config.path !== cfg.path) {
       evalEngine?.quit()
       evalEngine = new EvalEngine(cfg)
       try { await evalEngine.start() } catch (e) { evalEngine = null; throw e }
     }
-    return evalEngine.evaluate(fen, ms)
+    return evalEngine.evaluate(fen, ms, depth)
   })
   h('puzzles:status', () => puzzleStatus())
   h('puzzles:download', () => downloadPuzzles((n) => send('puzzles:progress', n)))

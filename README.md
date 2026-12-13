@@ -14,6 +14,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 | ![Board editor](docs/screenshots/board-editor.png) | ![Eval graph and saved arrows](docs/screenshots/eval-graph.png) |
 | ![Player stats](docs/screenshots/player-stats.png) | ![Database clean-up](docs/screenshots/database-cleanup.png) |
 | ![Comments in the move list](docs/screenshots/inline-comments.png) | ![Guess the move](docs/screenshots/guess-the-move.png) |
+| ![Engine annotation](docs/screenshots/annotate.png) | |
 
 ## What it does
 
@@ -36,6 +37,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Player stats** (⌘⇧A): for your Lichess account or anyone in a database, see the rating over time, results as White and Black, by opening, by opponent strength and by year, a performance rating, recent form and best wins, with a few plain sentences on what stands out.
 - **Guess the move** (⌘⇧M): play through a random master game from a database, or the game you have open, as one side. Finding the master's move scores 3; with an engine, another move scores 2 if it is as good and 1 if it is a little worse. A green arrow shows the master's move and a red one yours, and you get a score and a move-by-move table at the end.
 - **Database clean-up** (File > Clean Up Database, or the Clean up… button in a game list): find repeated games and delete the extra copies (the one with the most notes is kept), merge player names spelled more than one way, add missing ECO codes, mark games as deleted with the Delete key and remove them for good, and export a database as PGN or as a two-column PDF.
+- **Annotate with the engine** (⌘⇧H for the open game, or Engine > Annotate Games…): Stockfish searches every move to a set depth and writes the notes the way Lichess and ChessBase do. Each move gets its score as an [%eval] tag, moves that lose winning chances get ?!, ? or ?? with the better move named ("Mistake. Nf3 was best."), and the engine's line is added as a variation ending in its score and depth. The header gets each side's average centipawn loss (WhiteACPL, BlackACPL), the ECO code and opening name, and the engine used. You can annotate only your own moves, leave opening book moves alone, start from a clean game (clock times are kept), or annotate your last N Lichess games or games from a database into a database.
 - **Support** tab for donations.
 
 All ten features planned in [docs/PRD.md](docs/PRD.md) are built. The PRD also has the full plan.

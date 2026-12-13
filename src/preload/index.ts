@@ -29,6 +29,7 @@ const api = {
     players: inv('scid:players'),
     renamePlayer: inv('scid:renamePlayer'),
     classify: inv('scid:classify'),
+    eco: inv('scid:eco'),
     compact: inv('scid:compact'),
     export: inv('scid:export')
   },

@@ -109,9 +109,12 @@ describe('EvalEngine', () => {
     await e.start()
     expect(e.name).toBe('FakeFish 1')
     const [a, b, c] = await Promise.all([e.evaluate('start', 5), e.evaluate('mate', 100), e.evaluate('odd', 100)])
-    expect(a).toEqual({ depth: 7, scoreCp: 42, best: 'g1f3' })
-    expect(b).toEqual({ depth: 3, mate: 2, best: '' })
+    expect(a).toEqual({ depth: 7, scoreCp: 42, best: 'g1f3', pv: ['g1f3'] })
+    expect(b).toEqual({ depth: 3, mate: 2, best: '', pv: ['h5f7'] })
     expect(c).toEqual({ depth: 0, best: '' })
+    // A depth search goes to that depth and gives the whole line.
+    expect(await e.evaluate('start', 0, 14)).toEqual({ depth: 14, scoreCp: 15, best: 'e2e4', pv: ['e2e4', 'e7e5'] })
+    expect((await e.evaluate('start', 0, 99)).depth).toBe(60)
   })
 
   it('sets how strongly the engine plays', async () => {

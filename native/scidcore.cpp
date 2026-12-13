@@ -1240,6 +1240,42 @@ Napi::Value Compact(const Napi::CallbackInfo & a) {
     });
 }
 
+// Looks up each position (FEN) in the ECO book. Gives "B20a\tSicilian" for a known
+// opening position and "" for any other, in the same order as the FENs.
+Napi::Value EcoLookup(const Napi::CallbackInfo & a) {
+    std::vector<std::string> fens;
+    if (a.Length() > 0 && a[0].IsArray()) {
+        Napi::Array arr = a[0].As<Napi::Array>();
+        for (uint32_t i = 0; i < arr.Length(); i++) {
+            Napi::Value v = arr.Get(i);
+            fens.push_back(v.IsString() ? v.As<Napi::String>().Utf8Value() : std::string());
+        }
+    }
+    return run(a.Env(), [fens]() -> Job {
+        std::vector<std::string> out(fens.size());
+        if (ecoBook) {
+            for (size_t i = 0; i < fens.size(); i++) {
+                Position p;
+                if (fens[i].empty() || p.ReadFromFEN(fens[i].c_str()) != OK) continue;
+                DString d;
+                if (ecoBook->FindOpcode(&p, "eco", &d) != OK) continue;
+                std::string text = d.Data();
+                size_t sp = text.find(' ');
+                std::string code = text.substr(0, sp);
+                std::string name;
+                size_t lb = text.find('['), rb = text.rfind(']');
+                if (lb != std::string::npos && rb != std::string::npos && rb > lb) name = text.substr(lb + 1, rb - lb - 1);
+                out[i] = code + "\t" + utf8(name.c_str());
+            }
+        }
+        return [out](Napi::Env env) -> Napi::Value {
+            auto arr = Napi::Array::New(env, out.size());
+            for (size_t i = 0; i < out.size(); i++) arr.Set((uint32_t)i, Napi::String::New(env, out[i]));
+            return arr;
+        };
+    });
+}
+
 Napi::Value ExportPgnFn(const Napi::CallbackInfo & a) {
     int slot = (int)num(a, 0);
     std::string path = str(a, 1), filter = str(a, 2);
@@ -1274,6 +1310,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("classify", Napi::Function::New(env, ClassifyFn));
     exports.Set("compact", Napi::Function::New(env, Compact));
     exports.Set("exportPgn", Napi::Function::New(env, ExportPgnFn));
+    exports.Set("ecoLookup", Napi::Function::New(env, EcoLookup));
     return exports;
 }
 

@@ -92,8 +92,9 @@ Status: Done, In progress, Planned.
 | Any UCI engine, with Homebrew and Scid vs. Mac engines found automatically | Done |
 | Built-in Stockfish 19 lite (WebAssembly), so analysis works with nothing installed | Done |
 | MultiPV lines, eval bar, best-move arrows, click a line to play it | Done |
+| Analysis follows the board on screen, including the puzzle, guess-the-move and repertoire boards | Done |
 | Engine options editor | Planned |
-| Annotate a whole game with the engine | Planned |
+| Annotate a whole game, or a batch of Lichess or database games, with the engine: [%eval] on every move, ?!/?/?? by Lichess's winning-chance rules, the better line as a variation, ACPL, ECO and Annotator headers | Done |
 
 ### 6.6 Lichess
 | Feature | Status |
@@ -139,6 +140,7 @@ The app as it stands, taken from the running build.
 ![Engines](screenshots/engines.png)
 ![Command palette](screenshots/command-palette.png)
 ![Light theme](screenshots/light-theme.png)
+![Engine annotation](screenshots/annotate.png)
 
 ## 7. Architecture
 

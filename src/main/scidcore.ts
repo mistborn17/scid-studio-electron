@@ -28,6 +28,7 @@ interface Native {
   classify(slot: number, all: boolean): Promise<number>
   compact(slot: number): Promise<{ removed: number; numGames: number }>
   exportPgn(slot: number, path: string, filter: string, filterOnly: boolean): Promise<number>
+  ecoLookup(fens: string[]): Promise<string[]>
 }
 
 export interface CleanupInfo { numGames: number; deleted: number; noEco: number }
@@ -102,4 +103,12 @@ export class ScidCore {
   classify(slot: number, all: boolean) { return this.m.classify(slot, all) }
   compact(slot: number) { return this.m.compact(slot) }
   exportPgn(slot: number, path: string, filter: string, filterOnly: boolean) { return this.m.exportPgn(slot, path, filter, filterOnly) }
+  /** The ECO code and opening name of each position, or null where the ECO book has none. */
+  async ecoLookup(fens: string[]): Promise<({ eco: string; name: string } | null)[]> {
+    return (await this.m.ecoLookup(fens)).map((r) => {
+      if (!r) return null
+      const [eco, name = ''] = r.split('\t')
+      return { eco, name }
+    })
+  }
 }

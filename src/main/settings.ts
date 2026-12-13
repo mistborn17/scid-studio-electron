@@ -29,6 +29,8 @@ export interface Settings {
   /** Seconds the engine spends on each position in a game review. */
   reviewTime?: number
   puzzleStats?: PuzzleStats
+  /** Depth, side and clean-up choices for engine annotation. */
+  annotate?: { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
 }
 export interface PuzzleStats {
   rating: number

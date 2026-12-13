@@ -18,4 +18,5 @@ import * as Su from './setupActions'
 import * as St from './statsActions'
 import * as C from './cleanupActions'
 import * as Gu from './guessActions'
-;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, getState, setState }
+import * as N from './annotateActions'
+;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, N, getState, setState }

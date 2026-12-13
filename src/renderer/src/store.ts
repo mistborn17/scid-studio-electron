@@ -5,6 +5,7 @@ import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
 import type { StatsReport } from './lib/stats'
 import type { GuessResult } from './lib/guess'
+import type { AnnotateSummary } from './lib/annotate'
 import type { RepCard, Deviation } from './lib/repertoire'
 import { startSetup, SetupPos } from './lib/setup'
 import { GameModel, MoveNode } from './lib/game'
@@ -33,8 +34,9 @@ export interface RepTab { kind: 'repertoire'; id: string; preview: false }
 export interface PlayTab { kind: 'play'; id: string; preview: false }
 export interface SetupTab { kind: 'setup'; id: string; preview: false }
 export interface GuessTab { kind: 'guess'; id: string; preview: false }
+export interface AnnotateTab { kind: 'annotate'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -183,6 +185,35 @@ export interface ReviewState {
   saved?: number
 }
 
+export interface AnnotateResult {
+  title: string
+  /** Where the annotated game was saved. */
+  slot?: number
+  number?: number
+  pgn: string
+  summary: AnnotateSummary | null
+  error?: string
+}
+
+export interface AnnotateState {
+  running: boolean
+  /** The open game being annotated in place, when that is the job. */
+  tabId: string | null
+  progress: { game: number; games: number; ply: number; plies: number } | null
+  results: AnnotateResult[]
+  error: string
+  /** Where the games come from: the open game, Lichess or an open database. */
+  source: 'game' | 'lichess' | number
+  player: string
+  count: number
+  /** The database the annotated games are saved into. */
+  target: number | null
+}
+
+export const initialAnnotate = (): AnnotateState => ({
+  running: false, tabId: null, progress: null, results: [], error: '', source: 'game', player: '', count: 5, target: null
+})
+
 export interface State {
   ready: boolean
   scidVersion: string
@@ -214,6 +245,7 @@ export interface State {
   prep: PrepState
   stats: StatsState
   guess: GuessState
+  annotate: AnnotateState
   rep: RepState
   play: PlayState
   setup: SetupState
@@ -251,6 +283,7 @@ export const initialState = (): State => ({
   prep: initialPrep(),
   stats: initialStats(),
   guess: initialGuess(),
+  annotate: initialAnnotate(),
   rep: initialRep(),
   play: initialPlay(),
   setup: initialSetup(),
@@ -296,6 +329,20 @@ export function focusGame(s: State = state): GameTab | undefined {
   if (a?.kind === 'game') return a
   const g = s.tabs.find((t) => t.id === s.lastGameId)
   return g?.kind === 'game' ? g : undefined
+}
+
+/**
+ * The position the engine analyses: the board on the active tab when it is a puzzle, a
+ * guess-the-move game or a repertoire card, else the game in focus. `game` is true when it
+ * is a game's position, where clicking an engine move plays it into the game.
+ */
+export function analysisFen(s: State = state): { fen: string; game: boolean } | null {
+  const a = activeTab(s)
+  if (a?.kind === 'puzzle' && s.puzzle.fen) return { fen: s.puzzle.fen, game: false }
+  if (a?.kind === 'guess' && s.guess.node) return { fen: s.guess.node.fen, game: false }
+  if (a?.kind === 'repertoire' && s.rep.fen) return { fen: s.rep.fen, game: false }
+  const g = focusGame(s)
+  return g ? { fen: g.cursor.fen, game: true } : null
 }
 
 export function updateTab(id: string, patch: Partial<GameTab> | Partial<ListTab>) {

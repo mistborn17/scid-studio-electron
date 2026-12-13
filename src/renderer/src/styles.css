@@ -203,6 +203,8 @@ body.resizing-x *, body.resizing-y * { pointer-events: none; }
 .pv .moves { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pvm { padding: 0 3px; border-radius: 3px; cursor: pointer; }
 .pvm:hover { background: var(--move-hover); }
+.pvm.static { cursor: default; }
+.pvm.static:hover { background: none; }
 .pvm .num { color: var(--fg-dim); margin-right: 2px; }
 .log { flex: 1; margin: 0; padding: 4px 14px; overflow: auto; font: 12px/1.5 'SF Mono', Menlo, monospace; color: var(--fg-dim); user-select: text; }
 
@@ -435,3 +437,8 @@ button.danger { color: var(--err); }
 .guess-table tr.miss td:nth-child(3) { color: var(--neg); }
 .guess .card { min-width: 0; padding: 8px 10px; }
 .guess .card-value { font-size: 20px; }
+
+/* Annotate */
+.annotate .check { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.annotate .check input { width: auto; }
+.annotate-strip .progress { flex: 1; min-width: 60px; margin: 0; }

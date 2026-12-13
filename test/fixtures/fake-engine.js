@@ -36,6 +36,10 @@ rl.on('line', (line) => {
     set.newgame = 'yes'
   } else if (cmd.startsWith('position fen ')) {
     fen = cmd.slice(13)
+  } else if (cmd.startsWith('go depth ')) {
+    const d = cmd.slice(9)
+    out(`info depth ${d} score cp 15 pv e2e4 e7e5`)
+    out('bestmove e2e4')
   } else if (cmd.startsWith('go movetime ')) {
     if (fen === 'die') process.exit(1)
     if (fen === 'mate') { out('info depth 3 score mate 2 pv h5f7'); out('bestmove (none)'); return }
