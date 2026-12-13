@@ -18,7 +18,8 @@
     "stockfish": "node scripts/copy-stockfish.mjs",
     "postinstall": "node scripts/copy-stockfish.mjs && bash scripts/build-native.sh",
     "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "downloads": "node scripts/track-downloads.mjs"
   },
   "build": {
     "appId": "app.scidstudio.desktop",

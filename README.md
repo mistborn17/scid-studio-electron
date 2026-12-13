@@ -1,5 +1,7 @@
 # Scid Studio
 
+[![Downloads](https://img.shields.io/github/downloads/mistborn17/scid-studio-electron/total?label=downloads)](https://github.com/mistborn17/scid-studio-electron/blob/stats/README.md)
+
 A fast desktop chess database app that looks and works like VS Code. It runs Scid's own C++ database engine directly, so it opens your existing Scid databases (.si4) and PGN files, with no Tcl or Tk anywhere.
 
 ![Scid Studio](docs/screenshots/databases.png)
@@ -64,6 +66,10 @@ npm run dist:mac     # build a .dmg in dist/
 `npm run native` rebuilds just the Scid core (`resources/native/<platform>-<arch>/scidcore.node`).
 
 On Linux, install a C++ compiler and zlib headers first, then use the same commands with `npm run dist:linux`.
+
+## Download stats
+
+Every `brew install` and manual download counts as a download of a release file. The Download stats workflow saves the counts every day on the [stats branch](https://github.com/mistborn17/scid-studio-electron/blob/stats/README.md), with totals for the last 7 and 30 days. GitHub keeps visits and clones for only 14 days, so the workflow saves those too once a token with push access is added as the `TRAFFIC_TOKEN` secret. To see the numbers now, run `npm run downloads`.
 
 ## Contributing
 

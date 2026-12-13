@@ -1,0 +1,46 @@
+name: Download stats
+
+# Saves the release download counts every day, and visits and clones when a TRAFFIC_TOKEN
+# secret is set, on the "stats" branch. GitHub only keeps visits and clones for 14 days.
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check out the stats branch
+        run: |
+          if git ls-remote --exit-code --heads origin stats >/dev/null; then
+            git fetch origin stats
+            git worktree add stats-branch origin/stats
+            git -C stats-branch switch -c stats
+          else
+            git worktree add --detach stats-branch
+            git -C stats-branch switch --orphan stats
+          fi
+      - name: Record today's numbers
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        run: node scripts/track-downloads.mjs stats-branch
+      - name: Save them on the stats branch
+        working-directory: stats-branch
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Download stats for $(date -u +%F)"
+          git push origin stats
