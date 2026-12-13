@@ -84,6 +84,8 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "node-addon-api": "^8.9.2",
+    "node-api-headers": "^1.9.0",
     "stockfish": "^19.0.2",
     "typescript": "5.9",
     "vite": "^8.4.2"
