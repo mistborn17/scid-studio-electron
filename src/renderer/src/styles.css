@@ -576,3 +576,28 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .dialog label.check { display: flex; align-items: center; gap: 6px; }
 .dialog input.num { width: 48px; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Tree mask */
+.view-tools label.check { display: flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.mask-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.mask-tools .dim { flex-basis: 100%; }
+.mask-note { margin: 6px 10px; padding: 6px 8px; background: var(--bg3); border-left: 3px solid var(--nag); font-size: 12px; cursor: text; white-space: pre-wrap; }
+.mask-note-edit { margin: 6px 10px; width: calc(100% - 20px); box-sizing: border-box; font-size: 12px; }
+.mask-add-note { margin: 6px 10px 0; font-size: 12px; }
+.mask-hint { margin: 4px 10px; font-size: 11px; }
+.mask-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.mask-dot.green, .dot.green { background: #4caf50; }
+.mask-dot.red, .dot.red { background: #e5534b; }
+.mask-dot.blue, .dot.blue { background: #3d8bfd; }
+.mask-dot.yellow, .dot.yellow { background: #e3b341; }
+.mask-nag { color: var(--nag); margin-left: 2px; }
+.mask-mine { color: var(--nag); margin-left: 4px; font-size: 11px; }
+.mask-cmt { display: block; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-weight: normal; color: var(--fg-dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.stat-table tr.mask-only td { color: var(--fg-dim); }
+.mask-menu label.check { display: flex; align-items: center; gap: 6px; }
+.mask-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.mask-chips button { min-width: 30px; }
+.mask-chips .dot { width: 22px; height: 22px; min-width: 22px; border-radius: 50%; padding: 0; border: 2px solid transparent; }
+.mask-chips .dot.on { border-color: var(--fg-strong); }
+.mask-chips button.on { background: var(--sel); }
+.mask-menu input { width: 100%; box-sizing: border-box; }

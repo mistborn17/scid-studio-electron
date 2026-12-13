@@ -34,6 +34,8 @@ export interface Settings {
   listSorts?: Record<string, string>
   /** Saved games and positions, newest first. */
   bookmarks?: Bookmark[]
+  /** The tree mask file in use, when it isn't the default one. */
+  maskFile?: string
   annotate?: { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
 }
 /** A game and a position in it, kept to come back to. */

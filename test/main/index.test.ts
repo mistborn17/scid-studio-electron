@@ -133,6 +133,8 @@ describe('main process', () => {
     expect(await call('dialog:createBase')).toBeNull()
     expect(await call('dialog:chooseEngine')).toBeNull()
     expect(await call('dialog:chooseBook')).toEqual([])
+    expect(await call('dialog:openMask')).toBeNull()
+    expect(await call('dialog:saveMask')).toBeNull()
     electron.dialog.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/x', '/y'] })
     electron.dialog.showSaveDialog.mockResolvedValue({ canceled: false, filePath: '/new.si4' })
     expect(await call('dialog:openBase')).toEqual(['/x', '/y'])
@@ -140,6 +142,8 @@ describe('main process', () => {
     expect(await call('dialog:createBase')).toBe('/new.si4')
     expect(await call('dialog:chooseEngine')).toBe('/x')
     expect(await call('dialog:chooseBook')).toEqual(['/x', '/y'])
+    expect(await call('dialog:openMask')).toBe('/x')
+    expect(await call('dialog:saveMask')).toBe('/new.si4')
   })
 
   it('passes clean-up requests to the core', async () => {
@@ -233,6 +237,10 @@ describe('main process', () => {
     expect(await call('repertoire:load')).toEqual([])
     expect(await call('repertoire:save', [{ fen: 'f', move: 'e2e4' }])).toBe(1)
     expect(await call('repertoire:load')).toEqual([{ fen: 'f', move: 'e2e4' }])
+    const m = await call('mask:load')
+    expect(m.mask).toEqual({ positions: {} })
+    expect(await call('mask:save', m.file, { positions: { k: { moves: { e4: { mine: true } } } } })).toBe(1)
+    expect((await call('mask:load', m.file)).mask.positions.k.moves.e4).toEqual({ mine: true })
   })
 
   it('pulls Lichess games one pull at a time', async () => {

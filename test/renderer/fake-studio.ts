@@ -48,7 +48,9 @@ export function makeStudio() {
       openPgn: vi.fn(async () => null as string | null),
       createBase: vi.fn(async () => null as string | null),
       chooseEngine: vi.fn(async () => null as string | null),
-      chooseBook: vi.fn(async () => [] as string[])
+      chooseBook: vi.fn(async () => [] as string[]),
+      openMask: vi.fn(async () => null as string | null),
+      saveMask: vi.fn(async () => null as string | null)
     },
     app: {
       samples: vi.fn(async () => ({ bases: [] as string[], books: [] as string[] })),
@@ -73,6 +75,7 @@ export function makeStudio() {
       onSynced: on('lichess:synced')
     },
     repertoire: { load: vi.fn(async () => [] as any[]), save: vi.fn(async (c: any[]) => c.length) },
+    mask: { load: vi.fn(async (file?: string) => ({ file: file || '/user/tree-mask.json', mask: { positions: {} } as any })), save: vi.fn(async (_f: string, m: any) => Object.keys(m.positions).length) },
     puzzles: {
       status: vi.fn(async () => ({ pack: 0, mine: 0 })),
       download: vi.fn(async () => 100),

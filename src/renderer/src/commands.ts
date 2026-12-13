@@ -13,6 +13,7 @@ import * as X from './crosstableActions'
 import * as Eco from './ecoActions'
 import * as Bm from './bookmarkActions'
 import * as Mg from './mergeActions'
+import * as Mk from './maskActions'
 import * as Nv from './noveltyActions'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
@@ -28,6 +29,9 @@ export const COMMANDS: Command[] = [
   { id: 'game.bookmark', label: 'Game: Bookmark This Position', key: `${mod}D`, run: () => void Bm.toggleBookmark() },
   { id: 'view.bookmarks', label: 'View: Bookmarks', key: `${mod}${alt}B`, run: () => Bm.openBookmarks() },
   { id: 'game.merge', label: 'Game: Merge Another Game into This One', key: `${mod}${alt}M`, run: () => Mg.openMerge() },
+  { id: 'mask.addGame', label: "Tree Mask: Add This Game's Moves", run: () => void Mk.addGameMoves() },
+  { id: 'mask.open', label: 'Tree Mask: Open…', run: () => void Mk.openMaskFile() },
+  { id: 'mask.saveAs', label: 'Tree Mask: Save As…', run: () => void Mk.saveMaskAs() },
   { id: 'game.crosstable', label: 'Game: Tournament Crosstable', key: `${mod}⇧X`, run: () => X.openCrosstable() },
   { id: 'edit.undo', label: 'Edit: Undo', key: `${mod}Z`, run: () => A.undo() },
   { id: 'edit.redo', label: 'Edit: Redo', key: mod === '⌘' ? '⌘⇧Z' : 'Ctrl+Y', run: () => A.redo() },

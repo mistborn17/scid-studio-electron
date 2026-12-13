@@ -8,6 +8,7 @@ import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, 
 import { puzzleStatus, downloadPuzzles, cancelPuzzleDownload, pickPuzzle, addMyPuzzles, removeMyPuzzle, PickOptions, Puzzle } from './puzzles'
 import { syncLichess, defaultSyncBase } from './lichessSync'
 import { loadRepertoire, saveRepertoire, RepCard } from './repertoire'
+import { loadMask, saveMask, TreeMask } from './mask'
 import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
@@ -125,7 +126,15 @@ function buildMenu() {
         { label: 'Bookmark This Position', accelerator: 'CmdOrCtrl+D', click: cmd('game.bookmark') },
         { label: 'Bookmarks…', accelerator: 'CmdOrCtrl+Alt+B', click: cmd('view.bookmarks') },
         { label: 'Tournament Crosstable', accelerator: 'CmdOrCtrl+Shift+X', click: cmd('game.crosstable') },
-        { label: 'Browse Openings by ECO Code', accelerator: 'CmdOrCtrl+Alt+O', click: cmd('view.eco') }
+        { label: 'Browse Openings by ECO Code', accelerator: 'CmdOrCtrl+Alt+O', click: cmd('view.eco') },
+        {
+          label: 'Tree Mask',
+          submenu: [
+            { label: "Add This Game's Moves", click: cmd('mask.addGame') },
+            { label: 'Open…', click: cmd('mask.open') },
+            { label: 'Save As…', click: cmd('mask.saveAs') }
+          ]
+        }
       ]
     },
     {
@@ -283,6 +292,14 @@ function registerIpc() {
     const r = await dialog.showOpenDialog(win!, { title: 'Choose a UCI engine (e.g. Stockfish)', properties: ['openFile'] })
     return r.canceled ? null : r.filePaths[0]
   })
+  h('dialog:openMask', async () => {
+    const r = await dialog.showOpenDialog(win!, { title: 'Open a tree mask', properties: ['openFile'], filters: [{ name: 'Tree mask', extensions: ['json'] }] })
+    return r.canceled ? null : r.filePaths[0]
+  })
+  h('dialog:saveMask', async () => {
+    const r = await dialog.showSaveDialog(win!, { title: 'Save the tree mask as', defaultPath: 'My tree mask.json', filters: [{ name: 'Tree mask', extensions: ['json'] }] })
+    return r.canceled ? null : r.filePath
+  })
   h('dialog:chooseBook', async () => {
     const r = await dialog.showOpenDialog(win!, { title: 'Choose Polyglot opening books', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Polyglot book', extensions: ['bin'] }] })
     return r.canceled ? [] : r.filePaths
@@ -339,6 +356,8 @@ function registerIpc() {
   h('puzzles:removeMine', (id: string) => removeMyPuzzle(id))
   h('repertoire:load', () => loadRepertoire())
   h('repertoire:save', (cards: RepCard[]) => saveRepertoire(cards))
+  h('mask:load', (file?: string) => loadMask(file || undefined))
+  h('mask:save', (file: string, mask: TreeMask) => saveMask(file, mask))
   h('review:stop', () => { stopEvalPool(); return true })
 
   // Playing against the engine: a third process, so analysis and review keep their own.

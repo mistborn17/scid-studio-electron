@@ -1,5 +1,5 @@
 import { useSyncExternalStore, useRef } from 'react'
-import type { BaseInfo, EngineUpdate, Settings } from './api'
+import type { BaseInfo, EngineUpdate, Settings, TreeMask } from './api'
 import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
@@ -288,6 +288,10 @@ export interface State {
   palette: null | 'commands' | 'games'
   /** The Merge Game dialog, open over the game it merges into. */
   mergeOpen: boolean
+  /** The tree mask in use and its file, once loaded. */
+  mask: { file: string; data: TreeMask } | null
+  /** Show only the moves the mask marks, in the tree. */
+  maskOnly: boolean
   busy: string | null
   /** Practising an endgame: the computer answers with tablebase moves in this game. */
   practice: { tabId: string; color: 'white' | 'black' } | null
@@ -336,6 +340,8 @@ export const initialState = (): State => ({
   toast: null,
   palette: null,
   mergeOpen: false,
+  mask: null,
+  maskOnly: false,
   busy: null,
   practice: null,
   review: { running: false, progress: null, report: null, error: '' },

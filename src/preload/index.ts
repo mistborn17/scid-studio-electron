@@ -44,7 +44,9 @@ const api = {
     openPgn: inv('dialog:openPgn'),
     createBase: inv('dialog:createBase'),
     chooseEngine: inv('dialog:chooseEngine'),
-    chooseBook: inv('dialog:chooseBook')
+    chooseBook: inv('dialog:chooseBook'),
+    openMask: inv('dialog:openMask'),
+    saveMask: inv('dialog:saveMask')
   },
   app: {
     samples: inv('app:samples'),
@@ -70,6 +72,7 @@ const api = {
   review: { evaluate: inv('review:eval'), stop: inv('review:stop'), workers: inv('review:workers') },
   play: { move: inv('play:move'), stop: inv('play:stop') },
   repertoire: { load: inv('repertoire:load'), save: inv('repertoire:save') },
+  mask: { load: inv('mask:load'), save: inv('mask:save') },
   puzzles: {
     status: inv('puzzles:status'),
     download: inv('puzzles:download'),

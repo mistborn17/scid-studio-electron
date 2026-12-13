@@ -24,6 +24,8 @@ export interface Settings {
   listSorts?: Record<string, string>
   /** Saved games and positions, newest first. */
   bookmarks?: Bookmark[]
+  /** The tree mask file in use, when it isn't the default one. */
+  maskFile?: string
 }
 /** How the engine annotates games: search depth, which side, and what to clear first. */
 export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
@@ -77,6 +79,8 @@ interface StudioApi {
     createBase(): Promise<string | null>
     chooseEngine(): Promise<string | null>
     chooseBook(): Promise<string[]>
+    openMask(): Promise<string | null>
+    saveMask(): Promise<string | null>
   }
   app: { samples(): Promise<{ bases: string[]; books: string[] }>; revealFile(p: string): Promise<void>; pendingOpen(): Promise<string[]>; openExternal(url: string): Promise<void> }
   settings: { get(): Promise<Settings>; set(p: Partial<Settings>): Promise<Settings> }
@@ -101,6 +105,7 @@ interface StudioApi {
   }
   play: { move(cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean): Promise<string | null>; stop(): Promise<boolean> }
   repertoire: { load(): Promise<RepCard[]>; save(cards: RepCard[]): Promise<number> }
+  mask: { load(file?: string): Promise<{ file: string; mask: TreeMask }>; save(file: string, mask: TreeMask): Promise<number> }
   puzzles: {
     status(): Promise<{ pack: number; mine: number }>
     download(): Promise<number>
@@ -131,6 +136,11 @@ declare global { interface Window { studio: StudioApi } }
 export const studio: StudioApi = window.studio
 
 /** A game and a position in it, kept to come back to. */
+/** Your marks on a move in the opening tree. */
+export interface MaskMove { mine?: boolean; color?: string; nag?: string; comment?: string }
+export interface MaskPos { comment?: string; moves: Record<string, MaskMove> }
+/** Scid's tree mask: marks and notes on moves and positions, keyed by position. */
+export interface TreeMask { positions: Record<string, MaskPos> }
 export interface Bookmark {
   id: string
   title: string
