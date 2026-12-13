@@ -1,0 +1,54 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+const inv = (ch: string) => (...args: unknown[]) => ipcRenderer.invoke(ch, ...args)
+const on = (ch: string) => (cb: (...args: any[]) => void) => {
+  const fn = (_e: unknown, ...args: any[]) => cb(...args)
+  ipcRenderer.on(ch, fn)
+  return () => { ipcRenderer.removeListener(ch, fn) }
+}
+
+const api = {
+  platform: process.platform,
+  scid: {
+    version: inv('scid:version'),
+    status: inv('scid:status'),
+    bases: inv('scid:bases'),
+    open: inv('scid:open'),
+    create: inv('scid:create'),
+    close: inv('scid:close'),
+    list: inv('scid:list'),
+    filterText: inv('scid:filterText'),
+    game: inv('scid:game'),
+    save: inv('scid:save'),
+    importFile: inv('scid:importFile'),
+    tree: inv('scid:tree')
+  },
+  dialog: {
+    openBase: inv('dialog:openBase'),
+    openPgn: inv('dialog:openPgn'),
+    createBase: inv('dialog:createBase'),
+    chooseEngine: inv('dialog:chooseEngine'),
+    chooseBook: inv('dialog:chooseBook')
+  },
+  app: {
+    samples: inv('app:samples'),
+    revealFile: inv('app:revealFile'),
+    pendingOpen: inv('app:pendingOpen')
+  },
+  settings: { get: inv('settings:get'), set: inv('settings:set') },
+  book: { lookup: inv('book:lookup') },
+  engine: {
+    detect: inv('engine:detect'),
+    analyse: inv('engine:analyse'),
+    stop: inv('engine:stop'),
+    quit: inv('engine:quit'),
+    onUpdate: on('engine:update'),
+    onStopped: on('engine:stopped')
+  },
+  onCommand: on('command'),
+  onOpenPath: on('open-path'),
+  onLog: on('log')
+}
+
+contextBridge.exposeInMainWorld('studio', api)
+export type StudioApi = typeof api

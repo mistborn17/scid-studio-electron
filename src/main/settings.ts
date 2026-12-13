@@ -1,0 +1,48 @@
+import { app } from 'electron'
+import { join } from 'path'
+import { readFileSync, writeFileSync, mkdirSync } from 'fs'
+
+export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
+export interface Settings {
+  engines: EngineConfig[]
+  books: string[]
+  recentBases: string[]
+  openBases: string[]
+  theme: 'dark' | 'light'
+  boardTheme: string
+  pieceSet: string
+  multiPv: number
+  layout: { sidebar: number; panel: number; notation: number }
+}
+
+const defaults: Settings = {
+  engines: [],
+  books: [],
+  recentBases: [],
+  openBases: [],
+  theme: 'dark',
+  boardTheme: 'blue',
+  pieceSet: 'cburnett',
+  multiPv: 3,
+  layout: { sidebar: 300, panel: 220, notation: 380 }
+}
+
+let cache: Settings | undefined
+const file = () => join(app.getPath('userData'), 'settings.json')
+
+export function loadSettings(): Settings {
+  if (cache) return cache
+  try {
+    cache = { ...defaults, ...JSON.parse(readFileSync(file(), 'utf8')) }
+  } catch {
+    cache = { ...defaults }
+  }
+  return cache!
+}
+
+export function saveSettings(patch: Partial<Settings>): Settings {
+  cache = { ...loadSettings(), ...patch }
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  writeFileSync(file(), JSON.stringify(cache, null, 2))
+  return cache
+}

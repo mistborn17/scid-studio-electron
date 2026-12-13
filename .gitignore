@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+build/engine/
+resources/bin/
+resources/tcl8.6/
+*.log
+.DS_Store
+resources/bases/
+resources/books/
+resources/scid.eco
