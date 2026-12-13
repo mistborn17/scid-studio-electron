@@ -20,6 +20,8 @@ import * as R from './prepActions'
 import * as T from './statsActions'
 import { StatsEditor } from './components/StatsEditor'
 import { CleanupEditor } from './components/CleanupEditor'
+import { GuessEditor } from './components/GuessEditor'
+import * as Gu from './guessActions'
 import * as C from './cleanupActions'
 import { PrepEditor } from './components/PrepEditor'
 import { RepertoireEditor } from './components/RepertoireEditor'
@@ -114,6 +116,7 @@ function TitleBar() {
     if (t.kind === 'puzzle') return 'Puzzles'
     if (t.kind === 'prep') return 'Opponent prep'
     if (t.kind === 'stats') return 'Player stats'
+    if (t.kind === 'guess') return 'Guess the move'
     if (t.kind === 'cleanup') return 'Clean up ' + (s.bases.find((b) => b.slot === t.slot)?.name ?? 'database')
     if (t.kind === 'repertoire') return 'My repertoire'
     if (t.kind === 'play') return 'Play the engine'
@@ -159,6 +162,7 @@ function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'setup') return 'Set up position'
   if (t.kind === 'prep') return 'Prep: ' + (getState().prep.player.trim() || 'opponent')
   if (t.kind === 'stats') return 'Stats: ' + (getState().stats.player.trim() || 'player')
+  if (t.kind === 'guess') return 'Guess the move'
   if (t.kind === 'cleanup') return 'Clean up: ' + (bases.find((b) => b.slot === t.slot)?.name ?? 'database')
   const n = t.gameNumber ? ` #${t.gameNumber}` : ''
   return t.model.title() + n
@@ -180,7 +184,7 @@ function EditorArea() {
             onDoubleClick={() => A.pinTab(t.id)}
             title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
           >
-            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : '★'}</span>
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : '★'}</span>
             <span className="tab-label">{tabLabel(t, bases)}</span>
             {t.kind === 'game' && t.dirty
               ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
@@ -201,6 +205,7 @@ function EditorArea() {
         {active?.kind === 'play' && <PlayEditor />}
         {active?.kind === 'setup' && <SetupEditor />}
         {active?.kind === 'stats' && <StatsEditor />}
+        {active?.kind === 'guess' && <GuessEditor />}
         {active?.kind === 'cleanup' && <CleanupEditor key={active.id} tab={active} />}
       </div>
     </div>
@@ -232,6 +237,7 @@ function Welcome() {
           <a onClick={() => R.openPrep()}>Prepare for an opponent…</a>
           <a onClick={() => T.openStats()}>Player stats…</a>
           <a onClick={() => Rep.openRep()}>Train my repertoire</a>
+          <a onClick={() => Gu.openGuess()}>Guess the move</a>
           <a onClick={() => A.openView('learn')}>Learn openings and endgames</a>
           <a onClick={() => A.openView('explorer')}>Connect Lichess</a>
         </div>

@@ -17,4 +17,5 @@ import * as Pl from './playActions'
 import * as Su from './setupActions'
 import * as St from './statsActions'
 import * as C from './cleanupActions'
-;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, getState, setState }
+import * as Gu from './guessActions'
+;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, getState, setState }

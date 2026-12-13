@@ -144,6 +144,7 @@ function buildMenu() {
         { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
         { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') },
         { label: 'Play the Engine', accelerator: 'CmdOrCtrl+Shift+G', click: cmd('play.open') },
+        { label: 'Guess the Move', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('guess.open') },
         { label: 'Player Stats…', accelerator: 'CmdOrCtrl+Shift+A', click: cmd('stats.open') }
       ]
     },

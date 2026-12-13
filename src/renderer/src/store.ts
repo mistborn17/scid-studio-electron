@@ -4,6 +4,7 @@ import type { ReviewReport } from './lib/review'
 import type { PuzzleRun } from './lib/puzzle'
 import type { PrepReport } from './lib/prep'
 import type { StatsReport } from './lib/stats'
+import type { GuessResult } from './lib/guess'
 import type { RepCard, Deviation } from './lib/repertoire'
 import { startSetup, SetupPos } from './lib/setup'
 import { GameModel, MoveNode } from './lib/game'
@@ -31,8 +32,9 @@ export interface StatsTab { kind: 'stats'; id: string; preview: false }
 export interface RepTab { kind: 'repertoire'; id: string; preview: false }
 export interface PlayTab { kind: 'play'; id: string; preview: false }
 export interface SetupTab { kind: 'setup'; id: string; preview: false }
+export interface GuessTab { kind: 'guess'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -89,6 +91,28 @@ export interface PlayState {
   rev: number
   error: string
 }
+export interface GuessState {
+  /** Where the next game comes from: a random master game in a database, or the game you have open. */
+  source: 'base' | 'open'
+  slot?: number
+  minElo: number
+  pick: 'white' | 'black' | 'winner'
+  model: GameModel | null
+  /** The position on the board: the last move played. */
+  node: MoveNode | null
+  side: 'white' | 'black'
+  /** guess: your move; checking: the engine is comparing; reveal: the master's move is shown after a miss; done: the game is over. */
+  status: 'idle' | 'loading' | 'guess' | 'checking' | 'reveal' | 'done'
+  message: string
+  tone: '' | 'good' | 'bad'
+  /** Your last wrong guess, drawn as an arrow while the master's move is shown. */
+  missed: string | null
+  results: GuessResult[]
+  rev: number
+  error: string
+}
+export const initialGuess = (): GuessState => ({ source: 'base', minElo: 2500, pick: 'winner', model: null, node: null, side: 'white', status: 'idle', message: '', tone: '', missed: null, results: [], rev: 0, error: '' })
+
 export const initialPlay = (): PlayState => ({ pick: 'white', level: 3, tc: 'none', engineId: null, model: null, node: null, color: 'white', status: 'idle', message: '', clocks: null, turnStarted: 0, rev: 0, error: '' })
 
 export interface PrepState {
@@ -189,6 +213,7 @@ export interface State {
   puzzle: PuzzleState
   prep: PrepState
   stats: StatsState
+  guess: GuessState
   rep: RepState
   play: PlayState
   setup: SetupState
@@ -225,6 +250,7 @@ export const initialState = (): State => ({
   puzzle: initialPuzzle(),
   prep: initialPrep(),
   stats: initialStats(),
+  guess: initialGuess(),
   rep: initialRep(),
   play: initialPlay(),
   setup: initialSetup(),

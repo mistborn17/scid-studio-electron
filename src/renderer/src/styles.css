@@ -427,3 +427,11 @@ button.danger { color: var(--err); }
 .ctx-menu button:hover { background: var(--accent); color: var(--accent-fg); }
 .ctx-menu button.danger:hover { color: var(--accent-fg); }
 .ctx-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }
+
+/* Guess the move */
+.guess .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.guess .card-value.good { color: var(--pos); }
+.guess-table tr.hit td:nth-child(3) { color: var(--pos); }
+.guess-table tr.miss td:nth-child(3) { color: var(--neg); }
+.guess .card { min-width: 0; padding: 8px 10px; }
+.guess .card-value { font-size: 20px; }
