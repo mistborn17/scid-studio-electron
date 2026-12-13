@@ -132,6 +132,29 @@ Each item notes where the idea comes from. Built roughly in this order.
 | 9 | Database cleanup | Find and remove duplicate games, fix player name spellings, delete games, export to PGN and PDF | Scid vs. Mac, ChessBase | Done |
 | 10 | Guess the move | Play through master games, guess each move, and score against the master's choice and the engine | ChessBase | Done |
 
+### 6.9 Still missing compared with Scid vs. Mac
+
+Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly in order of usefulness.
+
+| # | Feature | What it does | Status |
+|---|---|---|---|
+| 1 | Undo and redo in the game editor | Take back any edit to a game (a deleted line, a comment, a promoted variation) with ⌘Z and ⌘⇧Z | Planned |
+| 2 | Board and piece themes | Pick the board colours and piece set, as Scid vs. Mac and Lichess offer | Planned |
+| 3 | Tournament crosstable | A crosstable for the event of the open game, with scores and performance ratings | Planned |
+| 4 | Game flags | Scid's flags (White opening, Black opening, endgame, tactics, brilliancy, custom) set in the list and used in search | Planned |
+| 5 | Two engines at once | Run a second engine beside the first and compare their lines | Planned |
+| 6 | Novelty finder | Find the first move of the open game that no game in a reference database played | Planned |
+| 7 | ECO browser | Browse the opening classification tree, with how each line scores in the database | Planned |
+| 8 | Bookmarks | Bookmark games and positions to come back to | Planned |
+| 9 | Merge games | Merge another game into the open one as variations | Planned |
+| 10 | Tree mask | Mark moves in the opening tree with your own notes and colours, kept in a mask file | Planned |
+| 11 | Engine tournament | Play engines against each other, with a crosstable | Planned |
+| 12 | Chess960 | Open, play and analyse Chess960 games | Planned |
+| 13 | Opening and player reports | A printable report on an opening or a player, from a database | Planned |
+| 14 | Export to HTML and LaTeX | Games with diagrams for a web page or a printed book | Planned |
+| 15 | Move sounds | Sounds for moves, captures and checks | Planned |
+| 16 | Correspondence chess | Play correspondence games by ICCF's Xfcc or email | Planned |
+
 ## Screenshots
 
 The app as it stands, taken from the running build.
