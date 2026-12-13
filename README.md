@@ -22,7 +22,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 
 - Opens Scid databases and PGN files, and scrolls a list of millions of games smoothly.
 - Quick search by player, event, site or date, and sort the list by any column: date, players, ratings, result, opening, length, event, site or round. Click a column heading, or pick from the Sort menu. Each database remembers its sort, and sorting even 50,000 games takes a few milliseconds.
-- Game editor with the Lichess board, variations, comments and annotation symbols. Click any comment in the move list to change it there, or right-click a move to add a comment before or after it, mark it ! or ?, promote a variation or delete from there. A Save bar shows above the moves whenever the game has unsaved changes (⌘S saves, ⌘⇧S saves as a new game).
+- Game editor with the Lichess board, variations, comments and annotation symbols. Click any comment in the move list to change it there, or right-click a move to add a comment before or after it, mark it ! or ?, promote a variation or delete from there. A Save bar shows above the moves whenever the game has unsaved changes (⌘S saves, ⌘⇧S saves as a new game). ⌘Z and ⌘⇧Z undo and redo any change to the game, up to 200 steps, including a whole engine annotation.
 - Opening tree from your own databases, Polyglot opening books, and the Lichess opening explorer.
 - UCI engines, with Stockfish built in.
 - Command palette (⌘⇧P), go to game (⌘P), dark and light themes.

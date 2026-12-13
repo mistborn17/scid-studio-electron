@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
+import * as H from '../history'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
 import { useStore, GameTab } from '../store'
@@ -76,6 +77,9 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Back (←)" onClick={() => A.nav('prev')}>◀</button>
           <button title="Forward (→)" onClick={() => A.nav('next')}>▶</button>
           <button title="End (End)" onClick={() => A.nav('end')}>⏭</button>
+          <span className="sep" />
+          <button title="Undo (⌘Z)" disabled={!H.canUndo(tab.id)} onClick={() => A.undo()}>↶</button>
+          <button title="Redo (⌘⇧Z)" disabled={!H.canRedo(tab.id)} onClick={() => A.redo()}>↷</button>
           <span className="sep" />
           <button title="Flip board (⌘F)" onClick={() => A.getFlip()}>⇅</button>
           <button title="Promote variation" disabled={!c.parent} onClick={() => A.promoteCursor()}>⤒</button>

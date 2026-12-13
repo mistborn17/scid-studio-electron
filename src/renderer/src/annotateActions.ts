@@ -1,4 +1,5 @@
 import { studio, AnnotateSettings, EngineConfig } from './api'
+import * as H from './history'
 import { getState, setState, updateTab, toast, focusGame, AnnotateState, AnnotateResult, GameTab } from './store'
 import { errText, singleTab, playerGames, refreshBases, bumpLists, openGame, openPgnAt, openModel, batchEngine, batchWorkers } from './actions'
 import { runPool, backwards } from './lib/batch'
@@ -107,6 +108,7 @@ export async function annotateGame(tabId?: string) {
     if (now && now.rev === startRev) {
       const ply = now.cursor.ply
       const cursor = mainline(model).find((n) => n.ply === ply) ?? model.root
+      H.record(now.id, model, cursor)
       updateTab(now.id, { model, cursor, dirty: true, preview: false, rev: now.rev + 1 })
     } else {
       // The game changed or closed while the engine worked, so the annotated copy opens on its own.

@@ -107,7 +107,10 @@ function buildMenu() {
     {
       label: 'Edit',
       submenu: [
-        { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
+        // Undo and redo go to the game unless a text box has the keyboard (see actions.undo).
+        { label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: cmd('edit.undo') },
+        { label: 'Redo', accelerator: isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y', click: cmd('edit.redo') },
+        { type: 'separator' },
         { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
         { type: 'separator' },
         { label: 'Copy FEN', accelerator: 'CmdOrCtrl+Shift+C', click: cmd('pos.copyFen') },

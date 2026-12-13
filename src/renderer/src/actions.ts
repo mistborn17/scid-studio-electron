@@ -1,4 +1,5 @@
 import { runPool, backwards } from './lib/batch'
+import * as H from './history'
 import { studio, EngineConfig } from './api'
 import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
 import { leavePlay } from './playActions'
@@ -145,6 +146,7 @@ export function closeTab(id?: string) {
   }
   const idx = s.tabs.indexOf(t)
   const tabs = s.tabs.filter((x) => x.id !== tid)
+  H.forget(t.id)
   const next = s.activeId === tid ? tabs[Math.min(idx, tabs.length - 1)]?.id ?? null : s.activeId
   setState({ tabs, activeId: next, lastGameId: s.lastGameId === tid ? null : s.lastGameId })
   if (next) activate(next)
@@ -251,8 +253,10 @@ function addGameTab(tab: GameTab) {
   const s = getState()
   // VS Code style preview: a single click replaces the current preview tab.
   const tabs = s.tabs.filter((t) => t.kind !== 'welcome' && !(tab.preview && t.kind === 'game' && t.preview && !t.dirty))
+  for (const t of s.tabs) if (!tabs.includes(t)) H.forget(t.id)
   const at = s.activeId ? tabs.findIndex((t) => t.id === s.activeId) : -1
   tabs.splice(at >= 0 ? at + 1 : tabs.length, 0, tab)
+  H.track(tab.id, tab.model, tab.cursor, tab.dirty)
   setState({ tabs })
   activate(tab.id)
 }
@@ -297,8 +301,27 @@ export function setCursor(node: MoveNode, tabId?: string) {
 }
 
 function changed(t: GameTab, cursor: MoveNode) {
+  H.record(t.id, t.model, cursor)
   updateTab(t.id, { cursor, dirty: true, preview: false, rev: t.rev + 1 })
 }
+
+/** True when the keyboard is in a text box, where undo belongs to the text. */
+function typing() {
+  const el = document.activeElement as HTMLElement | null
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+}
+
+function stepHistory(back: boolean) {
+  if (typing()) { document.execCommand(back ? 'undo' : 'redo'); return }
+  const t = gameTab(); if (!t) return
+  const r = H.step(t.id, back)
+  if (!r) return
+  updateTab(t.id, { model: r.model, cursor: r.cursor, dirty: r.dirty, preview: false, rev: t.rev + 1 })
+}
+
+/** Takes back the last change to the game: a move, comment, symbol, header or engine annotation. */
+export function undo() { stepHistory(true) }
+export function redo() { stepHistory(false) }
 
 export function playUci(uci: string) {
   const t = gameTab(); if (!t) return
@@ -444,6 +467,7 @@ export async function evaluateGame() {
       if (!tab) { setState({ gameEval: null }); return }
       const sign = n.fen.split(' ')[1] === 'w' ? 1 : -1
       n.comment = withEval(n.comment, e.mate != null ? { mate: e.mate * sign } : { cp: (e.scoreCp ?? 0) * sign })
+      H.record(tabId, tab.model, tab.cursor, i > 0) // one undo step for the whole graph
       updateTab(tabId, { dirty: true, preview: false, rev: tab.rev + 1 })
       setState({ gameEval: { tabId, done: ++i, total: todo.length, error: '' } })
     }
@@ -488,6 +512,7 @@ export async function saveGame(asNew = false) {
   }
   try {
     const r = await studio.scid.save(slot, n, t.model.toPgn())
+    H.markSaved(t.id)
     updateTab(t.id, { slot, gameNumber: r.number, dirty: false, preview: false })
     const b = getState().bases.find((x) => x.slot === slot)
     toast(`Saved as game ${r.number} in ${b?.name ?? 'database'}`)

@@ -16,6 +16,8 @@ export interface Command { id: string; label: string; key?: string; run: () => v
 
 export const COMMANDS: Command[] = [
   { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
+  { id: 'edit.undo', label: 'Edit: Undo', key: `${mod}Z`, run: () => A.undo() },
+  { id: 'edit.redo', label: 'Edit: Redo', key: mod === '⌘' ? '⌘⇧Z' : 'Ctrl+Y', run: () => A.redo() },
   { id: 'game.save', label: 'Game: Save', key: `${mod}S`, run: () => A.saveGame() },
   { id: 'game.saveAsNew', label: 'Game: Save As New Game', key: `${mod}⇧S`, run: () => A.saveGame(true) },
   { id: 'base.open', label: 'Database: Open…', key: `${mod}O`, run: () => A.openBaseDialog() },
