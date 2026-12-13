@@ -264,6 +264,7 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .tb-cat { font-size: 11.5px; }
 .lessons { padding: 2px 0 6px; }
 .lesson { padding: 5px 14px 5px 20px; cursor: pointer; }
+.lesson-group { padding: 8px 14px 2px 20px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-dim); }
 .lesson:hover { background: var(--hover, var(--bg3)); }
 .lesson-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .small-form { display: flex; flex-direction: column; gap: 8px; }

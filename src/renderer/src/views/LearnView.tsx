@@ -135,7 +135,8 @@ function Tablebase() {
 function LessonList({ lessons }: { lessons: Lesson[] }) {
   return (
     <div className="lessons">
-      {lessons.map((l) => (
+      {lessons.map((l, i) => [
+        l.group && l.group !== lessons[i - 1]?.group && <div key={`g-${l.group}`} className="lesson-group">{l.group}</div>,
         <div key={l.id} className="lesson" onClick={() => A.openLesson(l)} title="Open the lesson">
           <div className="lesson-title">
             <span className="strong">{l.title}</span>
@@ -143,7 +144,7 @@ function LessonList({ lessons }: { lessons: Lesson[] }) {
           </div>
           <div className="dim small">{l.summary}</div>
         </div>
-      ))}
+      ])}
     </div>
   )
 }

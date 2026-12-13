@@ -9,4 +9,7 @@ it('lessons parse fully', () => {
     console.log(l.id, mainline(m).length - 1, moveTokens.length, m.mainlineEnd().fen)
     expect(mainline(m).length - 1).toBe(moveTokens.length)
   }
+  const ids = [...OPENINGS, ...ENDGAMES].map((l) => l.id)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(OPENINGS.every((l) => l.group)).toBe(true)
 })

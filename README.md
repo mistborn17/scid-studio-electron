@@ -27,7 +27,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - UCI engines, with Stockfish built in.
 - Command palette (⌘⇧P), go to game (⌘P), dark and light themes.
 - **Lichess:** connect your account, pull your games into a database, and pull new ones automatically every 15 minutes.
-- **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, opening and endgame lessons, and free books and courses.
+- **Learn** (⌘⇧K): opening theory from Wikibooks for the position on the board, the Lichess endgame tablebase with practice against perfect play, 35 opening lessons in four families (open games, other answers to 1.e4, queen's pawn openings and flank openings) and 12 endgame lessons, and free books and courses.
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.
 - **Puzzles** (⌘⇧J): puzzles from Lichess online, the free Lichess puzzle set downloaded to your computer, and your own mistakes from game reviews, with hints, a puzzle rating and streaks.
 - **Opponent prep** (⌘⇧U): pull any player's games from Lichess or a database and see their opening tree as White and Black, how they score in each opening, and their worst moves in analysed games.

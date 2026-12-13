@@ -112,7 +112,7 @@ Status: Done, In progress, Planned.
 |---|---|
 | Opening theory from the Wikibooks Chess Opening Theory pages, for the position on the board | Done |
 | Endgame tablebase (up to 7 pieces), with practice against perfect play | Done |
-| Opening and endgame lessons, free books and courses | Done |
+| Opening and endgame lessons (35 openings in four families, 12 endgames), free books and courses | Done |
 | Review the last N games from Lichess or a database: accuracy, mistakes by phase and opening, written feedback | Done |
 | Support tab (Buy Me a Coffee or Ko-fi, and UPI) | Done |
 

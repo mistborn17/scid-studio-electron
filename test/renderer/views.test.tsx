@@ -274,6 +274,11 @@ describe('learn view', () => {
     fireEvent.click(screen.getAllByText('Practise')[0])
     expect(getState().practice).not.toBeNull()
     fireEvent.click(screen.getAllByTitle('Open the lesson')[0])
+    // Openings are listed under their families, each family named once.
+    fireEvent.click(screen.getByText('Opening lessons'))
+    expect(screen.getAllByText("Queen's pawn: 1.d4")).toHaveLength(1)
+    expect(screen.getByText('Flank openings')).toBeTruthy()
+    expect(screen.getByText('Grünfeld Defence')).toBeTruthy()
     fireEvent.click(screen.getByText('Free books'))
     fireEvent.click(screen.getAllByTitle(/^https:/)[0])
     expect(S.app.openExternal).toHaveBeenCalled()
