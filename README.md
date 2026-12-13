@@ -64,13 +64,20 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Annotate with the engine** (⌘⇧H for the open game, or Engine > Annotate Games…): Stockfish searches every move to a set depth and writes the notes the way Lichess and ChessBase do. Each move gets its score as an [%eval] tag, moves that lose winning chances get ?!, ? or ?? with the better move named ("Mistake. Nf3 was best."), and the engine's line is added as a variation ending in its score and depth. The header gets each side's average centipawn loss (WhiteACPL, BlackACPL), the ECO code and opening name, and the engine used. You can annotate only your own moves, leave opening book moves alone, start from a clean game (clock times are kept), or annotate your last N Lichess games or games from a database into a database. Batches run fast: games are analysed side by side (one engine per two cores, up to four), each game from its last move back to its first as Lichess does, and Stockfish installed on your computer is used in place of the built-in one when you have it.
 - **Support** tab for donations.
 
-All ten features planned in [docs/PRD.md](docs/PRD.md) are built. The PRD also has the full plan.
+All the features planned in [docs/PRD.md](docs/PRD.md) are built, apart from an engine options editor and importing broadcasts. The PRD also has the full plan.
 
 ## Install on a Mac with Homebrew
 
 ```sh
 brew tap mistborn17/scid-studio-electron https://github.com/mistborn17/scid-studio-electron
 brew install --cask scid-studio
+```
+
+To update to the latest release:
+
+```sh
+brew update
+brew upgrade --cask scid-studio
 ```
 
 Version 0.2.0 is out on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page, for Apple silicon and Intel Macs. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open. The release build is ready to sign and notarise once an Apple Developer ID is added; see [docs/SIGNING.md](docs/SIGNING.md).
