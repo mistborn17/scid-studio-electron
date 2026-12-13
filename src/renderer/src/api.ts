@@ -1,0 +1,60 @@
+export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; clipbase: boolean }
+export interface TreeRow { san: string; total: number; pct: number; score: number; draws: number; elo: number | null; perf: number | null; year: number | null; eco: string }
+export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
+export interface EngineLine { multipv: number; depth: number; seldepth?: number; scoreCp?: number; mate?: number; nodes?: number; nps?: number; time?: number; pv: string[] }
+export interface EngineUpdate { fen: string; lines: EngineLine[]; engineName: string; running: boolean }
+export interface Settings {
+  engines: EngineConfig[]
+  books: string[]
+  recentBases: string[]
+  openBases: string[]
+  theme: 'dark' | 'light'
+  boardTheme: string
+  pieceSet: string
+  multiPv: number
+  layout: { sidebar: number; panel: number; notation: number }
+}
+
+type Unsub = () => void
+interface StudioApi {
+  platform: string
+  scid: {
+    version(): Promise<string>
+    status(): Promise<{ version: string; error: string }>
+    bases(): Promise<BaseInfo[]>
+    open(path: string, readonly?: boolean): Promise<BaseInfo>
+    create(path: string): Promise<BaseInfo>
+    close(slot: number, path?: string): Promise<boolean>
+    list(slot: number, filter: string, start: number, count: number): Promise<{ filterCount: number; text: string }>
+    filterText(slot: number, text: string): Promise<number>
+    game(slot: number, n: number): Promise<{ number: number; pgn: string }>
+    save(slot: number, n: number, pgn: string): Promise<{ number: number; numGames: number }>
+    importFile(slot: number, path: string): Promise<{ added: number; numGames: number }>
+    tree(slot: number, fen: string, moves: string[]): Promise<TreeRow[]>
+  }
+  dialog: {
+    openBase(): Promise<string[]>
+    openPgn(): Promise<string | null>
+    createBase(): Promise<string | null>
+    chooseEngine(): Promise<string | null>
+    chooseBook(): Promise<string[]>
+  }
+  app: { samples(): Promise<{ bases: string[]; books: string[] }>; revealFile(p: string): Promise<void>; pendingOpen(): Promise<string[]> }
+  settings: { get(): Promise<Settings>; set(p: Partial<Settings>): Promise<Settings> }
+  book: { lookup(path: string, keyHex: string): Promise<{ move: number; weight: number; learn: number }[]> }
+  engine: {
+    detect(): Promise<EngineConfig[]>
+    analyse(cfg: EngineConfig, fen: string, moves: string[], multipv: number): Promise<string>
+    stop(): Promise<boolean>
+    quit(): Promise<boolean>
+    onUpdate(cb: (u: EngineUpdate) => void): Unsub
+    onStopped(cb: () => void): Unsub
+  }
+  onCommand(cb: (id: string) => void): Unsub
+  onOpenPath(cb: (p: string) => void): Unsub
+  onLog(cb: (s: string) => void): Unsub
+}
+
+declare global { interface Window { studio: StudioApi } }
+
+export const studio: StudioApi = window.studio

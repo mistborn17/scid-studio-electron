@@ -1,0 +1,61 @@
+import { getState, setState, activeTab } from './store'
+import * as A from './actions'
+
+const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
+
+export interface Command { id: string; label: string; key?: string; run: () => void }
+
+export const COMMANDS: Command[] = [
+  { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
+  { id: 'game.save', label: 'Game: Save', key: `${mod}S`, run: () => A.saveGame() },
+  { id: 'game.saveAsNew', label: 'Game: Save As New Game', key: `${mod}⇧S`, run: () => A.saveGame(true) },
+  { id: 'base.open', label: 'Database: Open…', key: `${mod}O`, run: () => A.openBaseDialog() },
+  { id: 'base.openPgn', label: 'Database: Open PGN File…', key: `${mod}⇧O`, run: () => A.openBaseDialog() },
+  { id: 'base.create', label: 'Database: New…', run: () => A.createBaseDialog() },
+  { id: 'base.importPgn', label: 'Database: Import PGN File…', run: () => A.importPgnInto() },
+  { id: 'quickOpen', label: 'Go to Game…', key: `${mod}P`, run: () => setState({ palette: 'games' }) },
+  { id: 'board.flip', label: 'Board: Flip', key: `${mod}F`, run: () => A.getFlip() },
+  { id: 'pos.copyFen', label: 'Position: Copy FEN', key: `${mod}⇧C`, run: () => copyFen() },
+  { id: 'pos.copyPgn', label: 'Game: Copy PGN', run: () => copyPgn() },
+  { id: 'pos.paste', label: 'Position: Paste FEN or PGN', key: `${mod}⇧V`, run: () => paste() },
+  { id: 'engine.toggle', label: 'Engine: Start / Stop Analysis', key: `${mod}E`, run: () => A.toggleEngine() },
+  { id: 'engine.add', label: 'Engine: Add Engine…', run: () => A.addEngineDialog() },
+  { id: 'book.add', label: 'Books: Add Opening Book…', run: () => A.addBooksDialog() },
+  { id: 'view.databases', label: 'View: Databases', key: `${mod}⇧D`, run: () => A.openView('databases') },
+  { id: 'view.tree', label: 'View: Opening Tree', key: `${mod}⇧T`, run: () => A.openView('tree') },
+  { id: 'view.books', label: 'View: Opening Books', key: `${mod}⇧B`, run: () => A.openView('books') },
+  { id: 'view.engines', label: 'View: Engines', key: `${mod}⇧E`, run: () => A.openView('engines') },
+  { id: 'toggle.sidebar', label: 'View: Toggle Side Bar', key: `${mod}B`, run: () => setState((s) => ({ sidebar: s.sidebar ? null : 'databases' })) },
+  { id: 'toggle.panel', label: 'View: Toggle Panel', key: `${mod}J`, run: () => setState((s) => ({ panelOpen: !s.panelOpen })) },
+  { id: 'theme.toggle', label: 'Preferences: Toggle Light / Dark Theme', run: () => A.setTheme(getState().settings?.theme === 'light' ? 'dark' : 'light') },
+  { id: 'tab.close', label: 'View: Close Tab', key: `${mod}W`, run: () => A.closeTab() },
+  { id: 'move.delete', label: 'Game: Delete Moves From Here', key: 'Delete', run: () => A.deleteFromCursor() },
+  { id: 'move.promote', label: 'Game: Promote Variation', run: () => A.promoteCursor() }
+]
+
+export function runCommand(id: string) {
+  if (id === 'palette') { setState({ palette: 'commands' }); return }
+  COMMANDS.find((c) => c.id === id)?.run()
+}
+
+async function copyFen() {
+  const t = activeTab()
+  const g = t?.kind === 'game' ? t : undefined
+  if (!g) return
+  await navigator.clipboard.writeText(g.cursor.fen)
+  A.toastInfo('FEN copied')
+}
+
+async function copyPgn() {
+  const t = activeTab()
+  if (t?.kind !== 'game') return
+  await navigator.clipboard.writeText(t.model.toPgn())
+  A.toastInfo('PGN copied')
+}
+
+async function paste() {
+  const text = (await navigator.clipboard.readText()).trim()
+  if (!text) return
+  if (/^[1-8pnbrqkPNBRQK/]+ [wb] /.test(text)) A.newGame(text)
+  else A.loadPgnText(text)
+}

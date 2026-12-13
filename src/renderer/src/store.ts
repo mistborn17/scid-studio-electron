@@ -1,0 +1,125 @@
+import { useSyncExternalStore, useRef } from 'react'
+import type { BaseInfo, EngineUpdate, Settings } from './api'
+import { GameModel, MoveNode } from './lib/game'
+
+export interface GameTab {
+  kind: 'game'
+  id: string
+  model: GameModel
+  cursor: MoveNode
+  slot?: number
+  gameNumber?: number
+  dirty: boolean
+  preview: boolean
+  rev: number
+}
+export interface ListTab { kind: 'list'; id: string; slot: number; filter: string; rev: number; preview: false }
+export interface WelcomeTab { kind: 'welcome'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab
+
+export type SideView = 'databases' | 'tree' | 'books' | 'engines'
+
+export interface State {
+  ready: boolean
+  scidVersion: string
+  scidError: string
+  bases: BaseInfo[]
+  tabs: Tab[]
+  activeId: string | null
+  lastGameId: string | null
+  sidebar: SideView | null
+  panelOpen: boolean
+  panelTab: 'engine' | 'log'
+  settings: Settings | null
+  flipped: boolean
+  engineOn: boolean
+  engineUpdate: EngineUpdate | null
+  engineError: string
+  activeEngine: string | null
+  treeSlot: number | null
+  activeBook: string | null
+  logs: string[]
+  toast: { text: string; kind: 'info' | 'error' } | null
+  palette: null | 'commands' | 'games'
+  busy: string | null
+}
+
+let state: State = {
+  ready: false,
+  scidVersion: '',
+  scidError: '',
+  bases: [],
+  tabs: [{ kind: 'welcome', id: 'welcome', preview: false }],
+  activeId: 'welcome',
+  lastGameId: null,
+  sidebar: 'databases',
+  panelOpen: true,
+  panelTab: 'engine',
+  settings: null,
+  flipped: false,
+  engineOn: false,
+  engineUpdate: null,
+  engineError: '',
+  activeEngine: null,
+  treeSlot: null,
+  activeBook: null,
+  logs: [],
+  toast: null,
+  palette: null,
+  busy: null
+}
+
+const listeners = new Set<() => void>()
+export const getState = () => state
+export function setState(patch: Partial<State> | ((s: State) => Partial<State>)) {
+  const p = typeof patch === 'function' ? patch(state) : patch
+  state = { ...state, ...p }
+  listeners.forEach((l) => l())
+}
+export function subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l) } }
+
+/** Subscribe to a slice of state; re-renders only when the slice changes (shallow for arrays/objects of primitives). */
+export function useStore<T>(sel: (s: State) => T): T {
+  const last = useRef<{ v: T } | null>(null)
+  return useSyncExternalStore(subscribe, () => {
+    const v = sel(state)
+    if (last.current && shallowEq(last.current.v, v)) return last.current.v
+    last.current = { v }
+    return v
+  })
+}
+
+function shallowEq(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const ka = Object.keys(a), kb = Object.keys(b)
+  if (ka.length !== kb.length) return false
+  for (const k of ka) if (!Object.is((a as any)[k], (b as any)[k])) return false
+  return true
+}
+
+export function activeTab(s: State = state): Tab | undefined { return s.tabs.find((t) => t.id === s.activeId) }
+
+/** The game the side panels follow: the active tab if it's a game, else the last game shown. */
+export function focusGame(s: State = state): GameTab | undefined {
+  const a = activeTab(s)
+  if (a?.kind === 'game') return a
+  const g = s.tabs.find((t) => t.id === s.lastGameId)
+  return g?.kind === 'game' ? g : undefined
+}
+
+export function updateTab(id: string, patch: Partial<GameTab> | Partial<ListTab>) {
+  setState((s) => ({ tabs: s.tabs.map((t) => (t.id === id ? ({ ...t, ...patch } as Tab) : t)) }))
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+export function toast(text: string, kind: 'info' | 'error' = 'info') {
+  setState({ toast: { text, kind } })
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => setState({ toast: null }), kind === 'error' ? 6000 : 3000)
+}
+
+export function log(line: string) {
+  setState((s) => ({ logs: [...s.logs.slice(-499), `${new Date().toLocaleTimeString()}  ${line}`] }))
+}

@@ -40,6 +40,26 @@ function createWindow() {
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
   win.on('closed', () => { win = null })
+  if (process.env.STUDIO_SHOT) devScreenshots(win)
+}
+
+/** Development aid: STUDIO_SHOT=out.png [STUDIO_SCRIPT=steps.js] runs renderer steps and saves screenshots. */
+function devScreenshots(w: BrowserWindow) {
+  const { readFileSync, writeFileSync } = require('fs') as typeof import('fs')
+  w.webContents.once('did-finish-load', async () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    await wait(2500)
+    const steps: string[] = process.env.STUDIO_SCRIPT ? readFileSync(process.env.STUDIO_SCRIPT, 'utf8').split('\n// ---\n') : ['']
+    for (let i = 0; i < steps.length; i++) {
+      try { if (steps[i].trim()) { const r = await w.webContents.executeJavaScript(steps[i]); if (typeof r === 'string') console.log('result', i, r) } } catch (e) { console.error('step', i, e) }
+      await wait(Number(process.env.STUDIO_WAIT ?? 1200))
+      const img = await w.webContents.capturePage()
+      const out = process.env.STUDIO_SHOT!.replace(/\.png$/, `-${i}.png`)
+      writeFileSync(out, img.toPNG())
+      console.log('shot', out)
+    }
+    app.quit()
+  })
 }
 
 function buildMenu() {
@@ -134,7 +154,7 @@ function registerIpc() {
     if (path) { const s = loadSettings(); saveSettings({ openBases: s.openBases.filter((p) => p !== path && p !== path.replace(/\.si4$/, '')) }) }
     return true
   })
-  h('scid:list', (slot: number, start: number, count: number) => scid.json(`api::list ${slot} ${start} ${count}`))
+  h('scid:list', (slot: number, filter: string, start: number, count: number) => scid.json(`api::list ${slot} ${tq(filter)} ${start} ${count}`))
   h('scid:filterText', async (slot: number, text: string) => Number(await scid.eval(`api::filterText ${slot} ${tq(text)}`)))
   h('scid:game', (slot: number, n: number) => scid.json(`api::game ${slot} ${n}`))
   h('scid:save', (slot: number, n: number, pgn: string) => scid.json(`api::save ${slot} ${n} ${tq(pgn)}`))

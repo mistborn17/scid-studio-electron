@@ -1,0 +1,13 @@
+import { createRoot } from 'react-dom/client'
+import 'chessground/assets/chessground.base.css'
+import 'chessground/assets/chessground.brown.css'
+import 'chessground/assets/chessground.cburnett.css'
+import './styles.css'
+import { App } from './App'
+
+createRoot(document.getElementById('root')!).render(<App />)
+
+// Handy in DevTools: window.__studio.A.newGame(), window.__studio.getState()
+import * as A from './actions'
+import { getState, setState } from './store'
+;(window as any).__studio = { A, getState, setState }

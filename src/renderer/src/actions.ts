@@ -1,0 +1,398 @@
+import { studio } from './api'
+import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
+import { GameModel, MoveNode } from './lib/game'
+import { baseName } from './lib/format'
+
+let tabSeq = 1
+const newId = (p: string) => `${p}-${tabSeq++}`
+
+// ---------- startup ----------
+export async function init() {
+  const settings = await studio.settings.get()
+  setState({ settings })
+  document.documentElement.dataset.theme = settings.theme
+  try {
+    const v = await studio.scid.version()
+    setState({ scidVersion: v, ready: true })
+    log(`Scid engine ${v} ready`)
+  } catch (e) {
+    const msg = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+    setState({ scidError: msg, ready: true })
+    log(msg)
+  }
+  // Engines: add detected ones the first time.
+  if (!settings.engines.length) {
+    const found = await studio.engine.detect()
+    if (found.length) setState({ settings: await studio.settings.set({ engines: found }) })
+  }
+  // Books: offer Scid's bundled books the first time.
+  const samples = await studio.app.samples()
+  const s2 = getState().settings!
+  if (!s2.books.length && samples.books.length) setState({ settings: await studio.settings.set({ books: samples.books }) })
+  const st = getState().settings!
+  setState({ activeEngine: st.engines[0]?.id ?? null, activeBook: st.books[0] ?? null })
+  // Reopen what was open last time.
+  if (!getState().scidError) {
+    for (const p of st.openBases) await openBase(p, { quiet: true, openList: false })
+    for (const p of await studio.app.pendingOpen()) await openBase(p)
+  }
+}
+
+function errText(e: unknown) {
+  return String((e as Error)?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+}
+
+// ---------- databases ----------
+export async function refreshBases() {
+  try { setState({ bases: await studio.scid.bases() }) } catch (e) { log(errText(e)) }
+}
+
+export async function openBase(path: string, opts: { quiet?: boolean; openList?: boolean } = {}) {
+  const existing = getState().bases.find((b) => b.file === path.replace(/\.(si4)$/i, ''))
+  if (existing) { if (opts.openList !== false) openList(existing.slot); return existing }
+  setState({ busy: `Opening ${baseName(path)}…` })
+  try {
+    const info = await studio.scid.open(path)
+    await refreshBases()
+    if (getState().treeSlot == null) setState({ treeSlot: info.slot })
+    log(`Opened ${info.name} (${info.numGames.toLocaleString()} games)`)
+    if (opts.openList !== false) openList(info.slot)
+    return info
+  } catch (e) {
+    if (!opts.quiet) toast(`Couldn't open ${baseName(path)}: ${errText(e)}`, 'error')
+    log(`Open failed for ${path}: ${errText(e)}`)
+  } finally {
+    setState({ busy: null })
+  }
+}
+
+export async function openBaseDialog() {
+  for (const p of await studio.dialog.openBase()) await openBase(p)
+}
+
+export async function createBaseDialog() {
+  const p = await studio.dialog.createBase()
+  if (!p) return
+  try {
+    const info = await studio.scid.create(p)
+    await refreshBases()
+    openList(info.slot)
+    toast(`Created ${info.name}`)
+  } catch (e) { toast(errText(e), 'error') }
+}
+
+export async function closeBase(slot: number) {
+  const b = getState().bases.find((x) => x.slot === slot)
+  await studio.scid.close(slot, b?.file)
+  setState((s) => ({
+    tabs: s.tabs.filter((t) => !(t.kind === 'list' && t.slot === slot)),
+    treeSlot: s.treeSlot === slot ? null : s.treeSlot
+  }))
+  fixActive()
+  await refreshBases()
+  const first = getState().bases.find((x) => !x.clipbase)
+  if (getState().treeSlot == null && first) setState({ treeSlot: first.slot })
+}
+
+export async function importPgnInto(slot?: number) {
+  const target = slot ?? (activeTab()?.kind === 'list' ? (activeTab() as any).slot : getState().bases.find((b) => !b.clipbase && !b.readOnly)?.slot)
+  if (!target) { toast('Open or create a database first.', 'error'); return }
+  const p = await studio.dialog.openPgn()
+  if (!p) return
+  setState({ busy: `Importing ${baseName(p)}…` })
+  try {
+    const r = await studio.scid.importFile(target, p)
+    toast(`Imported ${r.added.toLocaleString()} games`)
+    await refreshBases()
+    bumpLists(target)
+  } catch (e) { toast(errText(e), 'error') } finally { setState({ busy: null }) }
+}
+
+function bumpLists(slot: number) {
+  setState((s) => ({ tabs: s.tabs.map((t) => (t.kind === 'list' && t.slot === slot ? { ...t, rev: t.rev + 1 } : t)) }))
+}
+
+// ---------- tabs ----------
+export function activate(id: string) {
+  const t = getState().tabs.find((x) => x.id === id)
+  setState({ activeId: id, ...(t?.kind === 'game' ? { lastGameId: id } : {}) })
+}
+
+function fixActive() {
+  const s = getState()
+  if (!s.tabs.find((t) => t.id === s.activeId)) setState({ activeId: s.tabs[s.tabs.length - 1]?.id ?? null })
+}
+
+export function closeTab(id?: string) {
+  const s = getState()
+  const tid = id ?? s.activeId
+  const t = s.tabs.find((x) => x.id === tid)
+  if (!t) return
+  if (t.kind === 'game' && t.dirty && !confirm(`"${t.model.title()}" has unsaved changes. Close it anyway?`)) return
+  const idx = s.tabs.indexOf(t)
+  const tabs = s.tabs.filter((x) => x.id !== tid)
+  const next = s.activeId === tid ? tabs[Math.min(idx, tabs.length - 1)]?.id ?? null : s.activeId
+  setState({ tabs, activeId: next, lastGameId: s.lastGameId === tid ? null : s.lastGameId })
+  if (next) activate(next)
+}
+
+export function openList(slot: number) {
+  const s = getState()
+  const ex = s.tabs.find((t) => t.kind === 'list' && t.slot === slot)
+  if (ex) { activate(ex.id); return }
+  const tab: Tab = { kind: 'list', id: newId('list'), slot, filter: '', rev: 0, preview: false }
+  setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), tab] })
+  activate(tab.id)
+}
+
+function addGameTab(tab: GameTab) {
+  const s = getState()
+  // VS Code style preview: a single click replaces the current preview tab.
+  const tabs = s.tabs.filter((t) => t.kind !== 'welcome' && !(tab.preview && t.kind === 'game' && t.preview && !t.dirty))
+  const at = s.activeId ? tabs.findIndex((t) => t.id === s.activeId) : -1
+  tabs.splice(at >= 0 ? at + 1 : tabs.length, 0, tab)
+  setState({ tabs })
+  activate(tab.id)
+}
+
+export function newGame(fen?: string) {
+  const model = new GameModel(fen)
+  addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, dirty: false, preview: false, rev: 0 })
+}
+
+export async function openGame(slot: number, n: number, preview = false) {
+  const s = getState()
+  const ex = s.tabs.find((t) => t.kind === 'game' && t.slot === slot && t.gameNumber === n) as GameTab | undefined
+  if (ex) { if (!preview && ex.preview) updateTab(ex.id, { preview: false }); activate(ex.id); return }
+  try {
+    const g = await studio.scid.game(slot, n)
+    const model = GameModel.fromPgn(g.pgn)
+    addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, slot, gameNumber: n, dirty: false, preview, rev: 0 })
+  } catch (e) { toast(`Couldn't load game ${n}: ${errText(e)}`, 'error') }
+}
+
+export function pinTab(id: string) { updateTab(id, { preview: false }) }
+
+export function loadPgnText(text: string) {
+  const model = GameModel.fromPgn(text)
+  addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.mainlineEnd(), dirty: true, preview: false, rev: 0 })
+}
+
+// ---------- game editing ----------
+function gameTab(): GameTab | undefined { return focusGame() }
+
+export function setCursor(node: MoveNode, tabId?: string) {
+  const t = tabId ? (getState().tabs.find((x) => x.id === tabId) as GameTab) : gameTab()
+  if (!t || t.cursor === node) return
+  updateTab(t.id, { cursor: node })
+}
+
+function changed(t: GameTab, cursor: MoveNode) {
+  updateTab(t.id, { cursor, dirty: true, preview: false, rev: t.rev + 1 })
+}
+
+export function playUci(uci: string) {
+  const t = gameTab(); if (!t) return
+  const before = t.cursor.children.length
+  const n = t.model.playUci(t.cursor, uci)
+  if (!n) return
+  if (t.cursor.children.length === before) setCursor(n, t.id)
+  else changed(t, n)
+}
+
+export function playSan(san: string) {
+  const t = gameTab(); if (!t) return
+  const before = t.cursor.children.length
+  const n = t.model.playSan(t.cursor, san)
+  if (!n) return
+  if (t.cursor.children.length === before) setCursor(n, t.id)
+  else changed(t, n)
+}
+
+/** Plays a line of UCI moves from the current position (used for engine lines). */
+export function playUciLine(ucis: string[]) {
+  const t = gameTab(); if (!t) return
+  let cur = t.cursor
+  let grew = false
+  for (const u of ucis) {
+    const before = cur.children.length
+    const n = t.model.playUci(cur, u)
+    if (!n) break
+    if (cur.children.length !== before) grew = true
+    cur = n
+  }
+  if (grew) changed(t, cur)
+  else setCursor(cur, t.id)
+}
+
+export function boardMove(orig: string, dest: string, promotion?: string) {
+  const t = gameTab(); if (!t) return
+  const before = t.cursor.children.length
+  const n = t.model.playUci(t.cursor, orig + dest + (promotion ?? ''))
+  if (!n) return
+  if (t.cursor.children.length === before) setCursor(n, t.id)
+  else changed(t, n)
+}
+
+export function nav(dir: 'prev' | 'next' | 'start' | 'end' | 'up' | 'down') {
+  const t = gameTab(); if (!t) return
+  const c = t.cursor
+  let n: MoveNode | null = c
+  switch (dir) {
+    case 'prev': n = c.parent; break
+    case 'next': n = c.children[0] ?? null; break
+    case 'start': n = t.model.root; break
+    case 'end': n = t.model.mainlineEnd(c); break
+    case 'up': case 'down': {
+      // switch to the previous/next sibling variation at this move
+      const p = c.parent; if (!p) return
+      const i = p.children.indexOf(c)
+      n = p.children[(i + (dir === 'down' ? 1 : -1) + p.children.length) % p.children.length]
+      break
+    }
+  }
+  if (n) setCursor(n, t.id)
+}
+
+export function deleteFromCursor() {
+  const t = gameTab(); if (!t || !t.cursor.parent) return
+  changed(t, t.model.deleteFrom(t.cursor))
+}
+
+export function promoteCursor() {
+  const t = gameTab(); if (!t) return
+  t.model.promote(t.cursor)
+  changed(t, t.cursor)
+}
+
+export function setComment(text: string) {
+  const t = gameTab(); if (!t) return
+  if (t.cursor === t.model.root) t.model.gameComment = text
+  else t.cursor.comment = text
+  changed(t, t.cursor)
+}
+
+export function toggleNag(nag: number) {
+  const t = gameTab(); if (!t || !t.cursor.parent) return
+  const c = t.cursor
+  const moveNags = [1, 2, 3, 4, 5, 6]
+  if (c.nags.includes(nag)) c.nags = c.nags.filter((x) => x !== nag)
+  else c.nags = [...c.nags.filter((x) => !(moveNags.includes(nag) && moveNags.includes(x))), nag]
+  changed(t, c)
+}
+
+export function setHeader(key: string, value: string) {
+  const t = gameTab(); if (!t) return
+  t.model.headers.set(key, value)
+  changed(t, t.cursor)
+}
+
+export async function saveGame(asNew = false) {
+  const t = gameTab()
+  if (!t) return
+  let slot = t.slot
+  let n = asNew ? 0 : t.gameNumber ?? 0
+  const writable = getState().bases.filter((b) => !b.readOnly)
+  if (slot == null || getState().bases.find((b) => b.slot === slot)?.readOnly) {
+    const target = writable.find((b) => !b.clipbase) ?? writable[0]
+    if (!target) { toast('Open or create a database to save into.', 'error'); return }
+    slot = target.slot
+    n = 0
+  }
+  try {
+    const r = await studio.scid.save(slot, n, t.model.toPgn())
+    updateTab(t.id, { slot, gameNumber: r.number, dirty: false, preview: false })
+    const b = getState().bases.find((x) => x.slot === slot)
+    toast(`Saved as game ${r.number} in ${b?.name ?? 'database'}`)
+    await refreshBases()
+    bumpLists(slot)
+  } catch (e) { toast(`Save failed: ${errText(e)}`, 'error') }
+}
+
+// ---------- layout ----------
+export function showView(v: SideView) {
+  const s = getState()
+  setState({ sidebar: s.sidebar === v ? null : v })
+}
+export function openView(v: SideView) { setState({ sidebar: v }) }
+
+export async function setTheme(theme: 'dark' | 'light') {
+  document.documentElement.dataset.theme = theme
+  setState({ settings: await studio.settings.set({ theme }) })
+}
+
+export async function saveLayout(patch: Partial<NonNullable<ReturnType<typeof getState>['settings']>['layout']>) {
+  const s = getState().settings
+  if (!s) return
+  const layout = { ...s.layout, ...patch }
+  setState({ settings: { ...s, layout } })
+  clearTimeout(layoutTimer)
+  layoutTimer = setTimeout(() => studio.settings.set({ layout }), 400)
+}
+let layoutTimer: ReturnType<typeof setTimeout> | undefined
+
+// ---------- engines ----------
+export async function addEngineDialog() {
+  const p = await studio.dialog.chooseEngine()
+  if (!p) return
+  const s = getState().settings!
+  const name = p.split(/[\\/]/).pop()!.replace(/\.exe$/i, '')
+  const cfg = { id: `e${Date.now()}`, name, path: p }
+  setState({ settings: await studio.settings.set({ engines: [...s.engines, cfg] }), activeEngine: cfg.id })
+  openView('engines')
+}
+
+export async function removeEngine(id: string) {
+  const s = getState().settings!
+  const engines = s.engines.filter((e) => e.id !== id)
+  if (getState().activeEngine === id) { await stopEngine(); setState({ activeEngine: engines[0]?.id ?? null }) }
+  setState({ settings: await studio.settings.set({ engines }) })
+}
+
+export async function setMultiPv(n: number) {
+  const v = Math.max(1, Math.min(8, n))
+  setState({ settings: await studio.settings.set({ multiPv: v }) })
+}
+
+export function toggleEngine() {
+  if (getState().engineOn) stopEngine()
+  else startEngine()
+}
+
+export function startEngine() {
+  const s = getState()
+  if (!s.settings?.engines.length) { toast('Add a UCI engine such as Stockfish first.', 'error'); openView('engines'); return }
+  setState({ engineOn: true, panelOpen: true, panelTab: 'engine', engineError: '' })
+}
+
+export async function stopEngine() {
+  setState({ engineOn: false })
+  await studio.engine.stop()
+}
+
+// ---------- books ----------
+export async function addBooksDialog() {
+  const ps = await studio.dialog.chooseBook()
+  if (!ps.length) return
+  const s = getState().settings!
+  const books = [...s.books, ...ps.filter((p) => !s.books.includes(p))]
+  setState({ settings: await studio.settings.set({ books }), activeBook: ps[0] })
+}
+
+export async function removeBook(p: string) {
+  const s = getState().settings!
+  const books = s.books.filter((b) => b !== p)
+  setState({ settings: await studio.settings.set({ books }), activeBook: getState().activeBook === p ? books[0] ?? null : getState().activeBook })
+}
+
+export { errText }
+
+export function getFlip() { setState((s) => ({ flipped: !s.flipped })) }
+
+export function resizeLayout(key: 'sidebar' | 'panel' | 'notation', delta: number, min: number, max: number) {
+  const s = getState().settings
+  if (!s) return
+  saveLayout({ [key]: Math.max(min, Math.min(max, s.layout[key] + delta)) })
+}
+
+export function toastInfo(t: string) { toast(t) }

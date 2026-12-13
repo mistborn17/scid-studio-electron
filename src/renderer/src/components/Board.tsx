@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react'
+import { Chessground } from 'chessground'
+import type { Api } from 'chessground/api'
+import type { Key, Dests } from 'chessground/types'
+import type { DrawShape } from 'chessground/draw'
+import { chessgroundDests } from 'chessops/compat'
+import { positionFromFen } from '../lib/game'
+
+interface Props {
+  fen: string
+  lastMove?: string
+  check: boolean
+  orientation: 'white' | 'black'
+  shapes?: DrawShape[]
+  onMove: (orig: string, dest: string, promotion?: string) => void
+}
+
+/** Lichess's board (chessground): instant drag and click moves, premove-free analysis mode. */
+export function Board({ fen, lastMove, check, orientation, shapes, onMove }: Props) {
+  const el = useRef<HTMLDivElement>(null)
+  const api = useRef<Api | null>(null)
+  const moveRef = useRef(onMove)
+  moveRef.current = onMove
+  const [promo, setPromo] = useState<{ orig: string; dest: string; color: 'white' | 'black' } | null>(null)
+
+  useEffect(() => {
+    api.current = Chessground(el.current!, {
+      animation: { enabled: true, duration: 120 },
+      highlight: { lastMove: true, check: true },
+      movable: { free: false, showDests: true, events: {} },
+      premovable: { enabled: false },
+      draggable: { enabled: true, showGhost: true },
+      drawable: { enabled: true, defaultSnapToValidMove: true },
+      coordinates: true
+    })
+    return () => api.current?.destroy()
+  }, [])
+
+  useEffect(() => {
+    const pos = positionFromFen(fen)
+    const turn = pos.turn
+    const dests = chessgroundDests(pos) as Dests
+    const lm = lastMove ? ([lastMove.slice(0, 2), lastMove.slice(2, 4)] as Key[]) : undefined
+    api.current?.set({
+      fen,
+      turnColor: turn,
+      orientation,
+      check: check ? turn : false,
+      lastMove: lm,
+      movable: {
+        color: turn,
+        dests,
+        events: {
+          after: (orig: Key, dest: Key) => {
+            const piece = pos.board.get(parseSq(orig))
+            const destRank = dest[1]
+            if (piece?.role === 'pawn' && (destRank === '8' || destRank === '1')) {
+              setPromo({ orig, dest, color: turn })
+              return
+            }
+            moveRef.current(orig, dest)
+          }
+        }
+      }
+    })
+    setPromo(null)
+  }, [fen, lastMove, check, orientation])
+
+  useEffect(() => { api.current?.setAutoShapes(shapes ?? []) }, [shapes])
+
+  const pick = (role: string) => {
+    if (!promo) return
+    moveRef.current(promo.orig, promo.dest, role)
+    setPromo(null)
+  }
+
+  return (
+    <div className="board-wrap">
+      <div ref={el} className="cg-board-host" />
+      {promo && (
+        <div className="promo" onClick={() => { setPromo(null); api.current?.set({ fen }) }}>
+          <div className="promo-choices cg-wrap" onClick={(e) => e.stopPropagation()}>
+            {(['q', 'r', 'b', 'n'] as const).map((r) => (
+              <button key={r} className="promo-btn" onClick={() => pick(r)} title={({ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' } as const)[r]}>
+                {/* @ts-expect-error custom element styled by chessground's piece set */}
+                <piece class={`${promo.color} ${({ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' } as const)[r]}`} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function parseSq(k: string): number {
+  return (k.charCodeAt(1) - 49) * 8 + (k.charCodeAt(0) - 97)
+}

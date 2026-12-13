@@ -1,0 +1,120 @@
+import { useMemo, useState, useEffect } from 'react'
+import type { DrawShape } from 'chessground/draw'
+import type { Key } from 'chessground/types'
+import { useStore, GameTab } from '../store'
+import { Board } from './Board'
+import { Notation } from './Notation'
+import { EvalBar } from './EvalBar'
+import { Splitter } from './Splitter'
+import * as A from '../actions'
+import { prettyResult } from '../lib/format'
+
+const NAG_BUTTONS: [number, string, string][] = [
+  [1, '!', 'Good move'], [2, '?', 'Mistake'], [3, '!!', 'Brilliant move'], [4, '??', 'Blunder'], [5, '!?', 'Interesting move'], [6, '?!', 'Dubious move']
+]
+
+export function GameEditor({ tab }: { tab: GameTab }) {
+  const flipped = useStore((s) => s.flipped)
+  const notationW = useStore((s) => s.settings?.layout.notation ?? 380)
+  const update = useStore((s) => (s.engineOn ? s.engineUpdate : null))
+  const c = tab.cursor
+  const whiteToMove = c.fen.split(' ')[1] === 'w'
+  const lines = update && update.fen === c.fen ? update.lines : []
+
+  const shapes = useMemo<DrawShape[]>(() => lines.slice(0, 3).filter((l) => l.pv[0]).map((l, i) => ({
+    orig: l.pv[0].slice(0, 2) as Key,
+    dest: l.pv[0].slice(2, 4) as Key,
+    brush: i === 0 ? 'paleBlue' : 'paleGrey',
+    modifiers: { lineWidth: i === 0 ? 12 : 7 }
+  })), [lines])
+
+  const h = tab.model.headers
+  const welo = h.get('WhiteElo'), belo = h.get('BlackElo')
+
+  return (
+    <div className="game-editor">
+      <div className="board-col">
+        <EvalBar line={lines[0]} whiteToMove={whiteToMove} flipped={flipped} />
+        <div className="board-square">
+          <Board
+            fen={c.fen}
+            lastMove={c.uci || undefined}
+            check={c.check}
+            orientation={flipped ? 'black' : 'white'}
+            shapes={shapes}
+            onMove={(o, d, p) => A.boardMove(o, d, p)}
+          />
+        </div>
+      </div>
+      <Splitter dir="x" reverse onResize={(dx) => A.resizeLayout('notation', dx, 260, 800)} />
+      <div className="notation-col" style={{ width: notationW }}>
+        <div className="game-head">
+          <div className="players">
+            <span className="pl"><span className="dot white" />{h.get('White') || '?'}{welo && welo !== '0' ? <em> {welo}</em> : null}</span>
+            <span className="res">{prettyResult(h.get('Result')) || '*'}</span>
+            <span className="pl"><span className="dot black" />{h.get('Black') || '?'}{belo && belo !== '0' ? <em> {belo}</em> : null}</span>
+          </div>
+          <div className="meta">{[h.get('Event'), h.get('Site'), h.get('Date'), h.get('ECO')].filter((x) => x && x !== '?' && !/^\?+[.?]*$/.test(x)).join(' · ')}</div>
+        </div>
+        <Notation model={tab.model} rev={tab.rev} cursorId={c.id} tabId={tab.id} />
+        <div className="toolbar">
+          <button title="Start (Home)" onClick={() => A.nav('start')}>⏮</button>
+          <button title="Back (←)" onClick={() => A.nav('prev')}>◀</button>
+          <button title="Forward (→)" onClick={() => A.nav('next')}>▶</button>
+          <button title="End (End)" onClick={() => A.nav('end')}>⏭</button>
+          <span className="sep" />
+          <button title="Flip board (⌘F)" onClick={() => A.getFlip()}>⇅</button>
+          <button title="Promote variation" disabled={!c.parent} onClick={() => A.promoteCursor()}>⤒</button>
+          <button title="Delete from here (Delete)" disabled={!c.parent} onClick={() => A.deleteFromCursor()}>✕</button>
+          <span className="sep" />
+          {NAG_BUTTONS.map(([n, s, t]) => (
+            <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>
+          ))}
+        </div>
+        <CommentBox key={`${tab.id}-${c.id}`} initial={c.parent ? c.comment : tab.model.gameComment} label={c.parent ? `Comment after ${c.san}` : 'Game comment'} />
+        <HeaderEditor tab={tab} />
+      </div>
+    </div>
+  )
+}
+
+function CommentBox({ initial, label }: { initial: string; label: string }) {
+  const [v, setV] = useState(initial)
+  useEffect(() => setV(initial), [initial])
+  return (
+    <textarea
+      className="comment-box"
+      placeholder={label}
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => { if (v !== initial) A.setComment(v) }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) (e.target as HTMLTextAreaElement).blur(); e.stopPropagation() }}
+      rows={2}
+    />
+  )
+}
+
+const HEADER_FIELDS = ['White', 'Black', 'WhiteElo', 'BlackElo', 'Event', 'Site', 'Date', 'Round', 'Result', 'ECO']
+
+function HeaderEditor({ tab }: { tab: GameTab }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="header-editor" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>Game details</summary>
+      {open && (
+        <div className="fields">
+          {HEADER_FIELDS.map((k) => (
+            <label key={k}>
+              <span>{k}</span>
+              {k === 'Result'
+                ? <select value={tab.model.headers.get(k) ?? '*'} onChange={(e) => A.setHeader(k, e.target.value)}>
+                    {['*', '1-0', '0-1', '1/2-1/2'].map((r) => <option key={r}>{r}</option>)}
+                  </select>
+                : <input defaultValue={tab.model.headers.get(k) ?? ''} onBlur={(e) => { if (e.target.value !== (tab.model.headers.get(k) ?? '')) A.setHeader(k, e.target.value) }} onKeyDown={(e) => e.stopPropagation()} />}
+            </label>
+          ))}
+        </div>
+      )}
+    </details>
+  )
+}

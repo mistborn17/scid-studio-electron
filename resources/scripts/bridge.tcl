@@ -82,27 +82,35 @@ namespace eval api {
     sc_base switch $slot
     sc_base close
     catch {unset names($slot)}
+    variable filters; catch {unset filters($slot)}
     return true
   }
 
   # Game list rows: one line per game, fields separated by TAB.
   # Fields: number white black result date event moves whiteElo blackElo eco site round flags
-  proc list {slot start count} {
+  variable filters
+  array set filters {}
+
+  # Applies a text filter to a base unless it is already in place.
+  proc applyFilter {slot text} {
+    variable filters
     sc_base switch $slot
+    if {[info exists filters($slot)] && $filters($slot) eq $text} return
+    sc_filter reset
+    if {$text ne ""} { sc_filter textfilter 1 $text }
+    set filters($slot) $text
+  }
+
+  proc list {slot filter start count} {
+    applyFilter $slot $filter
     set fmt "g*\tw*\tb*\tr*\td*\te*\tm*\tW*\tB*\to*\ts*\tn*\tf*\n"
     return [json::obj filterCount [sc_filter count] text [json::str [sc_game list $start $count $fmt]]]
   }
 
   proc filterText {slot text} {
-    sc_base switch $slot
-    sc_filter reset
-    if {$text ne ""} { sc_filter textfilter 1 $text }
-    return [sc_filter count]
-  }
-
-  proc filterReset {slot} {
-    sc_base switch $slot
-    sc_filter reset
+    variable filters
+    catch {unset filters($slot)}
+    applyFilter $slot $text
     return [sc_filter count]
   }
 
@@ -120,6 +128,7 @@ namespace eval api {
     sc_game new
     sc_game import $pgn
     sc_game save $gnum
+    variable filters; catch {unset filters($slot)}
     set n [expr {$gnum == 0 ? [sc_base numGames] : $gnum}]
     return [json::obj number $n numGames [sc_base numGames]]
   }
@@ -128,7 +137,7 @@ namespace eval api {
     sc_base switch $slot
     set before [sc_base numGames]
     sc_base import file $path
-    sc_filter reset
+    variable filters; catch {unset filters($slot)}
     return [json::obj added [expr {[sc_base numGames] - $before}] numGames [sc_base numGames]]
   }
 
@@ -144,6 +153,8 @@ namespace eval api {
     foreach r $rows {
       # n san total pct score draws avElo perf avYear eco
       lassign $r n san total pct score draws elo perf year eco
+      # skip the totals row, which has no move
+      if {![string is integer -strict $n] || [string is integer -strict $san] || [string match *% $san]} continue
       lappend out [json::obj san [json::str $san] total [json::num $total] pct [json::num $pct] \
         score [json::num $score] draws [json::num [string trimright $draws %]] \
         elo [json::num $elo] perf [json::num $perf] year [json::num $year] eco [json::str $eco]]

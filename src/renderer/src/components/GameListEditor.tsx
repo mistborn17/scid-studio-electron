@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { studio } from '../api'
+import { useStore, ListTab, updateTab } from '../store'
+import * as A from '../actions'
+
+interface Row { n: number; white: string; black: string; result: string; date: string; event: string; moves: string; welo: string; belo: string; eco: string; site: string; round: string }
+
+const PAGE = 200
+const COLS: { key: keyof Row; label: string; w: number; align?: 'right' | 'center' }[] = [
+  { key: 'n', label: '#', w: 72, align: 'right' },
+  { key: 'white', label: 'White', w: 180 },
+  { key: 'welo', label: 'Elo', w: 52, align: 'right' },
+  { key: 'black', label: 'Black', w: 180 },
+  { key: 'belo', label: 'Elo', w: 52, align: 'right' },
+  { key: 'result', label: 'Result', w: 64, align: 'center' },
+  { key: 'moves', label: 'Moves', w: 58, align: 'right' },
+  { key: 'eco', label: 'ECO', w: 52 },
+  { key: 'date', label: 'Date', w: 96 },
+  { key: 'event', label: 'Event', w: 200 },
+  { key: 'site', label: 'Site', w: 160 },
+  { key: 'round', label: 'Round', w: 60 }
+]
+
+const RESULTS: Record<string, string> = { '=-=': '½-½', '1-0': '1-0', '0-1': '0-1', '*': '*' }
+
+function parseRows(text: string): Row[] {
+  const out: Row[] = []
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue
+    const f = line.split('\t').map((x) => x.trim())
+    out.push({ n: Number(f[0]), white: f[1], black: f[2], result: RESULTS[f[3]] ?? f[3], date: f[4], event: f[5], moves: f[6], welo: f[7], belo: f[8], eco: f[9], site: f[10], round: f[11] })
+  }
+  return out
+}
+
+/** Virtualized game list: only visible rows are fetched (200 at a time) and drawn. */
+export function GameListEditor({ tab }: { tab: ListTab }) {
+  const base = useStore((s) => s.bases.find((b) => b.slot === tab.slot))
+  const [count, setCount] = useState(0)
+  const [selected, setSelected] = useState(0)
+  const [query, setQuery] = useState(tab.filter)
+  const pages = useRef(new Map<number, Row[] | 'loading'>())
+  const [, force] = useState(0)
+  const gen = useRef(0)
+  const scroller = useRef<HTMLDivElement>(null)
+
+  const reset = useCallback(async (filter: string) => {
+    const g = ++gen.current
+    pages.current.clear()
+    const c = await studio.scid.filterText(tab.slot, filter)
+    if (g !== gen.current) return
+    setCount(c)
+    setSelected(0)
+    force((x) => x + 1)
+  }, [tab.slot])
+
+  useEffect(() => { reset(tab.filter) }, [tab.rev, tab.filter, reset])
+
+  // Debounced search as you type.
+  useEffect(() => {
+    if (query === tab.filter) return
+    const t = setTimeout(() => updateTab(tab.id, { filter: query }), 180)
+    return () => clearTimeout(t)
+  }, [query, tab.filter, tab.id])
+
+  const v = useVirtualizer({ count, getScrollElement: () => scroller.current, estimateSize: () => 24, overscan: 20 })
+
+  const rowAt = (i: number): Row | undefined => {
+    const p = Math.floor(i / PAGE)
+    const page = pages.current.get(p)
+    if (page === undefined) {
+      pages.current.set(p, 'loading')
+      const g = gen.current
+      ;(async () => {
+        // The engine keeps one filter per base; passing ours re-applies it if another view changed it.
+        const r = await studio.scid.list(tab.slot, tab.filter, p * PAGE + 1, PAGE)
+        if (g !== gen.current) return
+        pages.current.set(p, parseRows(r.text))
+        force((x) => x + 1)
+      })()
+      return undefined
+    }
+    return page === 'loading' ? undefined : page[i % PAGE]
+  }
+
+  const open = (i: number, preview: boolean) => {
+    const r = rowAt(i)
+    if (r) A.openGame(tab.slot, r.n, preview)
+  }
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const n = Math.max(0, Math.min(count - 1, selected + (e.key === 'ArrowDown' ? 1 : -1)))
+      setSelected(n)
+      v.scrollToIndex(n)
+    } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+      e.preventDefault()
+      const n = Math.max(0, Math.min(count - 1, selected + (e.key === 'PageDown' ? 25 : -25)))
+      setSelected(n); v.scrollToIndex(n)
+    } else if (e.key === 'Enter') {
+      open(selected, false)
+    } else if (e.key === ' ') {
+      e.preventDefault(); open(selected, true)
+    }
+    e.stopPropagation()
+  }
+
+  if (!base) return <div className="empty-hint pad">This database is closed.</div>
+  const totalW = COLS.reduce((a, c) => a + c.w, 0)
+
+  return (
+    <div className="game-list">
+      <div className="list-bar">
+        <input
+          className="search"
+          placeholder={`Search ${base.numGames.toLocaleString()} games by player, event, site or date`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); scroller.current?.focus() } e.stopPropagation() }}
+        />
+        <span className="count">{count.toLocaleString()} {count === 1 ? 'game' : 'games'}{query ? ` of ${base.numGames.toLocaleString()}` : ''}</span>
+        <button onClick={() => A.newGame()} title="New game (⌘N)">New game</button>
+        {!base.readOnly && <button onClick={() => A.importPgnInto(tab.slot)}>Import PGN…</button>}
+      </div>
+      <div className="list-scroll" ref={scroller} tabIndex={0} onKeyDown={onKey}>
+        <div className="list-head" style={{ width: totalW }}>
+          {COLS.map((c) => <div key={c.label + c.key} className="cell" style={{ width: c.w, textAlign: c.align }}>{c.label}</div>)}
+        </div>
+        <div style={{ height: v.getTotalSize(), width: totalW, position: 'relative' }}>
+          {v.getVirtualItems().map((it) => {
+            const r = rowAt(it.index)
+            return (
+              <div
+                key={it.key}
+                className={'list-row' + (it.index === selected ? ' sel' : '') + (it.index % 2 ? ' odd' : '')}
+                style={{ transform: `translateY(${it.start}px)`, height: it.size }}
+                onClick={() => { setSelected(it.index); open(it.index, true) }}
+                onDoubleClick={() => open(it.index, false)}
+              >
+                {r ? COLS.map((c) => (
+                  <div key={c.label + c.key} className={'cell' + (c.key === 'result' ? ' res' : '')} style={{ width: c.w, textAlign: c.align }}>
+                    {String(r[c.key] ?? '').replace(/^\?+$/, '').replace(/\.\?\?/g, '')}
+                  </div>
+                )) : <div className="cell loading" style={{ width: totalW }}>…</div>}
+              </div>
+            )
+          })}
+        </div>
+        {count === 0 && <div className="empty-hint pad">{query ? 'No games match.' : 'This database has no games yet. Import a PGN file or save a game into it.'}</div>}
+      </div>
+    </div>
+  )
+}

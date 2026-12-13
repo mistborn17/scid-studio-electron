@@ -1,0 +1,266 @@
+import { useEffect } from 'react'
+import { studio } from './api'
+import { useStore, setState, getState, focusGame, activeTab, Tab, SideView, log } from './store'
+import { GameEditor } from './components/GameEditor'
+import { GameListEditor } from './components/GameListEditor'
+import { Panel } from './components/Panel'
+import { Splitter } from './components/Splitter'
+import { CommandPalette } from './components/CommandPalette'
+import { DatabasesView } from './views/DatabasesView'
+import { TreeView } from './views/TreeView'
+import { BooksView } from './views/BooksView'
+import { EnginesView } from './views/EnginesView'
+import { runCommand } from './commands'
+import { baseName } from './lib/format'
+import * as A from './actions'
+import { Icon } from './components/Icons'
+
+const VIEWS: { id: SideView; title: string }[] = [
+  { id: 'databases', title: 'Databases (⌘⇧D)' },
+  { id: 'tree', title: 'Opening Tree (⌘⇧T)' },
+  { id: 'books', title: 'Opening Books (⌘⇧B)' },
+  { id: 'engines', title: 'Engines (⌘⇧E)' }
+]
+const VIEW_TITLES: Record<SideView, string> = { databases: 'DATABASES', tree: 'OPENING TREE', books: 'OPENING BOOKS', engines: 'ENGINES' }
+
+export function App() {
+  useEffect(() => {
+    A.init()
+    const offs = [
+      studio.onCommand(runCommand),
+      studio.onOpenPath((p) => A.openBase(p)),
+      studio.onLog((s) => log(s.trim())),
+      studio.engine.onUpdate((u) => setState({ engineUpdate: u })),
+      studio.engine.onStopped(() => setState({ engineOn: false }))
+    ]
+    window.addEventListener('keydown', onKey)
+    return () => { offs.forEach((o) => o()); window.removeEventListener('keydown', onKey) }
+  }, [])
+  useEngineFollower()
+
+  const sidebar = useStore((s) => s.sidebar)
+  const panelOpen = useStore((s) => s.panelOpen)
+  const layout = useStore((s) => s.settings?.layout)
+  const isMac = studio.platform === 'darwin'
+
+  return (
+    <div className={'workbench' + (isMac ? ' mac' : '')}>
+      <TitleBar />
+      <div className="wb-main">
+        <ActivityBar />
+        {sidebar && (
+          <>
+            <aside className="sidebar" style={{ width: layout?.sidebar ?? 300 }}>
+              <div className="sidebar-title">{VIEW_TITLES[sidebar]}</div>
+              {sidebar === 'databases' && <DatabasesView />}
+              {sidebar === 'tree' && <TreeView />}
+              {sidebar === 'books' && <BooksView />}
+              {sidebar === 'engines' && <EnginesView />}
+            </aside>
+            <Splitter dir="x" onResize={(d) => A.resizeLayout('sidebar', d, 200, 600)} />
+          </>
+        )}
+        <div className="center">
+          <EditorArea />
+          {panelOpen && (
+            <>
+              <Splitter dir="y" reverse onResize={(d) => A.resizeLayout('panel', d, 90, 600)} />
+              <div style={{ height: layout?.panel ?? 220 }} className="panel-host"><Panel /></div>
+            </>
+          )}
+        </div>
+      </div>
+      <StatusBar />
+      <CommandPalette />
+      <Toast />
+      <Busy />
+    </div>
+  )
+}
+
+function TitleBar() {
+  const title = useStore((s) => {
+    const t = activeTab(s)
+    if (!t) return 'Scid Studio'
+    if (t.kind === 'game') return `${t.dirty ? '● ' : ''}${t.model.title()}`
+    if (t.kind === 'list') return s.bases.find((b) => b.slot === t.slot)?.name ?? 'Games'
+    return 'Welcome'
+  })
+  useEffect(() => { document.title = `${title} — Scid Studio` }, [title])
+  return (
+    <div className="titlebar">
+      <div className="title-search" onClick={() => setState({ palette: 'games' })}>{Icon.search()} Search games… <span className="dim">⌘P</span></div>
+      <div className="title-text">{title}</div>
+    </div>
+  )
+}
+
+function ActivityBar() {
+  const sidebar = useStore((s) => s.sidebar)
+  const engineOn = useStore((s) => s.engineOn)
+  return (
+    <nav className="activitybar">
+      {VIEWS.map((v) => (
+        <button key={v.id} className={sidebar === v.id ? 'on' : ''} title={v.title} onClick={() => A.showView(v.id)}>
+          {Icon[v.id]()}
+          {v.id === 'engines' && engineOn && <i className="live-dot" />}
+        </button>
+      ))}
+      <span className="grow" />
+      <button title="Command Palette (⌘⇧P)" onClick={() => setState({ palette: 'commands' })}>{Icon.command()}</button>
+      <button title="Toggle theme" onClick={() => A.setTheme(getState().settings?.theme === 'light' ? 'dark' : 'light')}>{Icon.theme()}</button>
+    </nav>
+  )
+}
+
+function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
+  if (t.kind === 'welcome') return 'Welcome'
+  if (t.kind === 'list') return bases.find((b) => b.slot === t.slot)?.name ?? 'Games'
+  const n = t.gameNumber ? ` #${t.gameNumber}` : ''
+  return t.model.title() + n
+}
+
+function EditorArea() {
+  const tabs = useStore((s) => s.tabs)
+  const activeId = useStore((s) => s.activeId)
+  const bases = useStore((s) => s.bases)
+  const active = tabs.find((t) => t.id === activeId)
+  return (
+    <div className="editor-area">
+      <div className="tabbar">
+        {tabs.map((t) => (
+          <div
+            key={t.id}
+            className={'tab' + (t.id === activeId ? ' on' : '') + (t.preview ? ' preview' : '')}
+            onMouseDown={(e) => { if (e.button === 1) { e.preventDefault(); A.closeTab(t.id) } else A.activate(t.id) }}
+            onDoubleClick={() => A.pinTab(t.id)}
+            title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
+          >
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : '★'}</span>
+            <span className="tab-label">{tabLabel(t, bases)}</span>
+            {t.kind === 'game' && t.dirty
+              ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
+              : <span className="tab-close" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>✕</span>}
+          </div>
+        ))}
+      </div>
+      <div className="editor">
+        {!active && <Welcome />}
+        {active?.kind === 'welcome' && <Welcome />}
+        {active?.kind === 'list' && <GameListEditor key={active.id} tab={active} />}
+        {active?.kind === 'game' && <GameEditor key={active.id} tab={active} />}
+      </div>
+    </div>
+  )
+}
+
+function Welcome() {
+  const recent = useStore((s) => s.settings?.recentBases ?? [])
+  const err = useStore((s) => s.scidError)
+  return (
+    <div className="welcome">
+      <h1>Scid Studio</h1>
+      <p className="dim">Scid vs. PC's chess database engine, with a fast modern interface.</p>
+      {err && <div className="error">{err}</div>}
+      <div className="welcome-cols">
+        <div>
+          <h3>Start</h3>
+          <a onClick={() => A.newGame()}>New game</a>
+          <a onClick={() => A.openBaseDialog()}>Open database or PGN…</a>
+          <a onClick={() => A.createBaseDialog()}>New database…</a>
+          <a onClick={() => A.addEngineDialog()}>Add a UCI engine…</a>
+          <a onClick={() => A.addBooksDialog()}>Add opening books…</a>
+        </div>
+        <div>
+          <h3>Recent</h3>
+          {recent.length === 0 && <span className="dim">No recent databases</span>}
+          {recent.slice(0, 8).map((p) => <a key={p} onClick={() => A.openBase(p)} title={p}>{baseName(p)}</a>)}
+        </div>
+      </div>
+      <div className="keys dim">
+        <div><kbd>⌘⇧P</kbd> commands</div><div><kbd>⌘P</kbd> find a game</div><div><kbd>← →</kbd> moves</div>
+        <div><kbd>⌘E</kbd> engine</div><div><kbd>⌘F</kbd> flip board</div><div><kbd>⌘S</kbd> save game</div>
+      </div>
+    </div>
+  )
+}
+
+function StatusBar() {
+  const version = useStore((s) => s.scidVersion)
+  const err = useStore((s) => s.scidError)
+  const info = useStore((s) => {
+    const t = activeTab(s)
+    if (t?.kind === 'list') { const b = s.bases.find((x) => x.slot === t.slot); return b ? `${b.name} · ${b.numGames.toLocaleString()} games` : '' }
+    if (t?.kind === 'game') {
+      const b = s.bases.find((x) => x.slot === t.slot)
+      const c = t.cursor
+      const mv = c.parent ? `Move ${Math.ceil(c.ply / 2)}${c.ply % 2 ? '' : '…'} ${c.san}` : 'Start position'
+      return [b ? `${b.name} #${t.gameNumber}` : 'Not saved', mv].join('  ·  ')
+    }
+    return ''
+  })
+  const side = useStore((s) => { const g = focusGame(s); return g ? (g.cursor.fen.split(' ')[1] === 'w' ? 'White to move' : 'Black to move') : '' })
+  const engine = useStore((s) => (s.engineOn ? s.engineUpdate?.engineName ?? 'Engine starting' : ''))
+  return (
+    <footer className="statusbar">
+      <span className={err ? 'err' : ''} title={err}>{err ? '⚠ Scid engine missing' : version ? `Scid ${version}` : 'Starting…'}</span>
+      <span>{info}</span>
+      <span className="grow" />
+      {engine && <span>⚡ {engine}</span>}
+      <span>{side}</span>
+    </footer>
+  )
+}
+
+function Toast() {
+  const t = useStore((s) => s.toast)
+  if (!t) return null
+  return <div className={'toast ' + t.kind}>{t.text}</div>
+}
+
+function Busy() {
+  const b = useStore((s) => s.busy)
+  if (!b) return null
+  return <div className="busy"><span className="spinner" />{b}</div>
+}
+
+/** Keeps the engine on the board position of the game in focus. */
+function useEngineFollower() {
+  const on = useStore((s) => s.engineOn)
+  const fen = useStore((s) => focusGame(s)?.cursor.fen ?? null)
+  const engineId = useStore((s) => s.activeEngine)
+  const multiPv = useStore((s) => s.settings?.multiPv ?? 3)
+  useEffect(() => {
+    if (!on || !fen) return
+    const cfg = getState().settings?.engines.find((e) => e.id === engineId) ?? getState().settings?.engines[0]
+    if (!cfg) return
+    const t = setTimeout(() => {
+      studio.engine.analyse(cfg, fen, [], multiPv).catch((e) => {
+        setState({ engineOn: false, engineError: A.errText(e) })
+      })
+    }, 40)
+    return () => clearTimeout(t)
+  }, [on, fen, engineId, multiPv])
+}
+
+function inField(e: KeyboardEvent) {
+  const el = e.target as HTMLElement
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
+}
+
+function onKey(e: KeyboardEvent) {
+  if (getState().palette) return
+  const mod = e.metaKey || e.ctrlKey
+  // Keyboard shortcuts that the native menu doesn't own (and fallbacks when there's no menu bar).
+  if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setState({ palette: 'commands' }); return }
+  if (mod && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setState({ palette: 'games' }); return }
+  if (inField(e)) return
+  if (mod || e.altKey) return
+  const g = focusGame()
+  if (!g || activeTab()?.kind !== 'game') return
+  const map: Record<string, Parameters<typeof A.nav>[0]> = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'start', End: 'end', ArrowUp: 'up', ArrowDown: 'down' }
+  if (map[e.key]) { e.preventDefault(); A.nav(map[e.key]); return }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); A.deleteFromCursor(); return }
+  if (e.key === 'f') { A.getFlip(); return }
+  if (e.key === ' ') { e.preventDefault(); A.toggleEngine() }
+}
