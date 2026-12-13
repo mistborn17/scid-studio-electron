@@ -190,7 +190,7 @@ describe('annotating in the app', () => {
     expect(now.model.headers.get('Annotator')).toBe('Stockfish, depth 15')
     expect(now.model.headers.get('ECO')).toBe('C20')
     expect(mainline(now.model)[6].nags).toEqual([4])
-    expect(S.review.evaluate).toHaveBeenCalledWith(expect.anything(), expect.any(String), 0, 15)
+    expect(S.review.evaluate).toHaveBeenCalledWith(expect.anything(), expect.any(String), 0, 15, 0, 1)
     expect(getState().toast?.text).toMatch(/^Annotated\. White 0 ACPL, 0\?\? 0\? 0\?! · Black 500 ACPL, 1\?\? 0\? 0\?!$/)
     expect(getState().annotate.running).toBe(false)
   })
@@ -352,3 +352,56 @@ describe('engine analysis follows the board on screen', () => {
 })
 
 vi.setConfig({ testTimeout: 10000 })
+
+describe('batch analysis', () => {
+  it('runs jobs side by side and keeps their order', async () => {
+    const { runPool, backwards } = await import('../../src/renderer/src/lib/batch')
+    const seen: number[] = []
+    const out = await runPool(5, 2, async (i, w) => { seen.push(w); await new Promise((r) => setTimeout(r, (5 - i) * 2)); return i * 10 })
+    expect(out).toEqual([0, 10, 20, 30, 40])
+    expect(new Set(seen)).toEqual(new Set([0, 1]))
+    await expect(runPool(3, 3, async (i) => { if (i === 1) throw new Error('boom'); return i })).rejects.toThrow('boom')
+    expect(await runPool(0, 4, async () => 1)).toEqual([])
+    expect(backwards(3)).toEqual([2, 1, 0])
+  })
+
+  it('prefers a native Stockfish over the built-in one for long work', () => {
+    const builtin = { id: 'builtin', name: 'Stockfish 19 lite (built-in)', path: 'builtin:stockfish-lite' }
+    const native = { id: 'auto-0', name: 'Stockfish', path: '/opt/homebrew/bin/stockfish' }
+    const other = { id: 'lc0', name: 'Lc0', path: '/usr/local/bin/lc0' }
+    setState((s) => ({ settings: { ...s.settings!, engines: [builtin, other, native] as any }, activeEngine: 'builtin' }))
+    expect(A.batchEngine()?.id).toBe('auto-0')
+    setState({ activeEngine: 'lc0' })
+    expect(A.batchEngine()?.id).toBe('lc0')
+    setState((s) => ({ settings: { ...s.settings!, engines: [builtin] as any }, activeEngine: 'builtin' }))
+    expect(A.batchEngine()?.id).toBe('builtin')
+    setState((s) => ({ settings: { ...s.settings!, engines: [] } }))
+    expect(A.batchEngine()).toBeUndefined()
+  })
+
+  it('analyses each game from its last move back, two games at a time, saving in order', async () => {
+    engine()
+    S.review.workers.mockResolvedValue(2)
+    setState({ bases: [base(3)] })
+    const games = [MATE, MATE.replace('"Me"', '"Other"')]
+    S.lichess.games.mockResolvedValue(games)
+    const fens: string[] = []
+    const workers = new Set<number>()
+    S.review.evaluate.mockImplementation(async (_c: any, fen: string, _ms: number, _d: number, worker: number) => {
+      fens.push(fen); workers.add(worker)
+      await new Promise((r) => setTimeout(r, worker ? 1 : 5))
+      return { scoreCp: 0, best: '', depth: 15 }
+    })
+    let saved = 0
+    S.scid.save.mockImplementation(async () => ({ number: ++saved, numGames: saved, warnings: '' }))
+    N.setAnnotateForm({ source: 'lichess', player: 'Me', count: 2, target: 3 })
+    await N.annotateGames()
+    const last = mainline(GameModel.fromPgn(MATE)).at(-2)!.fen // the last position that needs a search
+    expect(fens[0]).toBe(last)
+    expect(workers).toEqual(new Set([0, 1]))
+    expect(S.scid.save.mock.calls.map((c: any[]) => c[2].includes('[White "Other"]'))).toEqual([false, true])
+    expect(getState().annotate.results.map((r) => r.number)).toEqual([1, 2])
+    S.review.workers.mockRejectedValue(new Error('old app'))
+    expect(await A.batchWorkers()).toBe(1)
+  })
+})

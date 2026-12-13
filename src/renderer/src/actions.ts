@@ -1,4 +1,5 @@
-import { studio } from './api'
+import { runPool, backwards } from './lib/batch'
+import { studio, EngineConfig } from './api'
 import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
 import { leavePlay } from './playActions'
 import type { LichessSync, SyncResult } from './api'
@@ -426,7 +427,7 @@ let gameEvalRun = 0
 export async function evaluateGame() {
   const s = getState()
   const t = focusGame(s); if (!t) return
-  const cfg = s.settings?.engines.find((e) => e.id === s.activeEngine) ?? s.settings?.engines[0]
+  const cfg = batchEngine()
   if (!cfg) { setState({ gameEval: { tabId: t.id, done: 0, total: 0, error: 'Add an engine first, such as the built-in Stockfish.' } }); return }
   const todo = mainline(t.model).slice(1).filter((n) => !parseAnnot(n.comment).eval && !terminalScore(n.fen))
   if (!todo.length) return
@@ -434,8 +435,9 @@ export async function evaluateGame() {
   const tabId = t.id
   setState({ gameEval: { tabId, done: 0, total: todo.length, error: '' } })
   try {
-    for (let i = 0; i < todo.length; i++) {
-      const n = todo[i]
+    let i = 0
+    for (const k of backwards(todo.length)) {
+      const n = todo[k]
       const e = await studio.review.evaluate(cfg, n.fen, GAME_EVAL_MS)
       if (run !== gameEvalRun) return
       const tab = getState().tabs.find((x) => x.id === tabId) as GameTab | undefined
@@ -443,7 +445,7 @@ export async function evaluateGame() {
       const sign = n.fen.split(' ')[1] === 'w' ? 1 : -1
       n.comment = withEval(n.comment, e.mate != null ? { mate: e.mate * sign } : { cp: (e.scoreCp ?? 0) * sign })
       updateTab(tabId, { dirty: true, preview: false, rev: tab.rev + 1 })
-      setState({ gameEval: { tabId, done: i + 1, total: todo.length, error: '' } })
+      setState({ gameEval: { tabId, done: ++i, total: todo.length, error: '' } })
     }
     setState({ gameEval: null })
   } catch (e) {
@@ -661,10 +663,30 @@ export async function playerGames(o: { source: 'lichess' | 'base'; player: strin
   return out
 }
 
-/** Reviews the player's last games with the engine: every move they made, one position at a time. */
+const isBuiltin = (e: EngineConfig) => e.path.startsWith('builtin:')
+
+/**
+ * The engine for long batch work such as review and annotation: the one you picked, unless
+ * that is the built-in WebAssembly Stockfish and a native Stockfish is set up, which is
+ * several times faster.
+ */
+export function batchEngine(): EngineConfig | undefined {
+  const s = getState()
+  const all = s.settings?.engines ?? []
+  const active = all.find((e) => e.id === s.activeEngine) ?? all[0]
+  if (!active || !isBuiltin(active)) return active
+  return all.find((e) => !isBuiltin(e) && /stockfish/i.test(`${e.name} ${e.path}`)) ?? active
+}
+
+/** How many games to analyse side by side. */
+export async function batchWorkers(): Promise<number> {
+  try { return Math.max(1, Math.round(await studio.review.workers())) } catch { return 1 }
+}
+
+/** Reviews the player's last games with the engine: every move they made, a few games at a time. */
 export async function runReview(o: ReviewOptions) {
   const s = getState()
-  const cfg = s.settings?.engines.find((e) => e.id === s.activeEngine) ?? s.settings?.engines[0]
+  const cfg = batchEngine()
   if (!cfg) { setState({ review: { ...s.review, error: 'Add an engine first, such as the built-in Stockfish.' } }); return }
   if (!o.player.trim()) { setState({ review: { ...s.review, error: 'Type the player whose games to review.' } }); return }
   const run = ++reviewRun
@@ -673,29 +695,35 @@ export async function runReview(o: ReviewOptions) {
   try {
     const pgns = await playerGames(o)
     if (!pgns.length) throw new Error(o.source === 'lichess' ? `Lichess has no games for ${o.player}.` : `This database has no games by ${o.player}.`)
-    const games: GameReview[] = []
-    let skipped = 0
-    for (let i = 0; i < pgns.length; i++) {
+    const done: (GameReview | null)[] = []
+    let skipped = 0, finished = 0
+    const workers = Math.min(await batchWorkers(), pgns.length)
+    const reviewed = () => done.filter((g): g is GameReview => !!g)
+    await runPool(pgns.length, workers, async (i, worker) => {
       const model = GameModel.fromPgn(pgns[i])
       const variant = model.headers.get('Variant')
       const color = playerColor(model, o.player)
-      if (!color || (variant && variant !== 'Standard')) { skipped++; continue }
+      if (!color || (variant && variant !== 'Standard')) { skipped++; finished++; done[i] = null; return }
       const nodes = mainline(model)
-      const scores: (Score & { best?: string })[] = []
-      for (let j = 0; j < nodes.length; j++) {
+      const scores: (Score & { best?: string })[] = new Array(nodes.length)
+      let searched = 0
+      for (const j of backwards(nodes.length)) {
         if (run !== reviewRun) return
-        setState((st) => ({ review: { ...st.review, progress: { game: i + 1, games: pgns.length, ply: j, plies: nodes.length } } }))
-        scores.push(terminalScore(nodes[j].fen) ?? await studio.review.evaluate(cfg, nodes[j].fen, o.seconds * 1000))
+        setState((st) => ({ review: { ...st.review, progress: { game: Math.min(pgns.length, finished + 1), games: pgns.length, ply: searched++, plies: nodes.length } } }))
+        scores[j] = terminalScore(nodes[j].fen) ?? await studio.review.evaluate(cfg, nodes[j].fen, o.seconds * 1000, undefined, worker, workers)
       }
-      const reviewed = reviewGame(model, color, scores)
-      games.push(reviewed)
+      if (run !== reviewRun) return
+      const game = reviewGame(model, color, scores)
+      done[i] = game
+      finished++
       try {
-        const n = await studio.puzzles.addMine(mistakePuzzles(reviewed))
+        const n = await studio.puzzles.addMine(mistakePuzzles(game))
         if (n) setState((st) => ({ review: { ...st.review, saved: (st.review.saved ?? 0) + n }, puzzle: { ...st.puzzle, mine: st.puzzle.mine + n } }))
       } catch { /* saving puzzles is a bonus; the review goes on */ }
-      setState((st) => ({ review: { ...st.review, report: summarize(o.player, games, skipped) } }))
-    }
+      setState((st) => ({ review: { ...st.review, report: summarize(o.player, reviewed(), skipped) } }))
+    })
     if (run !== reviewRun) return
+    const games = reviewed()
     setState((st) => ({ review: { ...st.review, report: summarize(o.player, games, skipped) } }))
     if (!games.length) throw new Error(`None of these games had ${o.player} as White or Black.`)
   } catch (e) {

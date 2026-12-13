@@ -77,7 +77,7 @@ export function makeStudio() {
       removeMine: vi.fn(async () => 0),
       onProgress: on('puzzles:progress')
     },
-    review: { evaluate: vi.fn(async () => ({ scoreCp: 20, best: 'e2e4', depth: 12 })), stop: vi.fn(async () => true) },
+    review: { evaluate: vi.fn(async () => ({ scoreCp: 20, best: 'e2e4', depth: 12 })), stop: vi.fn(async () => true), workers: vi.fn(async () => 1) },
     play: { move: vi.fn(async (): Promise<string | null> => 'e7e5'), stop: vi.fn(async () => true) },
     book: { lookup: vi.fn(async () => [] as any[]) },
     engine: {

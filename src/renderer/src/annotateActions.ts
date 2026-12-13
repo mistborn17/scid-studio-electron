@@ -1,6 +1,7 @@
 import { studio, AnnotateSettings, EngineConfig } from './api'
 import { getState, setState, updateTab, toast, focusGame, AnnotateState, AnnotateResult, GameTab } from './store'
-import { errText, singleTab, playerGames, refreshBases, bumpLists, openGame, openPgnAt, openModel } from './actions'
+import { errText, singleTab, playerGames, refreshBases, bumpLists, openGame, openPgnAt, openModel, batchEngine, batchWorkers } from './actions'
+import { runPool, backwards } from './lib/batch'
 import { GameModel } from './lib/game'
 import { mainline, playerColor, terminalScore } from './lib/review'
 import { annotateModel, cleanGame, bookExit, AnnotateSide, AnnotateSummary, PositionEval } from './lib/annotate'
@@ -32,10 +33,6 @@ export function openAnnotate() {
   singleTab('annotate')
 }
 
-function engineConfig(): EngineConfig | undefined {
-  const s = getState()
-  return s.settings?.engines.find((e) => e.id === s.activeEngine) ?? s.settings?.engines[0]
-}
 
 /** Which side to annotate: "auto" picks your side when your Lichess name is in the game, else both. */
 export function sideFor(model: GameModel, side: AnnotateSettings['side']): AnnotateSide {
@@ -58,7 +55,7 @@ class Stopped extends Error {}
  * Annotates one game with the engine: optionally clears old notes, finds where the opening
  * book ends, searches every main-line position to the chosen depth and writes the result.
  */
-export async function annotateOne(model: GameModel, cfg: EngineConfig, st: AnnotateSettings, onPly: (ply: number, plies: number) => void, alive: () => boolean): Promise<AnnotateSummary> {
+export async function annotateOne(model: GameModel, cfg: EngineConfig, st: AnnotateSettings, onPly: (ply: number, plies: number) => void, alive: () => boolean, worker = 0, workers = 1): Promise<AnnotateSummary> {
   const variant = model.headers.get('Variant')
   if (variant && !/^(standard|chess)$/i.test(variant)) throw new Error(`${variant} games can't be annotated, only standard chess.`)
   if (st.clean) cleanGame(model)
@@ -68,12 +65,13 @@ export async function annotateOne(model: GameModel, cfg: EngineConfig, st: Annot
   if (model.isStandardStart) {
     try { book = bookExit(nodes, await studio.scid.eco(nodes.map((n) => n.fen))) } catch { /* no ECO book: annotate every move */ }
   }
-  const evals: PositionEval[] = []
-  for (let i = 0; i < nodes.length; i++) {
+  const evals: PositionEval[] = new Array(nodes.length)
+  let searched = 0
+  for (const i of backwards(nodes.length)) {
     if (!alive()) throw new Stopped()
-    onPly(i, nodes.length)
+    onPly(searched++, nodes.length)
     const end = terminalScore(nodes[i].fen)
-    evals.push(end ? { ...end, terminal: true } : await studio.review.evaluate(cfg, nodes[i].fen, 0, st.depth))
+    evals[i] = end ? { ...end, terminal: true } : await studio.review.evaluate(cfg, nodes[i].fen, 0, st.depth, worker, workers)
   }
   if (!alive()) throw new Stopped()
   return annotateModel(model, evals, {
@@ -96,7 +94,7 @@ export async function annotateGame(tabId?: string) {
   const t = (tabId ? s.tabs.find((x) => x.id === tabId) : focusGame()) as GameTab | undefined
   if (!t || t.kind !== 'game') { toast('Open a game to annotate.', 'error'); return }
   if (s.annotate.running) { toast('An annotation is already running.', 'error'); return }
-  const cfg = engineConfig()
+  const cfg = batchEngine()
   if (!cfg) { toast('Add an engine first, such as the built-in Stockfish.', 'error'); return }
   const me = ++run
   const startRev = t.rev
@@ -128,7 +126,7 @@ export async function annotateGames() {
   const a = s.annotate
   if (a.running) return
   if (a.source === 'game') { await annotateGame(); return }
-  const cfg = engineConfig()
+  const cfg = batchEngine()
   if (!cfg) { patch({ error: 'Add an engine first, such as the built-in Stockfish.' }); return }
   if (a.source === 'lichess' && !a.player.trim()) { patch({ error: 'Type the Lichess player whose games to annotate.' }); return }
   const target = annotateTarget()
@@ -142,21 +140,45 @@ export async function annotateGames() {
       : { source: 'base', slot: a.source, player: a.player.trim(), count: a.count })
     if (me !== run) return
     if (!pgns.length) throw new Error(a.source === 'lichess' ? `Lichess has no games for ${a.player.trim()}.` : 'No games matched in that database.')
+    // Games are analysed side by side and saved in their own order, each as soon as it and
+    // the games before it are ready.
     const results: AnnotateResult[] = []
-    for (let i = 0; i < pgns.length; i++) {
-      const model = GameModel.fromPgn(pgns[i])
-      const title = `${model.title()}${model.headers.get('Date') && model.headers.get('Date') !== '????.??.??' ? ', ' + model.headers.get('Date') : ''}`
-      try {
-        const summary = await annotateOne(model, cfg, st, (ply, plies) => patch({ progress: { game: i + 1, games: pgns.length, ply, plies } }), () => me === run)
-        const pgn = model.toPgn()
-        const saved = await studio.scid.save(target, 0, pgn)
-        results.push({ title, slot: target, number: saved.number, pgn, summary })
-      } catch (e) {
-        if (e instanceof Stopped) return
-        results.push({ title, pgn: pgns[i], summary: null, error: errText(e) })
-      }
-      patch({ results: [...results] })
+    const workers = Math.min(await batchWorkers(), pgns.length)
+    let finished = 0
+    const ready = pgns.map(() => {
+      let resolve!: (r: AnnotateResult | null) => void
+      return { p: new Promise<AnnotateResult | null>((r) => { resolve = r }), resolve: (r: AnnotateResult | null) => resolve(r) }
+    })
+    let saving: Promise<void> = Promise.resolve()
+    for (const slot of ready) {
+      saving = saving.then(async () => {
+        const result = await slot.p
+        if (!result || me !== run) return
+        if (!result.error) Object.assign(result, { slot: target, number: (await studio.scid.save(target, 0, result.pgn)).number })
+        results.push(result)
+        patch({ results: [...results] })
+      })
     }
+    try {
+      await runPool(pgns.length, workers, async (i, worker) => {
+        const model = GameModel.fromPgn(pgns[i])
+        const title = `${model.title()}${model.headers.get('Date') && model.headers.get('Date') !== '????.??.??' ? ', ' + model.headers.get('Date') : ''}`
+        try {
+          const summary = await annotateOne(model, cfg, st, (ply, plies) => patch({ progress: { game: Math.min(pgns.length, finished + 1), games: pgns.length, ply, plies } }), () => me === run, worker, workers)
+          ready[i].resolve({ title, pgn: model.toPgn(), summary })
+        } catch (e) {
+          if (e instanceof Stopped) throw e
+          ready[i].resolve({ title, pgn: pgns[i], summary: null, error: errText(e) })
+        }
+        finished++
+      })
+    } catch (e) {
+      if (!(e instanceof Stopped)) throw e
+    } finally {
+      for (const r of ready) r.resolve(null) // a game that never finished is not saved
+    }
+    await saving
+    if (me !== run) return
     await refreshBases()
     bumpLists(target)
     const ok = results.filter((r) => !r.error).length

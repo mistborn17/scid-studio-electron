@@ -84,7 +84,13 @@ interface StudioApi {
     wikibook(sans: string[]): Promise<WikiPage | null>
     onSynced(cb: (r: SyncResult) => void): Unsub
   }
-  review: { evaluate(cfg: EngineConfig, fen: string, ms: number, depth?: number): Promise<Evaluation>; stop(): Promise<boolean> }
+  review: {
+    /** Searches one position. `worker` picks one of `workers` engines that analyse games side by side. */
+    evaluate(cfg: EngineConfig, fen: string, ms: number, depth?: number, worker?: number, workers?: number): Promise<Evaluation>
+    stop(): Promise<boolean>
+    /** How many games the machine can analyse side by side. */
+    workers(): Promise<number>
+  }
   play: { move(cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean): Promise<string | null>; stop(): Promise<boolean> }
   repertoire: { load(): Promise<RepCard[]>; save(cards: RepCard[]): Promise<number> }
   puzzles: {

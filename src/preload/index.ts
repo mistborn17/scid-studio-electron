@@ -60,7 +60,7 @@ const api = {
     wikibook: inv('lichess:wikibook'),
     onSynced: on('lichess:synced')
   },
-  review: { evaluate: inv('review:eval'), stop: inv('review:stop') },
+  review: { evaluate: inv('review:eval'), stop: inv('review:stop'), workers: inv('review:workers') },
   play: { move: inv('play:move'), stop: inv('play:stop') },
   repertoire: { load: inv('repertoire:load'), save: inv('repertoire:save') },
   puzzles: {

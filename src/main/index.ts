@@ -1,3 +1,4 @@
+import { cpus } from 'os'
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeTheme } from 'electron'
 import { join, basename } from 'path'
 import { existsSync, readdirSync } from 'fs'
@@ -17,7 +18,13 @@ const scid = new ScidCore()
 export const PDF_MAX_GAMES = 2000
 let win: BrowserWindow | null = null
 let engine: UciEngine | null = null
-let evalEngine: EvalEngine | null = null
+// Engines for batch work (review, annotation, the eval graph), one per parallel worker.
+const evalPool: (EvalEngine | undefined)[] = []
+let evalPoolKey = ''
+/** How many games to analyse side by side: one engine per two cores, at most four. On a 4-core
+ * machine two single-thread engines finish two games about 45% sooner than one 2-thread engine. */
+export function batchWorkers(n = cpus().length) { return Math.max(1, Math.min(4, Math.floor(n / 2))) }
+function stopEvalPool() { for (const e of evalPool.splice(0)) e?.quit(); evalPoolKey = '' }
 let playEngine: EvalEngine | null = null
 let syncing: Promise<unknown> | null = null
 const pendingOpen: string[] = []
@@ -288,14 +295,21 @@ function registerIpc() {
   h('app:openExternal', (url: string) => { if (externalAllowed(url)) shell.openExternal(url) })
 
   // Game review: a second engine process, so live analysis keeps running.
-  h('review:eval', async (cfg: EngineConfig, fen: string, ms: number, depth?: number) => {
-    if (!evalEngine || evalEngine.config.path !== cfg.path) {
-      evalEngine?.quit()
-      evalEngine = new EvalEngine(cfg)
-      try { await evalEngine.start() } catch (e) { evalEngine = null; throw e }
+  // With several workers, each engine gets its share of the cores and the hash.
+  h('review:eval', async (cfg: EngineConfig, fen: string, ms: number, depth?: number, worker = 0, workers = 1) => {
+    const n = Math.max(1, Math.min(batchWorkers(), Math.round(workers)))
+    const w = Math.max(0, Math.min(n - 1, Math.round(worker)))
+    const key = `${cfg.path}|${n}`
+    if (key !== evalPoolKey) { stopEvalPool(); evalPoolKey = key }
+    let e = evalPool[w]
+    if (!e) {
+      e = new EvalEngine(cfg, { threads: Math.max(1, Math.floor(cpus().length / 2 / n)), share: n })
+      evalPool[w] = e
+      try { await e.start() } catch (err) { evalPool[w] = undefined; throw err }
     }
-    return evalEngine.evaluate(fen, ms, depth)
+    return e.evaluate(fen, ms, depth)
   })
+  h('review:workers', () => batchWorkers())
   h('puzzles:status', () => puzzleStatus())
   h('puzzles:download', () => downloadPuzzles((n) => send('puzzles:progress', n)))
   h('puzzles:cancel', () => { cancelPuzzleDownload(); return true })
@@ -305,7 +319,7 @@ function registerIpc() {
   h('puzzles:removeMine', (id: string) => removeMyPuzzle(id))
   h('repertoire:load', () => loadRepertoire())
   h('repertoire:save', (cards: RepCard[]) => saveRepertoire(cards))
-  h('review:stop', () => { evalEngine?.quit(); evalEngine = null; return true })
+  h('review:stop', () => { stopEvalPool(); return true })
 
   // Playing against the engine: a third process, so analysis and review keep their own.
   h('play:move', async (cfg: EngineConfig, fen: string, ms: number, strength: { elo?: number; skill?: number }, fresh: boolean) => {
@@ -363,7 +377,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => { engine?.quit(); evalEngine?.quit(); playEngine?.quit() })
+app.on('before-quit', () => { engine?.quit(); stopEvalPool(); playEngine?.quit() })
 
 /** Asks where to save, then writes the games as PGN, or lays them out and prints a PDF. Deleted games are left out. */
 export async function exportGames(slot: number, kind: 'pgn' | 'pdf', name: string, filter: string, filterOnly: boolean): Promise<{ path: string; count: number; capped?: boolean } | null> {

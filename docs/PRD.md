@@ -97,6 +97,7 @@ Status: Done, In progress, Planned.
 | Analysis follows the board on screen, including the puzzle, guess-the-move and repertoire boards | Done |
 | Engine options editor | Planned |
 | Annotate a whole game, or a batch of Lichess or database games, with the engine: [%eval] on every move, ?!/?/?? by Lichess's winning-chance rules, the better line as a variation, ACPL, ECO and Annotator headers | Done |
+| Batch annotation, review and the eval graph run games side by side (one engine per two cores, at most four), analyse from the last move back, and prefer an installed Stockfish over the built-in one | Done |
 
 ### 6.6 Lichess
 | Feature | Status |

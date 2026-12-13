@@ -218,7 +218,8 @@ export class EvalEngine {
   private opts: Record<string, true> = {}
   name = ''
 
-  constructor(public config: EngineConfig) {}
+  /** `threads` and `share` split the machine between several engines working side by side. */
+  constructor(public config: EngineConfig, private cpu: { threads?: number; share?: number } = {}) {}
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -249,8 +250,8 @@ export class EvalEngine {
     if (line.startsWith('id name ')) { this.name = line.slice(8); return }
     if (line.startsWith('option name ')) { const m = /^option name (.+?) type /.exec(line); if (m) this.opts[m[1]] = true; return }
     if (line === 'uciok') {
-      if (this.opts['Threads']) this.send(`setoption name Threads value ${Math.max(1, Math.floor(cpus().length / 2))}`)
-      if (this.opts['Hash']) this.send(`setoption name Hash value ${this.wasm ? 64 : 256}`)
+      if (this.opts['Threads']) this.send(`setoption name Threads value ${this.cpu.threads ?? Math.max(1, Math.floor(cpus().length / 2))}`)
+      if (this.opts['Hash']) this.send(`setoption name Hash value ${Math.max(16, Math.floor((this.wasm ? 64 : 256) / (this.cpu.share ?? 1)))}`)
       if (this.opts['MultiPV']) this.send('setoption name MultiPV value 1')
       for (const [k, v] of Object.entries(this.config.options ?? {})) this.send(`setoption name ${k} value ${v}`)
       this.send('isready')

@@ -18,7 +18,7 @@ class FakeEval {
   evaluate = vi.fn(async (fen: string) => ({ best: fen, depth: 1 }))
   setStrength = vi.fn()
   newGame = vi.fn()
-  constructor(public config: any) { evals.push(this) }
+  constructor(public config: any, public cpu: any = {}) { evals.push(this) }
   async start() { if (this.config.path === '/bad') throw new Error('no eval') }
 }
 
@@ -270,6 +270,21 @@ describe('main process', () => {
     expect(await call('review:stop')).toBe(true)
     await call('review:eval', { path: '/a' }, 'f', 1, 12)
     expect(evals.at(-1).evaluate).toHaveBeenLastCalledWith('f', 1, 12)
+    // Side by side: one engine per worker, each with its share of the machine.
+    const M = await import('../../src/main/index')
+    const n = await call('review:workers')
+    expect(n).toBe(M.batchWorkers())
+    const before = evals.length
+    await call('review:eval', { path: '/a' }, 'g', 1, undefined, n - 1, n)
+    await call('review:eval', { path: '/a' }, 'h', 1, undefined, 99, 99)
+    expect(evals.length).toBe(before + (n > 1 ? 1 : 0))
+    if (n > 1) expect(evals.at(-1).cpu).toMatchObject({ share: n })
+    await call('review:eval', { path: '/c' }, 'i', 1)
+    expect(evals.at(-1).cpu).toMatchObject({ share: 1, threads: expect.any(Number) })
+    expect(M.batchWorkers(2)).toBe(1)
+    expect(M.batchWorkers(4)).toBe(2)
+    expect(M.batchWorkers(8)).toBe(4)
+    expect(M.batchWorkers(64)).toBe(4)
     env.appEvents.get('before-quit')!()
     expect(evals.at(-1).quit).toHaveBeenCalled()
   })
