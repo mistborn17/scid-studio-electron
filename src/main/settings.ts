@@ -50,7 +50,7 @@ const defaults: Settings = {
   recentBases: [],
   openBases: [],
   theme: 'dark',
-  boardTheme: 'blue',
+  boardTheme: 'brown',
   pieceSet: 'cburnett',
   multiPv: 3,
   layout: { sidebar: 300, panel: 220, notation: 380 }

@@ -139,6 +139,7 @@ function buildMenu() {
         { label: 'Toggle Panel', accelerator: 'CmdOrCtrl+J', click: cmd('toggle.panel') },
         { label: 'Flip Board', accelerator: 'CmdOrCtrl+F', click: cmd('board.flip') },
         { label: 'Toggle Theme', click: cmd('theme.toggle') },
+        { label: 'Board and Pieces…', click: cmd('view.appearance') },
         { type: 'separator' },
         { role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
         { type: 'separator' }, { role: 'toggleDevTools' }

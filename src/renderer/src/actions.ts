@@ -1,4 +1,5 @@
 import { runPool, backwards } from './lib/batch'
+import { applyAppearance } from './lib/appearance'
 import * as H from './history'
 import { studio, EngineConfig } from './api'
 import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
@@ -20,6 +21,7 @@ export async function init() {
   const settings = await studio.settings.get()
   setState({ settings })
   document.documentElement.dataset.theme = settings.theme
+  applyAppearance(settings.boardTheme, settings.pieceSet)
   try {
     const v = await studio.scid.version()
     setState({ scidVersion: v, ready: true })
@@ -528,6 +530,15 @@ export function showView(v: SideView) {
 }
 export function openView(v: SideView) { setState({ sidebar: v }) }
 
+/** Changes the board colours or the piece set, and keeps the choice. */
+export async function setAppearance(patch: { boardTheme?: string; pieceSet?: string }) {
+  const s = getState().settings
+  if (!s) return
+  applyAppearance(patch.boardTheme ?? s.boardTheme, patch.pieceSet ?? s.pieceSet)
+  setState({ settings: { ...s, ...patch } })
+  setState({ settings: await studio.settings.set(patch) })
+}
+
 export async function setTheme(theme: 'dark' | 'light') {
   document.documentElement.dataset.theme = theme
   setState({ settings: await studio.settings.set({ theme }) })
@@ -664,7 +675,7 @@ export async function syncNow() {
 }
 
 // ---------- game review ----------
-export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats' | 'guess' | 'annotate') {
+export function singleTab(kind: 'review' | 'support' | 'puzzle' | 'prep' | 'repertoire' | 'play' | 'setup' | 'stats' | 'guess' | 'annotate' | 'appearance') {
   const s = getState()
   if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
   activate(kind)

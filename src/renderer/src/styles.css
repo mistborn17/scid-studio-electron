@@ -449,3 +449,13 @@ button.danger { color: var(--err); }
 .list-head .cell.sortable:hover { color: var(--fg-strong); background: var(--hover); }
 .list-head .cell.sorted { color: var(--accent); }
 .list-bar .sort { display: flex; align-items: center; gap: 6px; color: var(--fg-dim); white-space: nowrap; }
+
+/* Board and pieces */
+.appearance .swatches { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.appearance .swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.appearance .swatch-board { width: 72px; height: 72px; background-size: cover; border-radius: 2px; }
+.appearance .piece-sets { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.appearance .piece-set { display: flex; align-items: center; gap: 14px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; cursor: pointer; text-align: left; }
+.appearance .piece-row { display: flex; flex: none; }
+.appearance .piece-row img { width: 32px; height: 32px; display: block; }
+.appearance .on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

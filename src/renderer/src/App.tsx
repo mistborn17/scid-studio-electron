@@ -14,6 +14,7 @@ import { EnginesView } from './views/EnginesView'
 import { LearnView } from './views/LearnView'
 import { ReviewEditor } from './components/ReviewEditor'
 import { SupportEditor } from './components/SupportEditor'
+import { AppearanceEditor } from './components/AppearanceEditor'
 import { PuzzleEditor } from './components/PuzzleEditor'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
@@ -120,6 +121,7 @@ function TitleBar() {
     if (t.kind === 'stats') return 'Player stats'
     if (t.kind === 'guess') return 'Guess the move'
     if (t.kind === 'annotate') return 'Annotate games'
+    if (t.kind === 'appearance') return 'Board and pieces'
     if (t.kind === 'cleanup') return 'Clean up ' + (s.bases.find((b) => b.slot === t.slot)?.name ?? 'database')
     if (t.kind === 'repertoire') return 'My repertoire'
     if (t.kind === 'play') return 'Play the engine'
@@ -167,6 +169,7 @@ function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'stats') return 'Stats: ' + (getState().stats.player.trim() || 'player')
   if (t.kind === 'guess') return 'Guess the move'
   if (t.kind === 'annotate') return 'Annotate'
+  if (t.kind === 'appearance') return 'Board and pieces'
   if (t.kind === 'cleanup') return 'Clean up: ' + (bases.find((b) => b.slot === t.slot)?.name ?? 'database')
   const n = t.gameNumber ? ` #${t.gameNumber}` : ''
   return t.model.title() + n
@@ -188,7 +191,7 @@ function EditorArea() {
             onDoubleClick={() => A.pinTab(t.id)}
             title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
           >
-            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : t.kind === 'annotate' ? '✍' : '★'}</span>
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : t.kind === 'puzzle' ? '♛' : t.kind === 'prep' ? '⌖' : t.kind === 'repertoire' ? '♜' : t.kind === 'play' ? '♟' : t.kind === 'setup' ? '✎' : t.kind === 'stats' ? '∿' : t.kind === 'cleanup' ? '⌫' : t.kind === 'guess' ? '?' : t.kind === 'annotate' ? '✍' : t.kind === 'appearance' ? '◩' : '★'}</span>
             <span className="tab-label">{tabLabel(t, bases)}</span>
             {t.kind === 'game' && t.dirty
               ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
@@ -211,6 +214,7 @@ function EditorArea() {
         {active?.kind === 'stats' && <StatsEditor />}
         {active?.kind === 'guess' && <GuessEditor />}
         {active?.kind === 'annotate' && <AnnotateEditor />}
+        {active?.kind === 'appearance' && <AppearanceEditor />}
         {active?.kind === 'cleanup' && <CleanupEditor key={active.id} tab={active} />}
       </div>
     </div>

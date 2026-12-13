@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 export const settings = () => ({
   engines: [] as any[], books: [] as string[], recentBases: [] as string[], openBases: [] as string[],
-  theme: 'dark' as const, boardTheme: 'blue', pieceSet: 'cburnett', multiPv: 3,
+  theme: 'dark' as const, boardTheme: 'brown', pieceSet: 'cburnett', multiPv: 3,
   layout: { sidebar: 300, panel: 220, notation: 380 }, explorerDb: undefined as any
 })
 
