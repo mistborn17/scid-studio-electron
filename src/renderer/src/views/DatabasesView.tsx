@@ -3,6 +3,7 @@ import { studio } from '../api'
 import { useStore, setState } from '../store'
 import { baseName } from '../lib/format'
 import * as A from '../actions'
+import { Section } from '../components/Section'
 
 export function DatabasesView() {
   const bases = useStore((s) => s.bases)
@@ -56,16 +57,6 @@ export function DatabasesView() {
           ))}
         </Section>
       )}
-    </div>
-  )
-}
-
-function Section({ title, children, collapsed }: { title: string; children: React.ReactNode; collapsed?: boolean }) {
-  const [open, setOpen] = useState(!collapsed)
-  return (
-    <div className="section">
-      <div className="section-head" onClick={() => setOpen(!open)}><span className={'chev' + (open ? ' open' : '')}>›</span>{title}</div>
-      {open && <div className="section-body">{children}</div>}
     </div>
   )
 }

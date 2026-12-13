@@ -11,6 +11,9 @@ import { TreeView } from './views/TreeView'
 import { BooksView } from './views/BooksView'
 import { ExplorerView } from './views/ExplorerView'
 import { EnginesView } from './views/EnginesView'
+import { LearnView } from './views/LearnView'
+import { ReviewEditor } from './components/ReviewEditor'
+import { SupportEditor } from './components/SupportEditor'
 import { runCommand } from './commands'
 import { baseName } from './lib/format'
 import * as A from './actions'
@@ -19,11 +22,12 @@ import { Icon } from './components/Icons'
 const VIEWS: { id: SideView; title: string }[] = [
   { id: 'databases', title: 'Databases (⌘⇧D)' },
   { id: 'tree', title: 'Opening Tree (⌘⇧T)' },
-  { id: 'explorer', title: 'Lichess Explorer (⌘⇧L)' },
+  { id: 'explorer', title: 'Lichess (⌘⇧L)' },
+  { id: 'learn', title: 'Learn (⌘⇧K)' },
   { id: 'books', title: 'Opening Books (⌘⇧B)' },
   { id: 'engines', title: 'Engines (⌘⇧E)' }
 ]
-const VIEW_TITLES: Record<SideView, string> = { databases: 'DATABASES', tree: 'OPENING TREE', explorer: 'LICHESS EXPLORER', books: 'OPENING BOOKS', engines: 'ENGINES' }
+const VIEW_TITLES: Record<SideView, string> = { databases: 'DATABASES', tree: 'OPENING TREE', explorer: 'LICHESS', learn: 'LEARN', books: 'OPENING BOOKS', engines: 'ENGINES' }
 
 export function App() {
   useEffect(() => {
@@ -33,12 +37,14 @@ export function App() {
       studio.onOpenPath((p) => A.openBase(p)),
       studio.onLog((s) => log(s.trim())),
       studio.engine.onUpdate((u) => setState({ engineUpdate: u })),
-      studio.engine.onStopped(() => setState({ engineOn: false }))
+      studio.engine.onStopped(() => setState({ engineOn: false })),
+      studio.lichess.onSynced((r) => A.onSynced(r))
     ]
     window.addEventListener('keydown', onKey)
     return () => { offs.forEach((o) => o()); window.removeEventListener('keydown', onKey) }
   }, [])
   useEngineFollower()
+  usePracticeFollower()
 
   const sidebar = useStore((s) => s.sidebar)
   const panelOpen = useStore((s) => s.panelOpen)
@@ -57,6 +63,7 @@ export function App() {
               {sidebar === 'databases' && <DatabasesView />}
               {sidebar === 'tree' && <TreeView />}
               {sidebar === 'explorer' && <ExplorerView />}
+              {sidebar === 'learn' && <LearnView />}
               {sidebar === 'books' && <BooksView />}
               {sidebar === 'engines' && <EnginesView />}
             </aside>
@@ -87,6 +94,8 @@ function TitleBar() {
     if (!t) return 'Scid Studio'
     if (t.kind === 'game') return `${t.dirty ? '● ' : ''}${t.model.title()}`
     if (t.kind === 'list') return s.bases.find((b) => b.slot === t.slot)?.name ?? 'Games'
+    if (t.kind === 'review') return 'Game review'
+    if (t.kind === 'support') return 'Support Scid Studio'
     return 'Welcome'
   })
   useEffect(() => { document.title = `${title} — Scid Studio` }, [title])
@@ -110,6 +119,7 @@ function ActivityBar() {
         </button>
       ))}
       <span className="grow" />
+      <button title="Support Scid Studio" onClick={() => A.openSupportTab()}>{Icon.heart()}</button>
       <button title="Command Palette (⌘⇧P)" onClick={() => setState({ palette: 'commands' })}>{Icon.command()}</button>
       <button title="Toggle theme" onClick={() => A.setTheme(getState().settings?.theme === 'light' ? 'dark' : 'light')}>{Icon.theme()}</button>
     </nav>
@@ -119,6 +129,8 @@ function ActivityBar() {
 function tabLabel(t: Tab, bases: ReturnType<typeof getState>['bases']): string {
   if (t.kind === 'welcome') return 'Welcome'
   if (t.kind === 'list') return bases.find((b) => b.slot === t.slot)?.name ?? 'Games'
+  if (t.kind === 'review') return 'Game review'
+  if (t.kind === 'support') return 'Support'
   const n = t.gameNumber ? ` #${t.gameNumber}` : ''
   return t.model.title() + n
 }
@@ -139,7 +151,7 @@ function EditorArea() {
             onDoubleClick={() => A.pinTab(t.id)}
             title={t.kind === 'game' && t.slot ? `${baseName(bases.find((b) => b.slot === t.slot)?.name ?? '')} · game ${t.gameNumber}` : undefined}
           >
-            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : '★'}</span>
+            <span className="tab-ico">{t.kind === 'list' ? '☰' : t.kind === 'game' ? '♞' : t.kind === 'review' ? '✓' : t.kind === 'support' ? '♥' : '★'}</span>
             <span className="tab-label">{tabLabel(t, bases)}</span>
             {t.kind === 'game' && t.dirty
               ? <span className="tab-dirty" onClick={(e) => { e.stopPropagation(); A.closeTab(t.id) }}>●</span>
@@ -152,6 +164,8 @@ function EditorArea() {
         {active?.kind === 'welcome' && <Welcome />}
         {active?.kind === 'list' && <GameListEditor key={active.id} tab={active} />}
         {active?.kind === 'game' && <GameEditor key={active.id} tab={active} />}
+        {active?.kind === 'review' && <ReviewEditor />}
+        {active?.kind === 'support' && <SupportEditor />}
       </div>
     </div>
   )
@@ -173,6 +187,10 @@ function Welcome() {
           <a onClick={() => A.createBaseDialog()}>New database…</a>
           <a onClick={() => A.addEngineDialog()}>Add a UCI engine…</a>
           <a onClick={() => A.addBooksDialog()}>Add opening books…</a>
+          <h3>Improve</h3>
+          <a onClick={() => A.openReviewTab()}>Review my recent games…</a>
+          <a onClick={() => A.openView('learn')}>Learn openings and endgames</a>
+          <a onClick={() => A.openView('explorer')}>Connect Lichess</a>
         </div>
         <div>
           <h3>Recent</h3>
@@ -244,6 +262,28 @@ function useEngineFollower() {
     }, 40)
     return () => clearTimeout(t)
   }, [on, fen, engineId, multiPv])
+}
+
+/** In practice mode the computer answers with the tablebase's best move. */
+function usePracticeFollower() {
+  const practice = useStore((s) => s.practice)
+  const cursor = useStore((s) => { const g = focusGame(s); return practice && g?.id === practice.tabId ? g.cursor : null })
+  useEffect(() => {
+    if (!practice || !cursor) return
+    const fen = cursor.fen
+    if (A.sideToMove(fen) === practice.color || A.pieceCount(fen) > 7) return
+    let live = true
+    const t = setTimeout(async () => {
+      try {
+        const r = await studio.lichess.tablebase(fen)
+        const best = r.moves[0]
+        if (live && best && focusGame()?.cursor === cursor) A.playUci(best.uci)
+      } catch (e) {
+        if (live) { A.stopPractice(); A.toastError(`Practice stopped: ${A.errText(e)}`) }
+      }
+    }, 350)
+    return () => { live = false; clearTimeout(t) }
+  }, [practice, cursor])
 }
 
 function inField(e: KeyboardEvent) {

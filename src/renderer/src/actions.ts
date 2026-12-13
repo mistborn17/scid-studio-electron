@@ -1,5 +1,8 @@
 import { studio } from './api'
 import { getState, setState, updateTab, toast, log, activeTab, focusGame, GameTab, Tab, SideView } from './store'
+import type { LichessSync, SyncResult } from './api'
+import type { Lesson } from './lib/learn'
+import { reviewGame, summarize, mainline, playerColor, terminalScore, GameReview, Score } from './lib/review'
 import { GameModel, MoveNode } from './lib/game'
 import { baseName } from './lib/format'
 
@@ -397,3 +400,133 @@ export function resizeLayout(key: 'sidebar' | 'panel' | 'notation', delta: numbe
 }
 
 export function toastInfo(t: string) { toast(t) }
+export function toastError(t: string) { toast(t, 'error') }
+
+// ---------- learning ----------
+/** Opens a lesson as a new game at its first position. */
+export function openLesson(l: Lesson) {
+  const model = GameModel.fromPgn(l.pgn)
+  model.headers.set('Event', `Lesson: ${l.title}`)
+  addGameTab({ kind: 'game', id: newId('game'), model, cursor: model.root, dirty: false, preview: false, rev: 0 })
+}
+
+/** Starts a practice game from a lesson's position, with the computer playing the other side. */
+export function practiseLesson(l: Lesson) {
+  const model = GameModel.fromPgn(l.pgn)
+  newGame(model.startFen)
+  const g = focusGame()!
+  g.model.headers.set('Event', `Practice: ${l.title}`)
+  startPractice(l.practice)
+}
+
+export function sideToMove(fen: string): 'white' | 'black' { return fen.split(' ')[1] === 'b' ? 'black' : 'white' }
+
+export function pieceCount(fen: string): number { return fen.split(' ')[0].replace(/[^a-z]/gi, '').length }
+
+/** The computer answers your moves in the current game with perfect tablebase moves. */
+export function startPractice(color?: 'white' | 'black') {
+  const g = focusGame()
+  if (!g) return
+  if (pieceCount(g.cursor.fen) > 7) { toast('Practice works with up to 7 pieces on the board.', 'error'); return }
+  setState({ practice: { tabId: g.id, color: color ?? sideToMove(g.cursor.fen) } })
+}
+export function stopPractice() { setState({ practice: null }) }
+
+// ---------- Lichess games ----------
+const NO_SYNC: LichessSync = { enabled: false, username: '', base: '', since: 0 }
+
+export async function setSync(patch: Partial<LichessSync>) {
+  const cur = getState().settings?.lichessSync ?? NO_SYNC
+  setState({ settings: await studio.settings.set({ lichessSync: { ...cur, ...patch } }) })
+}
+
+/** After a pull: show the new games and say how many arrived. */
+export async function onSynced(r: SyncResult, manual = false) {
+  await refreshBases()
+  bumpLists(r.slot)
+  setState({ settings: await studio.settings.get() })
+  if (r.added) { toast(`Pulled ${r.added} new Lichess game${r.added === 1 ? '' : 's'} into ${baseName(r.base)}`); log(`Lichess: ${r.added} new games for ${r.username}`) }
+  else if (manual) toast('No new games on Lichess since the last pull')
+}
+
+export async function syncNow() {
+  if (getState().syncing) return
+  setState({ syncing: true })
+  try { await onSynced(await studio.lichess.sync(), true) } catch (e) { toast(errText(e), 'error') } finally { setState({ syncing: false }) }
+}
+
+// ---------- game review ----------
+function singleTab(kind: 'review' | 'support') {
+  const s = getState()
+  if (!s.tabs.some((t) => t.id === kind)) setState({ tabs: [...s.tabs.filter((t) => t.kind !== 'welcome'), { kind, id: kind, preview: false }] })
+  activate(kind)
+}
+export function openReviewTab() { singleTab('review') }
+export function openSupportTab() { singleTab('support') }
+
+export interface ReviewOptions { source: 'lichess' | 'base'; player: string; count: number; slot?: number; seconds: number }
+let reviewRun = 0
+
+async function reviewGames(o: ReviewOptions): Promise<string[]> {
+  if (o.source === 'lichess') return studio.lichess.games(o.player, o.count)
+  const slot = o.slot ?? 0
+  const found = await studio.scid.filterText(slot, o.player)
+  if (!found) return []
+  const r = await studio.scid.list(slot, o.player, Math.max(1, found - o.count + 1), o.count)
+  const nums = r.text.split('\n').filter(Boolean).map((l) => Number(l.split('\t')[0])).reverse()
+  const out: string[] = []
+  for (const n of nums) out.push((await studio.scid.game(slot, n)).pgn)
+  return out
+}
+
+/** Reviews the player's last games with the engine: every move they made, one position at a time. */
+export async function runReview(o: ReviewOptions) {
+  const s = getState()
+  const cfg = s.settings?.engines.find((e) => e.id === s.activeEngine) ?? s.settings?.engines[0]
+  if (!cfg) { setState({ review: { ...s.review, error: 'Add an engine first, such as the built-in Stockfish.' } }); return }
+  if (!o.player.trim()) { setState({ review: { ...s.review, error: 'Type the player whose games to review.' } }); return }
+  const run = ++reviewRun
+  setState({ review: { running: true, progress: null, report: null, error: '' } })
+  studio.settings.set({ reviewTime: o.seconds })
+  try {
+    const pgns = await reviewGames(o)
+    if (!pgns.length) throw new Error(o.source === 'lichess' ? `Lichess has no games for ${o.player}.` : `This database has no games by ${o.player}.`)
+    const games: GameReview[] = []
+    let skipped = 0
+    for (let i = 0; i < pgns.length; i++) {
+      const model = GameModel.fromPgn(pgns[i])
+      const variant = model.headers.get('Variant')
+      const color = playerColor(model, o.player)
+      if (!color || (variant && variant !== 'Standard')) { skipped++; continue }
+      const nodes = mainline(model)
+      const scores: (Score & { best?: string })[] = []
+      for (let j = 0; j < nodes.length; j++) {
+        if (run !== reviewRun) return
+        setState((st) => ({ review: { ...st.review, progress: { game: i + 1, games: pgns.length, ply: j, plies: nodes.length } } }))
+        scores.push(terminalScore(nodes[j].fen) ?? await studio.review.evaluate(cfg, nodes[j].fen, o.seconds * 1000))
+      }
+      games.push(reviewGame(model, color, scores))
+      setState((st) => ({ review: { ...st.review, report: summarize(o.player, games, skipped) } }))
+    }
+    if (run !== reviewRun) return
+    setState((st) => ({ review: { ...st.review, report: summarize(o.player, games, skipped) } }))
+    if (!games.length) throw new Error(`None of these games had ${o.player} as White or Black.`)
+  } catch (e) {
+    if (run === reviewRun) setState((st) => ({ review: { ...st.review, error: errText(e) } }))
+  } finally {
+    if (run === reviewRun) setState((st) => ({ review: { ...st.review, running: false, progress: null } }))
+  }
+}
+
+export function cancelReview() {
+  reviewRun++
+  setState((st) => ({ review: { ...st.review, running: false, progress: null } }))
+  studio.review.stop()
+}
+
+/** Opens a reviewed game with its judgements as comments, at a given move. */
+export function openReviewedGame(g: GameReview, ply?: number) {
+  const model = GameModel.fromPgn(g.pgn)
+  const cursor = ply == null ? model.root : mainline(model).find((n) => n.ply === ply) ?? model.root
+  addGameTab({ kind: 'game', id: newId('game'), model, cursor, dirty: false, preview: false, rev: 0 })
+}

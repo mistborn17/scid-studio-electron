@@ -1,5 +1,6 @@
 import { useSyncExternalStore, useRef } from 'react'
 import type { BaseInfo, EngineUpdate, Settings } from './api'
+import type { ReviewReport } from './lib/review'
 import { GameModel, MoveNode } from './lib/game'
 
 export interface GameTab {
@@ -15,9 +16,18 @@ export interface GameTab {
 }
 export interface ListTab { kind: 'list'; id: string; slot: number; filter: string; rev: number; preview: false }
 export interface WelcomeTab { kind: 'welcome'; id: string; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab
+export interface ReviewTab { kind: 'review'; id: string; preview: false }
+export interface SupportTab { kind: 'support'; id: string; preview: false }
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab
 
-export type SideView = 'databases' | 'tree' | 'explorer' | 'books' | 'engines'
+export type SideView = 'databases' | 'tree' | 'explorer' | 'learn' | 'books' | 'engines'
+
+export interface ReviewState {
+  running: boolean
+  progress: { game: number; games: number; ply: number; plies: number } | null
+  report: ReviewReport | null
+  error: string
+}
 
 export interface State {
   ready: boolean
@@ -42,6 +52,10 @@ export interface State {
   toast: { text: string; kind: 'info' | 'error' } | null
   palette: null | 'commands' | 'games'
   busy: string | null
+  /** Practising an endgame: the computer answers with tablebase moves in this game. */
+  practice: { tabId: string; color: 'white' | 'black' } | null
+  review: ReviewState
+  syncing: boolean
 }
 
 export const initialState = (): State => ({
@@ -66,7 +80,10 @@ export const initialState = (): State => ({
   logs: [],
   toast: null,
   palette: null,
-  busy: null
+  busy: null,
+  practice: null,
+  review: { running: false, progress: null, report: null, error: '' },
+  syncing: false
 })
 let state: State = initialState()
 

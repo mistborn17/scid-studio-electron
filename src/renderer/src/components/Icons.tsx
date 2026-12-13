@@ -10,6 +10,12 @@ export const Icon = {
   explorer: () => (
     <svg width="24" height="24" viewBox="0 0 24 24" {...P}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>
   ),
+  learn: () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" {...P}><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" /><path d="M22 9v6" /></svg>
+  ),
+  heart: () => (
+    <svg width="22" height="22" viewBox="0 0 24 24" {...P}><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" /></svg>
+  ),
   books: () => (
     <svg width="24" height="24" viewBox="0 0 24 24" {...P}><path d="M3 5.5c3-1.3 6-1.3 9 .5v14c-3-1.8-6-1.8-9-.5z" /><path d="M21 5.5c-3-1.3-6-1.3-9 .5v14c3-1.8 6-1.8 9-.5z" /></svg>
   ),
