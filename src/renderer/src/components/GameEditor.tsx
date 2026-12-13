@@ -3,6 +3,7 @@ import * as X from '../crosstableActions'
 import { FlagChips } from './GameFlags'
 import { NoveltyStrip } from './NoveltyStrip'
 import * as Nv from '../noveltyActions'
+import * as Bm from '../bookmarkActions'
 import * as H from '../history'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
@@ -30,6 +31,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
   const update = useStore((s) => (s.engineOn ? s.engineUpdate : null))
   const update2 = useStore((s) => (s.engine2On ? s.engine2Update : null))
   const c = tab.cursor
+  const bookmarked = useStore((s) => !!s.settings?.bookmarks?.length && !!Bm.bookmarkHere(tab))
   const whiteToMove = c.fen.split(' ')[1] === 'w'
   const lines = update && update.fen === c.fen ? update.lines : []
   const best2 = update2 && update2.fen === c.fen ? update2.lines[0]?.pv[0] : undefined
@@ -102,6 +104,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Annotate this game with the engine (⌘⇧H)" onClick={() => N.annotateGame(tab.id)}>✍</button>
           <button title="Tournament crosstable (⌘⇧X)" disabled={tab.slot == null} onClick={() => X.openCrosstable()}>▦</button>
           <button title="Find the novelty: the first move no game in the database reaches (⌘⌥N)" disabled={!tab.model.root.children.length} onClick={() => Nv.findNovelty()}>✦</button>
+          <button title={bookmarked ? 'Remove the bookmark on this position (⌘D)' : 'Bookmark this position (⌘D)'} className={bookmarked ? 'on' : ''} onClick={() => void Bm.toggleBookmark()}>{bookmarked ? '★' : '☆'}</button>
           <span className="sep" />
           {NAG_BUTTONS.map(([n, s, t]) => (
             <button key={n} title={t} disabled={!c.parent} className={c.nags.includes(n) ? 'on' : ''} onClick={() => A.toggleNag(n)}>{s}</button>

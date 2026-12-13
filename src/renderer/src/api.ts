@@ -22,6 +22,8 @@ export interface Settings {
   annotate?: AnnotateSettings
   /** The game list's sort for each database file, such as "date-". */
   listSorts?: Record<string, string>
+  /** Saved games and positions, newest first. */
+  bookmarks?: Bookmark[]
 }
 /** How the engine annotates games: search depth, which side, and what to clear first. */
 export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
@@ -128,6 +130,22 @@ declare global { interface Window { studio: StudioApi } }
 
 export const studio: StudioApi = window.studio
 
+/** A game and a position in it, kept to come back to. */
+export interface Bookmark {
+  id: string
+  title: string
+  /** The database file the game is in, or none for a game kept as PGN. */
+  file?: string
+  n?: number
+  /** The game itself, for a game that isn't in a database. */
+  pgn?: string
+  /** The moves from the start to the position, as UCI, through any variations. */
+  path: string[]
+  fen: string
+  /** "12…Nf6", or "Start" at the first position. */
+  move: string
+  added: string
+}
 export interface PuzzleStats { rating: number; solved: number; failed: number; streak: number; bestStreak: number; recent: string[] }
 export interface Puzzle {
   id: string

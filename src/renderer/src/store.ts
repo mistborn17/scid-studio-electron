@@ -68,9 +68,10 @@ export interface EcoState {
   error: string
 }
 export interface CrosstableTab { kind: 'crosstable'; id: string; preview: false }
+export interface BookmarksTab { kind: 'bookmarks'; id: string; preview: false }
 export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {

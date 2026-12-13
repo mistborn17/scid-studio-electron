@@ -11,6 +11,7 @@ import * as Gu from './guessActions'
 import * as N from './annotateActions'
 import * as X from './crosstableActions'
 import * as Eco from './ecoActions'
+import * as Bm from './bookmarkActions'
 import * as Nv from './noveltyActions'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
@@ -23,6 +24,8 @@ export const COMMANDS: Command[] = [
   { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
   { id: 'game.novelty', label: 'Game: Find Novelty', key: `${mod}${alt}N`, run: () => Nv.findNovelty() },
   { id: 'view.eco', label: 'Database: Browse Openings by ECO Code', key: `${mod}${alt}O`, run: () => void Eco.openEcoBrowser() },
+  { id: 'game.bookmark', label: 'Game: Bookmark This Position', key: `${mod}D`, run: () => void Bm.toggleBookmark() },
+  { id: 'view.bookmarks', label: 'View: Bookmarks', key: `${mod}${alt}B`, run: () => Bm.openBookmarks() },
   { id: 'game.crosstable', label: 'Game: Tournament Crosstable', key: `${mod}⇧X`, run: () => X.openCrosstable() },
   { id: 'edit.undo', label: 'Edit: Undo', key: `${mod}Z`, run: () => A.undo() },
   { id: 'edit.redo', label: 'Edit: Redo', key: mod === '⌘' ? '⌘⇧Z' : 'Ctrl+Y', run: () => A.redo() },

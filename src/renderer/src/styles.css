@@ -547,3 +547,18 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .eco-lines li { display: grid; grid-template-columns: 80px minmax(180px, 1fr) 2fr auto; gap: 10px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 .eco-lines .code { font-family: var(--mono, monospace); }
 .eco-lines .moves { color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Bookmarks */
+.bookmarks { padding: 16px 24px; overflow: auto; height: 100%; box-sizing: border-box; }
+.bm-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.bm-head h2 { margin: 0; font-weight: 500; font-size: 18px; color: var(--fg-strong); }
+.bm-list { list-style: none; margin: 0; padding: 0; max-width: 900px; }
+.bm-list li { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(160px, auto) auto; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.bm-list .bm-open { display: flex; gap: 10px; align-items: baseline; text-align: left; min-width: 0; }
+.bm-list .bm-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-list .bm-move { color: var(--fg-dim); font-family: var(--mono, monospace); }
+.bm-list .bm-tools { display: flex; gap: 4px; }
+.bm-list input { width: 100%; box-sizing: border-box; }
+.bm-list .bm-open { text-decoration: none; color: var(--fg-strong); }
+.bm-list .bm-open:hover .bm-title { text-decoration: underline; }
+.bm-list .bm-where { white-space: nowrap; }

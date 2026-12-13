@@ -32,7 +32,25 @@ export interface Settings {
   /** Depth, side and clean-up choices for engine annotation. */
   /** The game list's sort for each database file, such as "date-". */
   listSorts?: Record<string, string>
+  /** Saved games and positions, newest first. */
+  bookmarks?: Bookmark[]
   annotate?: { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
+}
+/** A game and a position in it, kept to come back to. */
+export interface Bookmark {
+  id: string
+  title: string
+  /** The database file the game is in, or none for a game kept as PGN. */
+  file?: string
+  n?: number
+  /** The game itself, for a game that isn't in a database. */
+  pgn?: string
+  /** The moves from the start to the position, as UCI, through any variations. */
+  path: string[]
+  fen: string
+  /** "12…Nf6", or "Start" at the first position. */
+  move: string
+  added: string
 }
 export interface PuzzleStats {
   rating: number
