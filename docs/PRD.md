@@ -102,6 +102,17 @@ Status: Done, In progress, Planned.
 | Import a username's newest games into a database, fetching only new games on later imports | In progress |
 | Import broadcasts and studies | Planned |
 
+## Screenshots
+
+The app as it stands, taken from the running build.
+
+![Databases and game list](screenshots/databases.png)
+![Game editor with opening books](screenshots/game-and-books.png)
+![Opening tree](screenshots/opening-tree.png)
+![Engines](screenshots/engines.png)
+![Command palette](screenshots/command-palette.png)
+![Light theme](screenshots/light-theme.png)
+
 ## 7. Architecture
 
 - **Electron main process**: windows, menus, settings, file dialogs, UCI engines, Polyglot book lookups, Lichess requests.
@@ -125,10 +136,10 @@ Status: Done, In progress, Planned.
 ## 9. Milestones
 
 1. **M1, foundation**: workbench, databases, game editor, tree, books, engines. Done.
-2. **M2, no Tcl**: Scid's C++ as a native module, Tcl removed from the build. In progress.
+2. **M2, no Tcl**: Scid's C++ as a native module, Tcl removed from the build. Done.
 3. **M3, Lichess**: game import, then broadcasts and studies.
 4. **M4, search**: header, position and material search, export.
-5. **M5, release**: signed and notarized macOS build, app icon, auto-update.
+5. **M5, release**: signed and notarized macOS build, auto-update.
 
 ## 10. Open questions
 

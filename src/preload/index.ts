@@ -21,6 +21,7 @@ const api = {
     game: inv('scid:game'),
     save: inv('scid:save'),
     importFile: inv('scid:importFile'),
+    importText: inv('scid:importText'),
     tree: inv('scid:tree')
   },
   dialog: {

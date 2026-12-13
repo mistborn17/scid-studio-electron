@@ -1,12 +1,9 @@
 node_modules/
 out/
 dist/
-build/engine/
-resources/bin/
-resources/tcl8.6/
+build/native-obj/
+resources/native/
+resources/stockfish/
+coverage/
 *.log
 .DS_Store
-resources/bases/
-resources/books/
-resources/scid.eco
-resources/stockfish/

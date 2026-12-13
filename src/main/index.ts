@@ -1,14 +1,14 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell, nativeTheme } from 'electron'
 import { join, basename } from 'path'
 import { existsSync, readdirSync } from 'fs'
-import { ScidBridge, tq } from './scid'
+import { ScidCore } from './scidcore'
 import { bookLookup } from './polyglot'
 import { explorer, setLichessToken, hasLichessToken } from './lichess'
 import { UciEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
 import { resourcesDir } from './paths'
 
-const scid = new ScidBridge()
+const scid = new ScidCore()
 let win: BrowserWindow | null = null
 let engine: UciEngine | null = null
 const pendingOpen: string[] = []
@@ -144,25 +144,25 @@ function registerIpc() {
   // Scid database engine
   h('scid:version', async () => { await scid.start(); return scid.version })
   h('scid:status', () => ({ version: scid.version, error: scid.error }))
-  h('scid:bases', () => scid.json('api::bases'))
+  h('scid:bases', () => scid.bases())
   h('scid:open', async (path: string, readonly = false) => {
-    const info = await scid.json(`api::open ${tq(path)} ${readonly ? 1 : 0}`)
+    const info = await scid.open(path, readonly)
     rememberBase(path)
     return info
   })
-  h('scid:create', (path: string) => scid.json(`api::create ${tq(path)}`))
+  h('scid:create', (path: string) => scid.create(path))
   h('scid:close', async (slot: number, path?: string) => {
-    await scid.eval(`api::close ${slot}`)
+    await scid.close(slot)
     if (path) { const s = loadSettings(); saveSettings({ openBases: s.openBases.filter((p) => p !== path && p !== path.replace(/\.si4$/, '')) }) }
     return true
   })
-  h('scid:list', (slot: number, filter: string, start: number, count: number) => scid.json(`api::list ${slot} ${tq(filter)} ${start} ${count}`))
-  h('scid:filterText', async (slot: number, text: string) => Number(await scid.eval(`api::filterText ${slot} ${tq(text)}`)))
-  h('scid:game', (slot: number, n: number) => scid.json(`api::game ${slot} ${n}`))
-  h('scid:save', (slot: number, n: number, pgn: string) => scid.json(`api::save ${slot} ${n} ${tq(pgn)}`))
-  h('scid:importFile', (slot: number, path: string) => scid.json(`api::importFile ${slot} ${tq(path)}`))
-  h('scid:tree', (slot: number, fen: string, moves: string[]) =>
-    scid.json(`api::tree ${slot} ${tq(fen)} [list ${moves.map(tq).join(' ')}]`))
+  h('scid:list', (slot: number, filter: string, start: number, count: number) => scid.list(slot, filter, start, count))
+  h('scid:filterText', (slot: number, text: string) => scid.filterText(slot, text))
+  h('scid:game', (slot: number, n: number) => scid.game(slot, n))
+  h('scid:save', (slot: number, n: number, pgn: string) => scid.save(slot, n, pgn))
+  h('scid:importFile', (slot: number, path: string) => scid.importFile(slot, path))
+  h('scid:importText', (slot: number, pgn: string) => scid.importText(slot, pgn))
+  h('scid:tree', (slot: number, fen: string, uciMoves: string[]) => scid.tree(slot, fen, uciMoves))
 
   // Files and dialogs
   h('dialog:openBase', async () => {
@@ -242,7 +242,6 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = loadSettings().theme
   registerIpc()
   buildMenu()
-  scid.on('log', (s: string) => send('log', s))
   scid.start().catch((e) => send('log', String(e.message || e)))
   for (const a of process.argv.slice(1)) if (/\.(si4|pgn)$/i.test(a) && existsSync(a)) pendingOpen.push(a)
   createWindow()
@@ -253,4 +252,4 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => { engine?.quit(); scid.stop() })
+app.on('before-quit', () => { engine?.quit(); })

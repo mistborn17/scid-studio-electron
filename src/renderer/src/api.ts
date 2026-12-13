@@ -1,4 +1,4 @@
-export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; clipbase: boolean }
+export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; memoryOnly?: boolean; clipbase: boolean }
 export interface TreeRow { san: string; total: number; pct: number; score: number; draws: number; elo: number | null; perf: number | null; year: number | null; eco: string }
 export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
 export interface EngineLine { multipv: number; depth: number; seldepth?: number; scoreCp?: number; mate?: number; nodes?: number; nps?: number; time?: number; pv: string[] }
@@ -34,8 +34,9 @@ interface StudioApi {
     filterText(slot: number, text: string): Promise<number>
     game(slot: number, n: number): Promise<{ number: number; pgn: string }>
     save(slot: number, n: number, pgn: string): Promise<{ number: number; numGames: number }>
-    importFile(slot: number, path: string): Promise<{ added: number; numGames: number }>
-    tree(slot: number, fen: string, moves: string[]): Promise<TreeRow[]>
+    importFile(slot: number, path: string): Promise<{ added: number; numGames: number; errors?: string }>
+    importText(slot: number, pgn: string): Promise<{ added: number; numGames: number; errors?: string }>
+    tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
   }
   dialog: {
     openBase(): Promise<string[]>

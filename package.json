@@ -6,7 +6,7 @@
   "license": "GPL-3.0-or-later",
   "main": "out/main/index.js",
   "scripts": {
-    "engine": "bash scripts/build-tcscid.sh",
+    "native": "bash scripts/build-native.sh",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
@@ -16,7 +16,7 @@
     "dist:linux": "electron-vite build && electron-builder --linux",
     "dist:win": "electron-vite build && electron-builder --win",
     "stockfish": "node scripts/copy-stockfish.mjs",
-    "postinstall": "node scripts/copy-stockfish.mjs"
+    "postinstall": "node scripts/copy-stockfish.mjs && bash scripts/build-native.sh"
   },
   "build": {
     "appId": "app.scidstudio.desktop",

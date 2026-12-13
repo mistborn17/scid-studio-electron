@@ -20,7 +20,7 @@ export function TreeView() {
     const t = setTimeout(async () => {
       try {
         const fen = g.model.isStandardStart ? '' : g.model.startFen
-        const r = await studio.scid.tree(slot, fen, g.model.sanLine(g.cursor))
+        const r = await studio.scid.tree(slot, fen, g.model.path(g.cursor).map((n) => n.uci))
         if (live) { setRows(r.filter((x) => x.san && x.total != null)); setErr('') }
       } catch (e) { if (live) setErr(A.errText(e)) } finally { if (live) setLoading(false) }
     }, 120)

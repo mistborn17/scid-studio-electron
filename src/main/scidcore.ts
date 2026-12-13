@@ -1,0 +1,87 @@
+import { existsSync } from 'fs'
+import { join } from 'path'
+import { resourcesDir } from './paths'
+
+/** Scid's C++ database engine, loaded as a Node-API module (native/scidcore.cpp). */
+export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; memoryOnly: boolean; clipbase: boolean }
+export interface TreeRow { san: string; uci: string; total: number; pct: number; score: number; white: number; draws: number; black: number; elo: number | null; perf: number | null; year: number | null; eco: string }
+
+interface Native {
+  version(): string
+  loadEco(path: string): Promise<number>
+  open(path: string, readOnly: boolean): Promise<Omit<BaseInfo, 'clipbase'>>
+  create(path: string, memoryOnly: boolean): Promise<Omit<BaseInfo, 'clipbase'>>
+  close(slot: number): Promise<boolean>
+  bases(): Promise<Omit<BaseInfo, 'clipbase'>[]>
+  list(slot: number, filter: string, start: number, count: number): Promise<{ filterCount: number; text: string }>
+  filterText(slot: number, text: string): Promise<number>
+  game(slot: number, n: number): Promise<{ number: number; pgn: string }>
+  save(slot: number, n: number, pgn: string): Promise<{ number: number; numGames: number; warnings: string }>
+  importFile(slot: number, path: string): Promise<{ added: number; numGames: number; errors: string }>
+  importText(slot: number, pgn: string): Promise<{ added: number; numGames: number; errors: string }>
+  tree(slot: number, fen: string, uciMoves: string[]): Promise<TreeRow[]>
+}
+
+export const CLIPBASE = '[clipbase]'
+
+export function nativePath(): string {
+  if (process.env.SCID_NATIVE) return process.env.SCID_NATIVE
+  return join(resourcesDir(), 'native', `${process.platform}-${process.arch}`, 'scidcore.node')
+}
+
+export class ScidCore {
+  private mod?: Native
+  private clip = 0
+  error = ''
+  version = ''
+
+  /** Loads the module, the ECO file and an in-memory clipbase. Safe to call twice. */
+  async start(): Promise<void> {
+    if (this.mod) return
+    const p = nativePath()
+    if (!existsSync(p)) {
+      this.error = `The Scid core is missing (${p}). Run "npm run native" to build it.`
+      throw new Error(this.error)
+    }
+    const m = { exports: {} as Native }
+    process.dlopen(m as unknown as NodeJS.Module, p)
+    this.mod = m.exports
+    this.version = this.mod.version()
+    const eco = join(resourcesDir(), 'scid.eco')
+    if (existsSync(eco)) await this.mod.loadEco(eco).catch(() => 0)
+    this.clip = (await this.mod.create(CLIPBASE, true)).slot
+  }
+
+  get m(): Native {
+    if (!this.mod) throw new Error(this.error || 'The Scid core has not started.')
+    return this.mod
+  }
+
+  private tag = (b: Omit<BaseInfo, 'clipbase'>): BaseInfo =>
+    b.slot === this.clip ? { ...b, name: 'Clipbase', readOnly: false, clipbase: true } : { ...b, clipbase: false }
+
+  async bases() { return (await this.m.bases()).map(this.tag) }
+  async open(path: string, readOnly = false): Promise<BaseInfo> {
+    if (/\.pgn$/i.test(path)) {
+      // A PGN file opens as an in-memory database.
+      const existing = (await this.m.bases()).find((b) => b.file === path)
+      if (existing) return this.tag(existing)
+      const b = await this.m.create(path, true)
+      await this.m.importFile(b.slot, path)
+      return this.tag((await this.m.bases()).find((x) => x.slot === b.slot)!)
+    }
+    return this.tag(await this.m.open(path, readOnly))
+  }
+  async create(path: string) { return this.tag(await this.m.create(path, false)) }
+  async close(slot: number) {
+    if (slot === this.clip) return true // the clipbase stays open
+    return this.m.close(slot)
+  }
+  list(slot: number, filter: string, start: number, count: number) { return this.m.list(slot, filter, start, count) }
+  filterText(slot: number, text: string) { return this.m.filterText(slot, text) }
+  game(slot: number, n: number) { return this.m.game(slot, n) }
+  save(slot: number, n: number, pgn: string) { return this.m.save(slot, n, pgn) }
+  importFile(slot: number, path: string) { return this.m.importFile(slot, path) }
+  importText(slot: number, pgn: string) { return this.m.importText(slot, pgn) }
+  tree(slot: number, fen: string, uciMoves: string[]) { return this.m.tree(slot, fen, uciMoves) }
+}

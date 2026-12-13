@@ -1,0 +1,731 @@
+// Scid Studio native core: Scid vs. PC's C++ database engine exposed to Node
+// through Node-API. There is no Tcl here; this file replaces tkscid.cpp for the
+// handful of operations the app needs, and follows the same logic.
+//
+// Every call returns a Promise. The work runs on a libuv worker thread, and a
+// single mutex keeps calls into Scid's (not thread-safe) classes one at a time.
+
+#include <napi.h>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <stdexcept>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+#include <sys/stat.h>
+
+#include "common.h"
+#include "index.h"
+#include "namebase.h"
+#include "gfile.h"
+#include "game.h"
+#include "position.h"
+#include "pgnparse.h"
+#include "filter.h"
+#include "stored.h"
+#include "matsig.h"
+#include "pbook.h"
+#include "mfile.h"
+#include "dstring.h"
+#include "misc.h"
+#include "charsetconverter.h"
+
+namespace {
+
+std::mutex scidMutex;
+PBook * ecoBook = nullptr;
+
+const char * kVersion = "4.27";
+
+// ---------------------------------------------------------------- helpers
+
+std::string utf8(const char * s) {
+    if (!s) return std::string();
+    std::string in(s);
+    if (CharsetConverter::validateUTF8(in)) return in;
+    std::string out;
+    CharsetConverter::cp1252ToUTF8(in, out);  // old databases may hold Latin-1 names
+    return out;
+}
+
+bool fileExists(const std::string & p) {
+    struct stat st;
+    return stat(p.c_str(), &st) == 0;
+}
+
+uint performance(uint oppAvg, uint percentage) {
+    static const uint perfEloDiff[51] = {
+        0,   7,  14,  21,  29,  36,  43,  50,  57,  65,
+        72,  80,  87,  95, 102, 110, 117, 125, 133, 141,
+        149, 158, 166, 175, 184, 193, 202, 211, 220, 230,
+        240, 251, 262, 273, 284, 296, 309, 322, 336, 351,
+        366, 383, 401, 422, 444, 470, 501, 538, 589, 677,
+        800 };
+    if (percentage > 100) percentage = 100;
+    return percentage < 50 ? oppAvg - perfEloDiff[50 - percentage] : oppAvg + perfEloDiff[percentage - 50];
+}
+
+struct TreeRow {
+    std::string san, uci, eco;
+    uint total = 0, freq[4] = {0, 0, 0, 0};
+    unsigned long long eloSum = 0, perfSum = 0, yearSum = 0;
+    uint eloCount = 0, perfCount = 0, yearCount = 0;
+    simpleMoveT sm;
+};
+
+// ---------------------------------------------------------------- a database
+
+struct Base {
+    std::string fileName;   // without suffix (or the PGN path for memory bases)
+    std::string name;
+    bool memoryOnly = false;
+    fileModeT fileMode = FMODE_Both;
+    Index idx;
+    NameBase nb;
+    GFile gfile;
+    ByteBuffer bbuf;
+    std::unique_ptr<Filter> filter;
+    std::string filterText;
+    std::map<std::string, std::vector<TreeRow>> treeCache;
+
+    Base() { bbuf.SetBufferSize(BBUF_SIZE); }
+    ~Base() {
+        if (!memoryOnly) { idx.CloseIndexFile(); gfile.Close(); }
+    }
+    uint numGames() { return idx.GetNumGames(); }
+    bool readOnly() { return memoryOnly || fileMode == FMODE_ReadOnly; }
+    void resetFilter() { filter.reset(new Filter(numGames())); filterText.clear(); }
+    void changed() { treeCache.clear(); }
+};
+
+std::map<int, std::unique_ptr<Base>> bases;
+int nextSlot = 1;
+
+Base * getBase(int slot) {
+    auto it = bases.find(slot);
+    if (it == bases.end()) throw std::runtime_error("This database is not open.");
+    return it->second.get();
+}
+
+void recalcNameFrequencies(Base * b) {
+    for (nameT nt = NAME_FIRST; nt <= NAME_LAST; nt++) b->nb.ZeroAllFrequencies(nt);
+    for (uint i = 0; i < b->numGames(); i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        b->nb.IncFrequency(NAME_PLAYER, ie->GetWhite(), 1);
+        b->nb.IncFrequency(NAME_PLAYER, ie->GetBlack(), 1);
+        b->nb.IncFrequency(NAME_EVENT, ie->GetEvent(), 1);
+        b->nb.IncFrequency(NAME_SITE, ie->GetSite(), 1);
+        b->nb.IncFrequency(NAME_ROUND, ie->GetRound(), 1);
+    }
+}
+
+std::string baseName(const std::string & path) {
+    size_t s = path.find_last_of("/\\");
+    std::string n = s == std::string::npos ? path : path.substr(s + 1);
+    return n;
+}
+
+// Opens "name.si4" (path given with or without the suffix).
+int openBase(std::string path, bool readOnly) {
+    if (path.size() > 4 && path.compare(path.size() - 4, 4, ".si4") == 0) path.resize(path.size() - 4);
+    for (auto & kv : bases) if (kv.second->fileName == path) return kv.first;
+
+    std::unique_ptr<Base> b(new Base);
+    b->fileName = path;
+    b->name = baseName(path);
+    b->idx.SetFileName(path.c_str());
+    b->nb.SetFileName(path.c_str());
+    b->fileMode = readOnly ? FMODE_ReadOnly : FMODE_Both;
+
+    errorT err = b->idx.OpenIndexFile(b->fileMode);
+    if (err == ERROR_FileOpen && b->fileMode == FMODE_Both) {
+        b->fileMode = FMODE_ReadOnly;
+        err = b->idx.OpenIndexFile(b->fileMode);
+    }
+    if (err == ERROR_FileVersion) throw std::runtime_error("This is an old Scid format that is no longer supported.");
+    if (err == ERROR_OldScidVersion) throw std::runtime_error("This database was made by a newer Scid.");
+    if (err != OK) throw std::runtime_error("Could not open the index file (" + path + ".si4).");
+    if (b->nb.ReadNameFile() != OK) { b->idx.CloseIndexFile(); throw std::runtime_error("Could not read the name file (.sn4)."); }
+    err = b->gfile.Open(path.c_str(), b->fileMode);
+    if (err == ERROR_FileOpen && b->fileMode == FMODE_Both) {
+        b->fileMode = FMODE_ReadOnly;
+        err = b->gfile.Open(path.c_str(), b->fileMode);
+    }
+    if (err != OK) { b->idx.CloseIndexFile(); throw std::runtime_error("Could not open the game file (.sg4)."); }
+    b->idx.ReadEntireFile();
+    if (b->idx.VerifyFile(&b->nb) != OK) {
+        b->idx.CloseIndexFile(); b->gfile.Close();
+        throw std::runtime_error("The index file refers to names that are missing; the database needs repair.");
+    }
+    recalcNameFrequencies(b.get());
+    b->resetFilter();
+    int slot = nextSlot++;
+    bases[slot] = std::move(b);
+    return slot;
+}
+
+// Creates a new .si4 database, or a memory-only one (used for PGN files).
+int createBase(std::string path, bool memoryOnly) {
+    if (!memoryOnly && path.size() > 4 && path.compare(path.size() - 4, 4, ".si4") == 0) path.resize(path.size() - 4);
+    std::unique_ptr<Base> b(new Base);
+    b->fileName = path;
+    b->name = baseName(path);
+    b->idx.SetFileName(path.c_str());
+    b->idx.SetDescription("");
+    b->nb.Clear();
+    b->nb.SetFileName(path.c_str());
+    if (memoryOnly) {
+        b->memoryOnly = true;
+        b->gfile.CreateMemoryOnly();
+        b->idx.CreateMemoryOnly();
+        b->fileMode = FMODE_ReadOnly;
+    } else {
+        if (fileExists(path + ".si4")) throw std::runtime_error("A database with this name already exists.");
+        b->fileMode = FMODE_Both;
+        if (b->idx.CreateIndexFile(FMODE_Both) != OK) throw std::runtime_error("Could not create the index file.");
+        b->idx.WriteHeader();
+        if (b->nb.WriteNameFile() != OK) throw std::runtime_error("Could not create the name file.");
+        b->idx.ReadEntireFile();
+        if (b->gfile.Create(path.c_str(), FMODE_Both) != OK) throw std::runtime_error("Could not create the game file.");
+    }
+    b->resetFilter();
+    int slot = nextSlot++;
+    bases[slot] = std::move(b);
+    return slot;
+}
+
+// Port of sc_savegame(): encodes `game` and writes it as game `gnum` (1-based),
+// or appends it when gnum is 0. The caller flushes and writes headers.
+void saveGame(Base * b, Game * game, uint gnum) {
+    b->bbuf.Empty();
+    bool replace = gnum > 0;
+    gameNumberT gNumber = replace ? gnum - 1 : 0;
+    IndexEntry iE;
+    iE.Init();
+    errorT r = game->Encode(&b->bbuf, &iE);
+    if (r == ERROR_GameFull) throw std::runtime_error("The game is too large to save.");
+    if (r != OK) throw std::runtime_error("Could not encode the game.");
+
+    IndexEntry * oldIE = nullptr;
+    if (replace) {
+        oldIE = b->idx.FetchEntry(gNumber);
+        char flags[32];
+        oldIE->GetFlagStr(flags, NULL);
+        iE.SetFlagStr(flags);
+    } else {
+        if (b->idx.AddGame(&gNumber, &iE, false) != OK) throw std::runtime_error("The database is full.");
+    }
+    b->bbuf.BackToStart();
+    uint offset = 0;
+    if (b->gfile.AddGame(&b->bbuf, &offset) != OK) throw std::runtime_error("Could not write the game file.");
+    iE.SetOffset(offset);
+    iE.SetLength(b->bbuf.GetByteCount());
+
+    struct { nameT type; const char * s; void (IndexEntry::*set)(idNumberT); } names[] = {
+        { NAME_PLAYER, game->GetWhiteStr(), &IndexEntry::SetWhite },
+        { NAME_PLAYER, game->GetBlackStr(), &IndexEntry::SetBlack },
+        { NAME_EVENT,  game->GetEventStr(), &IndexEntry::SetEvent },
+        { NAME_SITE,   game->GetSiteStr(),  &IndexEntry::SetSite },
+        { NAME_ROUND,  game->GetRoundStr(), &IndexEntry::SetRound },
+    };
+    for (auto & n : names) {
+        idNumberT id = 0;
+        const char * s = n.s ? n.s : "?";
+        if (b->nb.AddName(n.type, s, &id) == ERROR_NameBaseFull) throw std::runtime_error("The name file is full.");
+        b->nb.IncFrequency(n.type, id, 1);
+        (iE.*(n.set))(id);
+    }
+    if (replace) {
+        b->nb.IncFrequency(NAME_PLAYER, oldIE->GetWhite(), -1);
+        b->nb.IncFrequency(NAME_PLAYER, oldIE->GetBlack(), -1);
+        b->nb.IncFrequency(NAME_EVENT, oldIE->GetEvent(), -1);
+        b->nb.IncFrequency(NAME_SITE, oldIE->GetSite(), -1);
+        b->nb.IncFrequency(NAME_ROUND, oldIE->GetRound(), -1);
+    }
+    if (b->idx.WriteEntries(&iE, gNumber, 1) != OK) throw std::runtime_error("Could not write the index file.");
+    if (!replace) b->filter->Append(1);
+}
+
+void finishWrites(Base * b) {
+    b->gfile.FlushAll();
+    if (b->idx.WriteHeader() != OK) throw std::runtime_error("Could not write the index file.");
+    if (!b->memoryOnly && b->nb.WriteNameFile() != OK) throw std::runtime_error("Could not write the name file.");
+    b->idx.ReadEntireFile();
+    b->changed();
+}
+
+bool loadGame(Base * b, uint gnum, Game * g) {
+    if (gnum < 1 || gnum > b->numGames()) return false;
+    IndexEntry * ie = b->idx.FetchEntry(gnum - 1);
+    if (ie->GetLength() == 0) return false;
+    b->bbuf.Empty();
+    if (b->gfile.ReadGame(&b->bbuf, ie->GetOffset(), ie->GetLength()) != OK) return false;
+    g->Clear();
+    if (g->Decode(&b->bbuf, GAME_DECODE_ALL) != OK) return false;
+    g->LoadStandardTags(ie, &b->nb);
+    return true;
+}
+
+// ---------------------------------------------------------------- operations
+
+struct Info { int slot; std::string name, file; uint numGames, filterCount; bool readOnly, memoryOnly; };
+
+Info info(int slot) {
+    Base * b = getBase(slot);
+    return { slot, b->name, b->memoryOnly ? b->fileName : b->fileName + ".si4", b->numGames(), b->filter->Count(), b->readOnly(), b->memoryOnly };
+}
+
+// Same rule as sc_filter textfilter: case-insensitive match on players, event, site and date.
+uint applyFilter(Base * b, const std::string & text) {
+    if (text == b->filterText) return b->filter->Count();
+    uint n = b->numGames();
+    b->filter.reset(new Filter(n));
+    b->filterText = text;
+    if (text.empty()) return n;
+    // Match each name once, then test games by name id.
+    std::vector<bool> players(b->nb.GetNumNames(NAME_PLAYER)), events(b->nb.GetNumNames(NAME_EVENT)), sites(b->nb.GetNumNames(NAME_SITE));
+    for (idNumberT i = 0; i < players.size(); i++) players[i] = strCaseContains(b->nb.GetName(NAME_PLAYER, i), text.c_str());
+    for (idNumberT i = 0; i < events.size(); i++) events[i] = strCaseContains(b->nb.GetName(NAME_EVENT, i), text.c_str());
+    for (idNumberT i = 0; i < sites.size(); i++) sites[i] = strCaseContains(b->nb.GetName(NAME_SITE, i), text.c_str());
+    char date[16];
+    for (uint g = 0; g < n; g++) {
+        IndexEntry * ie = b->idx.FetchEntry(g);
+        bool keep = players[ie->GetWhite()] || players[ie->GetBlack()] || events[ie->GetEvent()] || sites[ie->GetSite()];
+        if (!keep) { date_DecodeToString(ie->GetDate(), date); keep = strCaseContains(date, text.c_str()); }
+        if (!keep) b->filter->Set(g, 0);
+    }
+    return b->filter->Count();
+}
+
+std::string listGames(Base * b, uint start, uint count) {
+    std::string out;
+    const char * fmt = "g*\tw*\tb*\tr*\td*\te*\tm*\tW*\tB*\to*\ts*\tn*\tf*";
+    uint total = b->filter->Count();
+    if (start < 1 || start > total) return out;
+    uint index = b->filter->FilteredCountToIndex(start);
+    char line[2048];
+    char custom[16];
+    b->idx.GetCustomFlagChars(custom);
+    while (index < b->numGames() && count > 0) {
+        if (b->filter->Get(index)) {
+            IndexEntry * ie = b->idx.FetchEntry(index);
+            ie->PrintGameInfo(line, start, index + 1, &b->nb, fmt, "", custom);
+            out += utf8(line);
+            out += '\n';
+            count--; start++;
+        }
+        index++;
+    }
+    return out;
+}
+
+std::string gamePgn(Base * b, uint gnum) {
+    Game g;
+    if (!loadGame(b, gnum, &g)) throw std::runtime_error("Game " + std::to_string(gnum) + " could not be read.");
+    g.ResetPgnStyle();
+    g.SetPgnFormat(PGN_FORMAT_Plain);
+    g.AddPgnStyle(PGN_STYLE_TAGS | PGN_STYLE_COMMENTS | PGN_STYLE_VARS);
+    for (uint size = TBUF_SIZE; size <= 64u * TBUF_SIZE; size *= 4) {
+        TextBuffer tb;
+        tb.SetBufferSize(size);
+        tb.SetWrapColumn(100000);
+        g.MoveToPly(0);
+        if (g.WriteToPGN(&tb) == OK) return utf8(tb.GetBuffer());
+    }
+    throw std::runtime_error("The game is too large to export.");
+}
+
+struct SaveResult { uint number, numGames; std::string warnings; };
+
+SaveResult savePgn(Base * b, uint gnum, const std::string & pgn) {
+    if (b->fileMode == FMODE_ReadOnly && !b->memoryOnly) throw std::runtime_error("This database is read-only.");
+    if (gnum > b->numGames()) throw std::runtime_error("There is no game " + std::to_string(gnum) + " in this database.");
+    Game g;
+    PgnParser parser(pgn.c_str());
+    errorT err = parser.ParseGame(&g);
+    if (err == ERROR_NotFound) {
+        g.Clear();
+        parser.Reset(pgn.c_str());
+        parser.SetEndOfInputWarnings(false);
+        parser.SetResultWarnings(false);
+        err = parser.ParseMoves(&g);
+    }
+    if (err != OK) throw std::runtime_error(std::string("The game could not be read: ") + parser.ErrorMessages());
+    saveGame(b, &g, gnum);
+    finishWrites(b);
+    b->filterText = "\x01";  // force the filter to be rebuilt next time
+    return { gnum == 0 ? b->numGames() : gnum, b->numGames(), parser.ErrorCount() ? utf8(parser.ErrorMessages()) : "" };
+}
+
+struct ImportResult { uint added, numGames; std::string errors; };
+
+ImportResult importPgn(Base * b, const std::string * path, const std::string * text) {
+    if (b->fileMode == FMODE_ReadOnly && !b->memoryOnly) throw std::runtime_error("This database is read-only.");
+    MFile pgnFile;
+    PgnParser parser;
+    if (path) {
+        if (pgnFile.Open(path->c_str(), FMODE_ReadOnly) != OK) throw std::runtime_error("Could not open " + *path + ".");
+        parser.Reset(&pgnFile);
+    } else {
+        parser.Reset(text->c_str());
+    }
+    parser.IgnorePreGameText();
+    uint before = b->numGames();
+    Game g;
+    std::string failure;
+    while (parser.ParseGame(&g) != ERROR_NotFound) {
+        try { saveGame(b, &g, 0); } catch (std::exception & e) { failure = e.what(); break; }
+    }
+    pgnFile.Close();
+    finishWrites(b);
+    b->resetFilter();
+    if (!failure.empty()) throw std::runtime_error(failure);
+    std::string errs = parser.ErrorCount() ? utf8(parser.ErrorMessages()) : "";
+    if (errs.size() > 4000) errs.resize(4000);
+    return { b->numGames() - before, b->numGames(), errs };
+}
+
+// Port of sc_tree search: which moves were played in `pos` across the base.
+std::vector<TreeRow> treeSearch(Base * b, Position * pos, const std::string & key) {
+    auto hit = b->treeCache.find(key);
+    if (hit != b->treeCache.end()) return hit->second;
+
+    std::vector<TreeRow> rows;
+    matSigT msig = matsig_Make(pos->GetMaterial());
+    uint hpSig = pos->GetHPSig();
+    bool isStart = pos->IsStdStart();
+    StoredLine stored(pos);
+    Game g;
+    simpleMoveT sm;
+
+    for (uint i = 0; i < b->numGames(); i++) {
+        IndexEntry * ie = b->idx.FetchEntry(i);
+        if (ie->GetLength() == 0) continue;
+        bool found = false;
+        uint ply = 0;
+        if (!stored.CanMatch(ie->GetStoredLineCode(), &ply, &sm)) continue;
+        if (ply > 0) found = true;
+        if (!isStart && ie->GetNumHalfMoves() == 0) continue;
+        if (!found && !ie->GetStartFlag() && hpSig != HPSIG_StdStart && !hpSig_PossibleMatch(hpSig, ie->GetHomePawnData())) continue;
+        if (!found && msig != MATSIG_StdStart &&
+            !matsig_isReachable(msig, ie->GetFinalMatSig(), ie->GetPromotionsFlag(), ie->GetUnderPromoFlag())) continue;
+        if (!found) {
+            b->bbuf.Empty();
+            if (b->gfile.ReadGame(&b->bbuf, ie->GetOffset(), ie->GetLength()) != OK) continue;
+            if (g.ExactMatch(pos, &b->bbuf, &sm)) found = true;
+        }
+        if (!found || sm.from == NULL_SQUARE) continue;  // game ends here: no move to list
+
+        TreeRow * node = nullptr;
+        for (auto & r : rows) if (r.sm.from == sm.from && r.sm.to == sm.to && r.sm.promote == sm.promote) { node = &r; break; }
+        if (!node) {
+            rows.emplace_back();
+            node = &rows.back();
+            node->sm = sm;
+            char san[16];
+            pos->MakeSANString(&sm, san, SAN_CHECKTEST);
+            node->san = san;
+            char uci[8];
+            square_Print(sm.from, uci);
+            square_Print(sm.to, uci + 2);
+            uci[4] = 0;
+            if (sm.promote != EMPTY) { uci[4] = "  qrbn"[piece_Type(sm.promote)] ; uci[5] = 0; }
+            node->uci = uci;
+        }
+        node->total++;
+        node->freq[ie->GetResult()]++;
+        eloT elo = pos->GetToMove() == WHITE ? ie->GetWhiteElo() : ie->GetBlackElo();
+        eloT opp = pos->GetToMove() == WHITE ? ie->GetBlackElo() : ie->GetWhiteElo();
+        if (elo > 0) { node->eloSum += elo; node->eloCount++; }
+        if (opp > 0) { node->perfSum += opp; node->perfCount++; }
+        uint year = ie->GetYear();
+        if (year) { node->yearSum += year; node->yearCount++; }
+    }
+
+    if (ecoBook) {
+        Position p;
+        DString d;
+        for (auto & r : rows) {
+            p.CopyFrom(pos);
+            p.DoSimpleMove(&r.sm);
+            d.Clear();
+            if (ecoBook->FindOpcode(&p, "eco", &d) == OK) {
+                ecoStringT e;
+                eco_ToExtendedString(eco_FromString(d.Data()), e);
+                r.eco = e;
+            }
+        }
+    }
+    std::stable_sort(rows.begin(), rows.end(), [](const TreeRow & a, const TreeRow & c) { return a.total > c.total; });
+    if (b->treeCache.size() > 500) b->treeCache.clear();
+    b->treeCache[key] = rows;
+    return rows;
+}
+
+// Builds the position from a FEN (or the start) and UCI moves.
+void setupPosition(Position & pos, const std::string & fen, const std::vector<std::string> & moves) {
+    if (fen.empty()) pos.StdStart();
+    else if (pos.ReadFromFEN(fen.c_str()) != OK) throw std::runtime_error("Invalid FEN.");
+    for (auto & m : moves) {
+        simpleMoveT sm;
+        if (pos.ReadCoordMove(&sm, m.c_str(), false) != OK) throw std::runtime_error("Invalid move " + m + ".");
+        pos.DoSimpleMove(&sm);
+    }
+}
+
+// ---------------------------------------------------------------- Node-API glue
+
+using Job = std::function<Napi::Value(Napi::Env)>;  // builds the JS result on the main thread
+
+class Worker : public Napi::AsyncWorker {
+public:
+    Worker(Napi::Env env, std::function<Job()> work)
+        : Napi::AsyncWorker(env), deferred_(Napi::Promise::Deferred::New(env)), work_(std::move(work)) {}
+    Napi::Promise Promise() { return deferred_.Promise(); }
+    void Execute() override {
+        std::lock_guard<std::mutex> lock(scidMutex);
+        try { result_ = work_(); }
+        catch (std::exception & e) { SetError(e.what()); }
+        catch (...) { SetError("Unexpected error in the Scid core."); }
+    }
+    void OnOK() override { deferred_.Resolve(result_(Env())); }
+    void OnError(const Napi::Error & e) override { deferred_.Reject(e.Value()); }
+private:
+    Napi::Promise::Deferred deferred_;
+    std::function<Job()> work_;
+    Job result_;
+};
+
+Napi::Value run(Napi::Env env, std::function<Job()> work) {
+    auto * w = new Worker(env, std::move(work));
+    auto p = w->Promise();
+    w->Queue();
+    return p;
+}
+
+Napi::Object infoObj(Napi::Env env, const Info & i) {
+    auto o = Napi::Object::New(env);
+    o.Set("slot", i.slot);
+    o.Set("name", i.name);
+    o.Set("file", i.file);
+    o.Set("numGames", i.numGames);
+    o.Set("filterCount", i.filterCount);
+    o.Set("readOnly", i.readOnly);
+    o.Set("memoryOnly", i.memoryOnly);
+    return o;
+}
+
+std::string str(const Napi::CallbackInfo & a, size_t i) { return i < a.Length() && a[i].IsString() ? a[i].As<Napi::String>().Utf8Value() : std::string(); }
+int64_t num(const Napi::CallbackInfo & a, size_t i) { return i < a.Length() && a[i].IsNumber() ? a[i].As<Napi::Number>().Int64Value() : 0; }
+bool flag(const Napi::CallbackInfo & a, size_t i) { return i < a.Length() && a[i].IsBoolean() && a[i].As<Napi::Boolean>().Value(); }
+
+Napi::Value Version(const Napi::CallbackInfo & a) { return Napi::String::New(a.Env(), kVersion); }
+
+Napi::Value LoadEco(const Napi::CallbackInfo & a) {
+    std::string path = str(a, 0);
+    return run(a.Env(), [path]() -> Job {
+        PBook * book = new PBook;
+        book->SetFileName(path.c_str());
+        if (book->ReadEcoFile() != OK) { delete book; throw std::runtime_error("Could not read the ECO file."); }
+        delete ecoBook;
+        ecoBook = book;
+        uint n = book->Size();
+        return [n](Napi::Env env) { return Napi::Number::New(env, n); };
+    });
+}
+
+Napi::Value Open(const Napi::CallbackInfo & a) {
+    std::string path = str(a, 0);
+    bool ro = flag(a, 1);
+    return run(a.Env(), [path, ro]() -> Job {
+        Info i = info(openBase(path, ro));
+        return [i](Napi::Env env) -> Napi::Value { return infoObj(env, i); };
+    });
+}
+
+Napi::Value Create(const Napi::CallbackInfo & a) {
+    std::string path = str(a, 0);
+    bool mem = flag(a, 1);
+    return run(a.Env(), [path, mem]() -> Job {
+        Info i = info(createBase(path, mem));
+        return [i](Napi::Env env) -> Napi::Value { return infoObj(env, i); };
+    });
+}
+
+Napi::Value Close(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    return run(a.Env(), [slot]() -> Job {
+        getBase(slot);
+        bases.erase(slot);
+        return [](Napi::Env env) -> Napi::Value { return Napi::Boolean::New(env, true); };
+    });
+}
+
+Napi::Value Bases(const Napi::CallbackInfo & a) {
+    return run(a.Env(), []() -> Job {
+        std::vector<Info> all;
+        for (auto & kv : bases) all.push_back(info(kv.first));
+        return [all](Napi::Env env) -> Napi::Value {
+            auto arr = Napi::Array::New(env, all.size());
+            for (size_t i = 0; i < all.size(); i++) arr.Set(i, infoObj(env, all[i]));
+            return arr;
+        };
+    });
+}
+
+Napi::Value List(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string filter = str(a, 1);
+    uint start = (uint)num(a, 2), count = (uint)num(a, 3);
+    return run(a.Env(), [=]() -> Job {
+        Base * b = getBase(slot);
+        uint fc = applyFilter(b, filter);
+        std::string text = listGames(b, start, count);
+        return [fc, text](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            o.Set("filterCount", fc);
+            o.Set("text", text);
+            return o;
+        };
+    });
+}
+
+Napi::Value FilterText(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string text = str(a, 1);
+    return run(a.Env(), [=]() -> Job {
+        Base * b = getBase(slot);
+        b->filterText = "\x01";
+        uint n = applyFilter(b, text);
+        return [n](Napi::Env env) -> Napi::Value { return Napi::Number::New(env, n); };
+    });
+}
+
+Napi::Value GameFn(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    uint gnum = (uint)num(a, 1);
+    return run(a.Env(), [=]() -> Job {
+        std::string pgn = gamePgn(getBase(slot), gnum);
+        return [gnum, pgn](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            o.Set("number", gnum);
+            o.Set("pgn", pgn);
+            return o;
+        };
+    });
+}
+
+Napi::Value Save(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    uint gnum = (uint)num(a, 1);
+    std::string pgn = str(a, 2);
+    return run(a.Env(), [=]() -> Job {
+        SaveResult r = savePgn(getBase(slot), gnum, pgn);
+        return [r](Napi::Env env) -> Napi::Value {
+            auto o = Napi::Object::New(env);
+            o.Set("number", r.number);
+            o.Set("numGames", r.numGames);
+            o.Set("warnings", r.warnings);
+            return o;
+        };
+    });
+}
+
+Napi::Value importResult(Napi::Env env, const ImportResult & r) {
+    auto o = Napi::Object::New(env);
+    o.Set("added", r.added);
+    o.Set("numGames", r.numGames);
+    o.Set("errors", r.errors);
+    return o;
+}
+
+Napi::Value ImportFile(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string path = str(a, 1);
+    return run(a.Env(), [=]() -> Job {
+        ImportResult r = importPgn(getBase(slot), &path, nullptr);
+        return [r](Napi::Env env) { return importResult(env, r); };
+    });
+}
+
+Napi::Value ImportText(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string text = str(a, 1);
+    return run(a.Env(), [=]() -> Job {
+        ImportResult r = importPgn(getBase(slot), nullptr, &text);
+        return [r](Napi::Env env) { return importResult(env, r); };
+    });
+}
+
+Napi::Value Tree(const Napi::CallbackInfo & a) {
+    int slot = (int)num(a, 0);
+    std::string fen = str(a, 1);
+    std::vector<std::string> moves;
+    if (a.Length() > 2 && a[2].IsArray()) {
+        auto arr = a[2].As<Napi::Array>();
+        for (uint32_t i = 0; i < arr.Length(); i++) moves.push_back(arr.Get(i).As<Napi::String>().Utf8Value());
+    }
+    return run(a.Env(), [=]() -> Job {
+        Base * b = getBase(slot);
+        Position pos;
+        setupPosition(pos, fen, moves);
+        char key[256];
+        pos.PrintFEN(key, FEN_ALL_FIELDS);
+        std::vector<TreeRow> rows = treeSearch(b, &pos, key);
+        bool black = pos.GetToMove() == BLACK;
+        uint grand = 0;
+        for (auto & r : rows) grand += r.total;
+        return [rows, grand, black](Napi::Env env) -> Napi::Value {
+            auto arr = Napi::Array::New(env, rows.size());
+            for (size_t i = 0; i < rows.size(); i++) {
+                const TreeRow & r = rows[i];
+                auto o = Napi::Object::New(env);
+                // score: expected score for White, in percent (as Scid shows it)
+                double score = (r.freq[RESULT_White] * 2.0 + r.freq[RESULT_Draw] + r.freq[RESULT_None]) * 50.0 / r.total;
+                o.Set("san", r.san);
+                o.Set("uci", r.uci);
+                o.Set("total", r.total);
+                o.Set("pct", grand ? 100.0 * r.total / grand : 0);
+                o.Set("score", std::round(score * 10) / 10);
+                o.Set("white", r.freq[RESULT_White]);
+                o.Set("draws", std::round(1000.0 * r.freq[RESULT_Draw] / r.total) / 10);
+                o.Set("black", r.freq[RESULT_Black]);
+                if (r.eloCount >= 10) o.Set("elo", (uint)(r.eloSum / r.eloCount)); else o.Set("elo", env.Null());
+                if (r.perfCount >= 10) {
+                    uint s = (uint)std::round(score);
+                    if (black) s = 100 - s;
+                    o.Set("perf", performance((uint)(r.perfSum / r.perfCount), s));
+                } else o.Set("perf", env.Null());
+                if (r.yearCount) o.Set("year", (uint)((r.yearSum + r.yearCount / 2) / r.yearCount)); else o.Set("year", env.Null());
+                o.Set("eco", r.eco);
+                arr.Set(i, o);
+            }
+            return arr;
+        };
+    });
+}
+
+Napi::Object Init(Napi::Env env, Napi::Object exports) {
+    exports.Set("version", Napi::Function::New(env, Version));
+    exports.Set("loadEco", Napi::Function::New(env, LoadEco));
+    exports.Set("open", Napi::Function::New(env, Open));
+    exports.Set("create", Napi::Function::New(env, Create));
+    exports.Set("close", Napi::Function::New(env, Close));
+    exports.Set("bases", Napi::Function::New(env, Bases));
+    exports.Set("list", Napi::Function::New(env, List));
+    exports.Set("filterText", Napi::Function::New(env, FilterText));
+    exports.Set("game", Napi::Function::New(env, GameFn));
+    exports.Set("save", Napi::Function::New(env, Save));
+    exports.Set("importFile", Napi::Function::New(env, ImportFile));
+    exports.Set("importText", Napi::Function::New(env, ImportText));
+    exports.Set("tree", Napi::Function::New(env, Tree));
+    return exports;
+}
+
+}  // namespace
+
+NODE_API_MODULE(scidcore, Init)
