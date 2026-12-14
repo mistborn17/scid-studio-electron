@@ -424,7 +424,7 @@ describe('Scid vs. Mac settings', () => {
     S.settings.importScidvspc.mockResolvedValueOnce({
       dir: '/h/.scidvspc', skippedEngines: [{ name: 'Crafty', why: 'it is an xboard engine' }],
       added: { engines: ['Stockfish 16'], bases: ['/b/a.si4', '/b/c.pgn'], books: ['/k/gm.bin'], playerNames: [] },
-      settings: { ...(await S.settings.get()), engines: [{ id: 'svp-sf', name: 'Stockfish 16', path: '/sf' }], scidvspcImported: 5 }
+      settings: { ...(await S.settings.get()), engines: [{ id: 'svp-sf', name: 'Stockfish 16', path: '/sf' }], books: ['/k/gm.bin'], scidvspcImported: 5 }
     })
     await A.init()
     expect(S.settings.importScidvspc).toHaveBeenCalledTimes(1)

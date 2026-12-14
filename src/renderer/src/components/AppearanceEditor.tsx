@@ -32,7 +32,7 @@ export function AppearanceEditor() {
         {PIECE_SETS.map((p) => (
           <button key={p.id} role="radio" aria-checked={p.id === pieces.id} className={'piece-set' + (p.id === pieces.id ? ' on' : '')} title={`${p.name} by ${p.author}`} onClick={() => A.setAppearance({ pieceSet: p.id })}>
             <span className="piece-row" style={{ background: `repeating-linear-gradient(90deg, ${board.light} 0 32px, ${board.dark} 32px 64px)` }}>
-              {PREVIEW.map((k) => <img key={k} src={pieceUrl(p.id, k)} alt="" />)}
+              {PREVIEW.map((k) => <img key={k} src={pieceUrl(p.id, k)} alt="" loading="lazy" decoding="async" width={32} height={32} />)}
             </span>
             <span>{p.name} <span className="dim small">by {p.author}</span></span>
           </button>
