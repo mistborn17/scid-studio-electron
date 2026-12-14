@@ -67,9 +67,9 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 
 All the features planned in [docs/PRD.md](docs/PRD.md) are built, apart from an engine options editor and importing broadcasts. The PRD also has the full plan.
 
-## What's new since 0.2.0
+## What's new in 0.3.0
 
-These changes come with the next release.
+These changes come with version 0.3.0.
 
 - **Daily training** for openings and endgames (⌘⌥D), described above.
 - **Scid vs. Mac settings come over by themselves.** On the first start, Scid Studio reads `~/.scidvspc` and adds its UCI engines (with their arguments, folder and options), your recent databases, your opening books and your player names. File > Import Scid vs. Mac Settings does it again at any time and only adds what's new. Xboard engines and programs that no longer exist are left out, and the Output panel says why.
