@@ -87,6 +87,7 @@ export function makeStudio() {
       onSynced: on('lichess:synced')
     },
     repertoire: { load: vi.fn(async () => [] as any[]), save: vi.fn(async (c: any[]) => c.length) },
+    daily: { load: vi.fn(async () => null as unknown), save: vi.fn(async () => true) },
     mask: { load: vi.fn(async (file?: string) => ({ file: file || '/user/tree-mask.json', mask: { positions: {} } as any })), save: vi.fn(async (_f: string, m: any) => Object.keys(m.positions).length) },
     puzzles: {
       status: vi.fn(async () => ({ pack: 0, mine: 0 })),

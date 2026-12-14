@@ -5,6 +5,7 @@ import * as P from './puzzleActions'
 import * as R from './prepActions'
 import * as T from './statsActions'
 import * as Rep from './repActions'
+import * as Dy from './dailyActions'
 import * as Pl from './playActions'
 import * as Su from './setupActions'
 import * as C from './cleanupActions'
@@ -82,6 +83,7 @@ export const COMMANDS: Command[] = [
   { id: 'guess.open', label: 'Guess the Move: Play Through a Master Game', key: `${mod}⇧M`, run: () => Gu.openGuess() },
   { id: 'play.open', label: 'Play: Play the Engine', key: `${mod}⇧G`, run: () => Pl.openPlay() },
   { id: 'cc.open', label: 'Play: Correspondence Chess', key: `${mod}${alt}C`, run: () => void Cc.openCorrespondence() },
+  { id: 'daily.open', label: 'Train: Daily Training (openings and endgames)', key: `${mod}${alt}D`, run: () => void Dy.openDaily() },
   { id: 'rep.open', label: 'Repertoire: Train My Repertoire', key: `${mod}⇧Y`, run: () => Rep.openRep() },
   { id: 'rep.addLine', label: 'Repertoire: Add Moves Up to Here (side at the bottom)', run: () => Rep.addGameToRep(false) },
   { id: 'rep.addGame', label: 'Repertoire: Add Whole Game with Variations (side at the bottom)', run: () => Rep.addGameToRep(true) },

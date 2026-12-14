@@ -53,6 +53,7 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Game review** (⌘⇧R): review your last games from Lichess or a database with the engine, with accuracy, mistakes by phase and opening, and written feedback on what to work on.
 - **Puzzles** (⌘⇧J): puzzles from Lichess online, the free Lichess puzzle set downloaded to your computer, and your own mistakes from game reviews, with hints, a puzzle rating and streaks.
 - **Opponent prep** (⌘⇧U): pull any player's games from Lichess or a database and see their opening tree as White and Black, how they score in each opening, and their worst moves in analysed games.
+- **Daily training** (⌘⌥D, or Daily training on the start page): a short plan each day, like Lotus Chess. It mixes the opening lines and endgames that are due with a couple of new ones. A new line is shown move by move with arrows and the lesson's explanations, then you play it once from memory; a slip sends it to the end of the day's queue. Endgames are either a line to play (Lucena, Philidor, the rule of the square and more) or a basic mate to give against the engine within a set number of moves. What you know comes back after 1 day, 3 days, then longer and longer. Pick the openings you're learning, as White or Black, from all 35 lessons, set how many new and repeated drills a day you want, and follow your streak and a 12-week calendar. Repertoire positions that are due get a link too.
 - **Repertoire trainer** (⌘⇧Y): add your opening lines from any game with the ♜+ button, drill them with spaced repetition, and check your recent games for where you or your opponent left the repertoire.
 - **Play the engine** (⌘⇧G): play Stockfish or any engine you added at eight levels, from about 800 to full strength, with or without a clock. Take moves back, resign, and open the finished game to analyse or save it.
 - **Search** (⌘⇧F): find games by player, colour, event, site, rating, date, result, opening code and length, or every game that reaches a position (exact, same pawns or same material). The search box takes the same terms, such as `player:carlsen elo:2700 result:1-0 date:2020-`.
@@ -65,6 +66,18 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 - **Support** tab for donations.
 
 All the features planned in [docs/PRD.md](docs/PRD.md) are built, apart from an engine options editor and importing broadcasts. The PRD also has the full plan.
+
+## What's new since 0.2.0
+
+These changes come with the next release.
+
+- **Daily training** for openings and endgames (⌘⌥D), described above.
+- **Scid vs. Mac settings come over by themselves.** On the first start, Scid Studio reads `~/.scidvspc` and adds its UCI engines (with their arguments, folder and options), your recent databases, your opening books and your player names. File > Import Scid vs. Mac Settings does it again at any time and only adds what's new. Xboard engines and programs that no longer exist are left out, and the Output panel says why.
+- **The resize cursor can't get stuck any more.** Dragging a divider used to leave the ↔ cursor on and the whole window unclickable when the mouse was let go outside the window. Letting go anywhere, switching windows or the next click now always ends the drag.
+- **The move list keeps its room** next to a tall bottom panel, and scrolls instead of being squashed.
+- **"Invalid move e8h8" is fixed.** The novelty finder and the opening tree now understand castling written as king takes rook, which the board uses.
+- **One broken view can't freeze the app.** If a sidebar view, the bottom panel or a tab runs into an error, only that part shows the problem, with a Try again button, and an error in the background clears the busy indicator and shows a message.
+- The board and piece previews open faster.
 
 ## Install on a Mac with Homebrew
 

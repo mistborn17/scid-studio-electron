@@ -77,6 +77,7 @@ const api = {
   play: { move: inv('play:move'), stop: inv('play:stop') },
   match: { move: inv('match:move'), stop: inv('match:stop') },
   repertoire: { load: inv('repertoire:load'), save: inv('repertoire:save') },
+  daily: { load: inv('daily:load'), save: inv('daily:save') },
   mask: { load: inv('mask:load'), save: inv('mask:save') },
   puzzles: {
     status: inv('puzzles:status'),

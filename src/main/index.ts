@@ -8,6 +8,7 @@ import { explorer, setLichessToken, hasLichessToken, lichessAccount, userGames, 
 import { puzzleStatus, downloadPuzzles, cancelPuzzleDownload, pickPuzzle, addMyPuzzles, removeMyPuzzle, PickOptions, Puzzle } from './puzzles'
 import { syncLichess, defaultSyncBase } from './lichessSync'
 import { loadRepertoire, saveRepertoire, RepCard } from './repertoire'
+import { loadDaily, saveDaily } from './daily'
 import { loadMask, saveMask, TreeMask } from './mask'
 import { UciEngine, EvalEngine, detectEngines, EngineUpdate } from './uci'
 import { loadSettings, saveSettings, EngineConfig } from './settings'
@@ -192,6 +193,7 @@ function buildMenu() {
         { label: 'Annotate Games…', click: cmd('annotate.open') },
         { label: 'Review My Recent Games…', accelerator: 'CmdOrCtrl+Shift+R', click: cmd('review.open') },
         { label: 'Prepare for an Opponent…', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('prep.open') },
+        { label: 'Daily Training', accelerator: 'CmdOrCtrl+Alt+D', click: cmd('daily.open') },
         { label: 'Train My Repertoire', accelerator: 'CmdOrCtrl+Shift+Y', click: cmd('rep.open') },
         { label: 'Play the Engine', accelerator: 'CmdOrCtrl+Shift+G', click: cmd('play.open') },
         { label: 'Correspondence Chess…', accelerator: 'CmdOrCtrl+Alt+C', click: cmd('cc.open') },
@@ -411,6 +413,8 @@ function registerIpc() {
   h('puzzles:removeMine', (id: string) => removeMyPuzzle(id))
   h('repertoire:load', () => loadRepertoire())
   h('repertoire:save', (cards: RepCard[]) => saveRepertoire(cards))
+  h('daily:load', () => loadDaily())
+  h('daily:save', (data: unknown) => saveDaily(data))
   h('mask:load', (file?: string) => loadMask(file || undefined))
   h('mask:save', (file: string, mask: TreeMask) => saveMask(file, mask))
   h('review:stop', () => { stopEvalPool(); return true })

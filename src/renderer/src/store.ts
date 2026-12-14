@@ -9,6 +9,7 @@ import type { CcServer, CcGame } from './lib/corr'
 import type { GuessResult } from './lib/guess'
 import type { AnnotateSummary } from './lib/annotate'
 import type { RepCard, Deviation } from './lib/repertoire'
+import type { DailyData } from './lib/daily'
 import { startSetup, SetupPos } from './lib/setup'
 import { GameModel, MoveNode } from './lib/game'
 
@@ -107,6 +108,7 @@ export const initialTournament = (): TournamentState => ({ entrants: [], cycles:
 export interface BookmarksTab { kind: 'bookmarks'; id: string; preview: false }
 export interface ReportTab { kind: 'report'; id: string; preview: false }
 export interface CorrTab { kind: 'correspondence'; id: string; preview: false }
+export interface DailyTab { kind: 'daily'; id: string; preview: false }
 /** The correspondence window: games from Xfcc servers and by email, and the move being got ready. */
 export interface CorrState {
   servers: CcServer[]
@@ -144,7 +146,7 @@ export interface OpeningReportState {
 }
 export interface EcoTab { kind: 'eco'; id: string; preview: false }
 export interface CleanupTab { kind: 'cleanup'; id: string; slot: number; preview: false }
-export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab | ReportTab | CorrTab
+export type Tab = GameTab | ListTab | WelcomeTab | ReviewTab | SupportTab | PuzzleTab | PrepTab | RepTab | PlayTab | SetupTab | StatsTab | CleanupTab | GuessTab | AnnotateTab | AppearanceTab | CrosstableTab | EcoTab | BookmarksTab | TournamentTab | ReportTab | CorrTab | DailyTab
 
 export interface RepCheck { title: string; pgn: string; color: 'white' | 'black'; dev: Deviation }
 export interface RepState {
@@ -167,6 +169,35 @@ export interface RepState {
   checking: boolean
   checkError: string
 }
+export interface DailyState {
+  data: DailyData | null
+  drillId: string | null
+  /**
+   * learn: a new line, played with arrows; recall: the same line from memory; review: a due
+   * line from memory; mate: playing an endgame out against the engine; result: one drill is over.
+   */
+  mode: 'idle' | 'learn' | 'recall' | 'review' | 'mate' | 'result'
+  /** you: your move; them: the other side is about to move; wrong: try again. */
+  status: 'you' | 'them' | 'wrong' | 'over'
+  fen: string
+  lastMove?: string
+  /** Moves played so far in a line, or every position so far in a mate drill. */
+  ply: number
+  fens: string[]
+  myMoves: number
+  mistakes: number
+  /** The arrow for your next move: always when learning, after a miss otherwise. */
+  hint: string | null
+  message: string
+  note: string
+  result: { ok: boolean; text: string } | null
+  /** The course picker is open. */
+  choosing: boolean
+  error: string
+  rev: number
+}
+export const initialDaily = (): DailyState => ({ data: null, drillId: null, mode: 'idle', status: 'over', fen: '', ply: 0, fens: [], myMoves: 0, mistakes: 0, hint: null, message: '', note: '', result: null, choosing: false, error: '', rev: 0 })
+
 export const initialRep = (): RepState => ({ cards: [], loaded: false, side: 'both', card: null, fen: '', status: 'idle', message: '', tries: 0, shown: false, session: { right: 0, wrong: 0 }, checks: null, checked: 0, checking: false, checkError: '' })
 
 /** What a click on the board does in the position editor: move pieces, erase, or put down a piece like "wN". */
@@ -385,6 +416,7 @@ export interface State {
   novelty: NoveltyState | null
   eco: EcoState
   rep: RepState
+  daily: DailyState
   play: PlayState
   setup: SetupState
   /** Evaluating the moves of an open game for its eval graph. */
@@ -436,6 +468,7 @@ export const initialState = (): State => ({
   novelty: null,
   eco: { slot: null, code: '', stats: null, none: 0, loading: false, error: '' },
   rep: initialRep(),
+  daily: initialDaily(),
   play: initialPlay(),
   setup: initialSetup(),
   gameEval: null
@@ -492,6 +525,7 @@ export function analysisFen(s: State = state): { fen: string; game: boolean } | 
   if (a?.kind === 'puzzle' && s.puzzle.fen) return { fen: s.puzzle.fen, game: false }
   if (a?.kind === 'guess' && s.guess.node) return { fen: s.guess.node.fen, game: false }
   if (a?.kind === 'repertoire' && s.rep.fen) return { fen: s.rep.fen, game: false }
+  if (a?.kind === 'daily' && s.daily.fen) return { fen: s.daily.fen, game: false }
   const g = focusGame(s)
   return g ? { fen: g.cursor.fen, game: true } : null
 }

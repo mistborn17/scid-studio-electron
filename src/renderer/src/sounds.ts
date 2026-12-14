@@ -25,6 +25,9 @@ function step(s: State): { before: string; after: string; uci?: string } | null 
   else if (t?.kind === 'puzzle') {
     next = { ...next, fen: s.puzzle.fen, move: s.puzzle.lastMove }
     if (prev.tab === next.tab && prev.fen && s.puzzle.lastMove && s.puzzle.fen !== prev.fen && s.puzzle.lastMove !== prev.move) out = { before: prev.fen, after: s.puzzle.fen, uci: s.puzzle.lastMove }
+  } else if (t?.kind === 'daily') {
+    next = { ...next, fen: s.daily.fen, move: s.daily.lastMove }
+    if (prev.tab === next.tab && prev.fen && s.daily.lastMove && s.daily.fen !== prev.fen) out = { before: prev.fen, after: s.daily.fen, uci: s.daily.lastMove }
   } else if (t?.kind === 'tournament') {
     next = { ...next, fen: s.tournament.fen, plies: s.tournament.plies }
     if (prev.tab === next.tab && prev.fen && s.tournament.plies === (prev.plies ?? -1) + 1 && s.tournament.fen !== prev.fen) out = { before: prev.fen, after: s.tournament.fen, uci: s.tournament.lastMove }

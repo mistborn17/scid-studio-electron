@@ -40,4 +40,5 @@ import * as Mk from './maskActions'
 import * as Tn from './tournamentActions'
 import * as Rp from './reportActions'
 import * as Cc from './corrActions'
-;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, N, getState, setState, runCommand, Mk, Tn, Rp, Cc }
+import * as Dy from './dailyActions'
+;(window as any).__studio = { A, P, R, Rep, Pl, Su, St, C, Gu, N, getState, setState, runCommand, Mk, Tn, Rp, Cc, Dy }
