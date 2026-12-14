@@ -5,6 +5,7 @@ import { GameEditor } from './components/GameEditor'
 import { GameListEditor } from './components/GameListEditor'
 import { Panel } from './components/Panel'
 import { Splitter } from './components/Splitter'
+import { Guard } from './components/Guard'
 import { CommandPalette } from './components/CommandPalette'
 import { DatabasesView } from './views/DatabasesView'
 import { TreeView } from './views/TreeView'
@@ -87,12 +88,14 @@ export function App() {
           <>
             <aside className="sidebar" style={{ width: layout?.sidebar ?? 300 }}>
               <div className="sidebar-title">{VIEW_TITLES[sidebar]}</div>
-              {sidebar === 'databases' && <DatabasesView />}
-              {sidebar === 'tree' && <TreeView />}
-              {sidebar === 'explorer' && <ExplorerView />}
-              {sidebar === 'learn' && <LearnView />}
-              {sidebar === 'books' && <BooksView />}
-              {sidebar === 'engines' && <EnginesView />}
+              <Guard name={VIEW_TITLES[sidebar].charAt(0) + VIEW_TITLES[sidebar].slice(1).toLowerCase()} resetKey={sidebar}>
+                {sidebar === 'databases' && <DatabasesView />}
+                {sidebar === 'tree' && <TreeView />}
+                {sidebar === 'explorer' && <ExplorerView />}
+                {sidebar === 'learn' && <LearnView />}
+                {sidebar === 'books' && <BooksView />}
+                {sidebar === 'engines' && <EnginesView />}
+              </Guard>
             </aside>
             <Splitter dir="x" onResize={(d) => A.resizeLayout('sidebar', d, 200, 600)} />
           </>
@@ -102,7 +105,7 @@ export function App() {
           {panelOpen && (
             <>
               <Splitter dir="y" reverse onResize={(d) => A.resizeLayout('panel', d, 90, 600)} />
-              <div style={{ height: layout?.panel ?? 220 }} className="panel-host"><Panel /></div>
+              <div style={{ height: layout?.panel ?? 220 }} className="panel-host"><Guard name="The bottom panel"><Panel /></Guard></div>
             </>
           )}
         </div>
@@ -220,28 +223,30 @@ function EditorArea() {
         ))}
       </div>
       <div className="editor">
-        {!active && <Welcome />}
-        {active?.kind === 'welcome' && <Welcome />}
-        {active?.kind === 'list' && <GameListEditor key={active.id} tab={active} />}
-        {active?.kind === 'game' && <GameEditor key={active.id} tab={active} />}
-        {active?.kind === 'review' && <ReviewEditor />}
-        {active?.kind === 'support' && <SupportEditor />}
-        {active?.kind === 'puzzle' && <PuzzleEditor />}
-        {active?.kind === 'prep' && <PrepEditor />}
-        {active?.kind === 'repertoire' && <RepertoireEditor />}
-        {active?.kind === 'play' && <PlayEditor />}
-        {active?.kind === 'setup' && <SetupEditor />}
-        {active?.kind === 'stats' && <StatsEditor />}
-        {active?.kind === 'guess' && <GuessEditor />}
-        {active?.kind === 'annotate' && <AnnotateEditor />}
-        {active?.kind === 'appearance' && <AppearanceEditor />}
-        {active?.kind === 'crosstable' && <CrosstableEditor />}
-        {active?.kind === 'eco' && <EcoEditor />}
-        {active?.kind === 'bookmarks' && <BookmarksEditor />}
-        {active?.kind === 'tournament' && <TournamentEditor />}
-        {active?.kind === 'report' && <ReportEditor />}
-        {active?.kind === 'correspondence' && <CorrEditor />}
-        {active?.kind === 'cleanup' && <CleanupEditor key={active.id} tab={active} />}
+        <Guard name="This tab" resetKey={active?.id}>
+          {!active && <Welcome />}
+          {active?.kind === 'welcome' && <Welcome />}
+          {active?.kind === 'list' && <GameListEditor key={active.id} tab={active} />}
+          {active?.kind === 'game' && <GameEditor key={active.id} tab={active} />}
+          {active?.kind === 'review' && <ReviewEditor />}
+          {active?.kind === 'support' && <SupportEditor />}
+          {active?.kind === 'puzzle' && <PuzzleEditor />}
+          {active?.kind === 'prep' && <PrepEditor />}
+          {active?.kind === 'repertoire' && <RepertoireEditor />}
+          {active?.kind === 'play' && <PlayEditor />}
+          {active?.kind === 'setup' && <SetupEditor />}
+          {active?.kind === 'stats' && <StatsEditor />}
+          {active?.kind === 'guess' && <GuessEditor />}
+          {active?.kind === 'annotate' && <AnnotateEditor />}
+          {active?.kind === 'appearance' && <AppearanceEditor />}
+          {active?.kind === 'crosstable' && <CrosstableEditor />}
+          {active?.kind === 'eco' && <EcoEditor />}
+          {active?.kind === 'bookmarks' && <BookmarksEditor />}
+          {active?.kind === 'tournament' && <TournamentEditor />}
+          {active?.kind === 'report' && <ReportEditor />}
+          {active?.kind === 'correspondence' && <CorrEditor />}
+          {active?.kind === 'cleanup' && <CleanupEditor key={active.id} tab={active} />}
+        </Guard>
       </div>
     </div>
   )

@@ -7,11 +7,24 @@ import './styles.css'
 import { App } from './App'
 
 startSounds()
+
+// A failure in the background shows as a message and never leaves the window waiting.
+window.addEventListener('unhandledrejection', (e) => {
+  const msg = e.reason instanceof Error ? e.reason.message : String(e.reason ?? 'Something went wrong.')
+  if (/ResizeObserver loop/.test(msg)) return
+  e.preventDefault()
+  setState({ busy: null })
+  toast(msg, 'error')
+})
+window.addEventListener('error', (e) => {
+  if (/ResizeObserver loop/.test(e.message)) return
+  setState({ busy: null })
+})
 createRoot(document.getElementById('root')!).render(<App />)
 
 // Handy in DevTools: window.__studio.A.newGame(), window.__studio.getState()
 import * as A from './actions'
-import { getState, setState } from './store'
+import { getState, setState, toast } from './store'
 import * as P from './puzzleActions'
 import * as R from './prepActions'
 import * as Rep from './repActions'

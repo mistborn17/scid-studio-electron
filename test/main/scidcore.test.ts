@@ -257,6 +257,13 @@ describe('ScidCore cleanup', () => {
     // A start no game has is new at once.
     expect(await scid.novelty(b.slot, '8/8/8/8/8/8/8/K6k w - - 0 1', [], '', 0)).toMatchObject({ first: 0, games: 0, example: 0 })
     await expect(scid.novelty(b.slot, '', ['e2e5'], '', 0)).rejects.toThrow('Invalid move e2e5.')
+    // Castling may come king-onto-rook (e1h1), as the app's chess library writes it, or the usual way.
+    const castled = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1h1', 'g8f6', 'd2d3', 'e8h8']
+    expect((await scid.novelty(b.slot, '', castled, '', 0)).first).toBe(7)
+    expect(Array.isArray(await scid.tree(b.slot, '', castled))).toBe(true)
+    expect(Array.isArray(await scid.tree(b.slot, '', ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1']))).toBe(true)
+    // A king onto its rook is only castling when castling is legal.
+    await expect(scid.novelty(b.slot, '', ['e2e4', 'e7e5', 'e1h1'], '', 0)).rejects.toThrow('Invalid move e1h1.')
     // Games per opening code; unclassified games are counted apart.
     expect(await scid.ecoStats(b.slot)).toEqual({ codes: {}, none: 3 })
     await scid.classify(b.slot, true)

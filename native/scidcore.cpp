@@ -809,13 +809,30 @@ std::vector<TreeRow> treeSearch(Base * b, Position * pos, const std::string & ke
     return rows;
 }
 
+// Reads a move in UCI. Castling also comes the Chess960 way, king onto its own rook
+// ("e1h1"), which is how the app's chess library writes it; Scid wants the king's square.
+errorT readUci(Position & pos, simpleMoveT * sm, const std::string & m) {
+    if (pos.ReadCoordMove(sm, m.c_str(), false) == OK) return OK;
+    if (m.size() != 4) return ERROR_InvalidMove;
+    squareT from = square_Make(fyle_FromChar(m[0]), rank_FromChar(m[1]));
+    squareT to = square_Make(fyle_FromChar(m[2]), rank_FromChar(m[3]));
+    if (from == NS || to == NS || square_Rank(from) != square_Rank(to)) return ERROR_InvalidMove;
+    pieceT * board = pos.GetBoard();
+    colorT side = pos.GetToMove();
+    if (board[from] != piece_Make(side, KING) || board[to] != piece_Make(side, ROOK)) return ERROR_InvalidMove;
+    std::string castle = m.substr(0, 2);
+    castle += (square_Fyle(to) > square_Fyle(from)) ? 'g' : 'c';
+    castle += m[3];
+    return pos.ReadCoordMove(sm, castle.c_str(), false);
+}
+
 // Builds the position from a FEN (or the start) and UCI moves.
 void setupPosition(Position & pos, const std::string & fen, const std::vector<std::string> & moves) {
     if (fen.empty()) pos.StdStart();
     else if (pos.ReadFromFEN(fen.c_str()) != OK) throw std::runtime_error("Invalid FEN.");
     for (auto & m : moves) {
         simpleMoveT sm;
-        if (pos.ReadCoordMove(&sm, m.c_str(), false) != OK) throw std::runtime_error("Invalid move " + m + ".");
+        if (readUci(pos, &sm, m) != OK) throw std::runtime_error("Invalid move " + m + ".");
         pos.DoSimpleMove(&sm);
     }
 }
@@ -860,7 +877,7 @@ NoveltyResult novelty(Base * b, const std::string & fen, const std::vector<std::
     for (size_t i = 0; i < moves.size(); i++) {
         line[i + 1].CopyFrom(&line[i]);
         simpleMoveT sm;
-        if (line[i + 1].ReadCoordMove(&sm, moves[i].c_str(), false) != OK) throw std::runtime_error("Invalid move " + moves[i] + ".");
+        if (readUci(line[i + 1], &sm, moves[i]) != OK) throw std::runtime_error("Invalid move " + moves[i] + ".");
         line[i + 1].DoSimpleMove(&sm);
     }
     size_t n = line.size();

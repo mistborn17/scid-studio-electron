@@ -200,25 +200,50 @@ describe('Panel', () => {
 })
 
 describe('Splitter and EvalBar', () => {
-  it('reports drag distance, reversed when asked', () => {
+  it('reports drag distance, reversed when asked, and never leaves the resize cursor behind', () => {
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 1 })
     const onResize = vi.fn()
-    const { container, rerender } = render(<Splitter dir="x" onResize={onResize} />)
+    const { container, rerender, unmount } = render(<Splitter dir="x" onResize={onResize} />)
     const el = container.firstChild as HTMLElement
-    fireEvent.pointerDown(el, { clientX: 100, pointerId: 1 })
+    const down = (init: object) => fireEvent.pointerDown(el, { button: 0, pointerId: 1, ...init })
+    const move = (init: object) => fireEvent.pointerMove(window, { buttons: 1, pointerId: 1, ...init })
+    down({ clientX: 100 })
     expect(document.body.classList.contains('resizing-x')).toBe(true)
-    fireEvent.pointerMove(el, { clientX: 110, pointerId: 1 })
-    fireEvent.pointerMove(el, { clientX: 110, pointerId: 1 })
-    fireEvent.pointerMove(el, { clientX: 115, pointerId: 1 })
+    move({ clientX: 110 })
+    move({ clientX: 110 })
+    move({ clientX: 115 })
+    move({ clientX: 200, pointerId: 2 })                 // another pointer is ignored
     expect(onResize.mock.calls).toEqual([[10], [5]])
-    fireEvent.pointerUp(el, { pointerId: 1 })
+    fireEvent.pointerUp(window, { pointerId: 1 })
     expect(document.body.classList.contains('resizing-x')).toBe(false)
+    move({ clientX: 150 })                               // after the release, moves do nothing
+    expect(onResize).toHaveBeenCalledTimes(2)
+
     rerender(<Splitter dir="y" reverse onResize={onResize} />)
-    fireEvent.pointerDown(el, { clientY: 50, pointerId: 1 })
-    fireEvent.pointerMove(el, { clientY: 40, pointerId: 1 })
+    down({ clientY: 50 })
+    move({ clientY: 40 })
     expect(onResize).toHaveBeenLastCalledWith(10)
-    ;(HTMLElement.prototype.hasPointerCapture as any).mockReturnValueOnce(false)
-    fireEvent.pointerMove(el, { clientY: 0, pointerId: 1 })
+    // A release outside the window is missed; the next move has no button down and ends the drag.
+    move({ clientY: 0, buttons: 0 })
     expect(onResize).toHaveBeenCalledTimes(3)
+    expect(document.body.classList.contains('resizing-y')).toBe(false)
+
+    // The window losing focus ends it too.
+    down({ clientY: 50 })
+    fireEvent.blur(window)
+    expect(document.body.classList.contains('resizing-y')).toBe(false)
+    // So does the system cancelling the pointer, and the handle going away mid-drag.
+    down({ clientY: 50 })
+    fireEvent.pointerCancel(window, { pointerId: 1 })
+    expect(document.body.classList.contains('resizing-y')).toBe(false)
+    down({ clientY: 50 })
+    unmount()
+    expect(document.body.classList.contains('resizing-y')).toBe(false)
+    // A cursor left behind by anything else goes at the next click.
+    document.body.classList.add('resizing-x')
+    fireEvent.pointerDown(document.body)
+    expect(document.body.classList.contains('resizing-x')).toBe(false)
+    raf.mockRestore()
   })
 
   it('fills to White\'s winning chances', () => {
@@ -481,5 +506,27 @@ describe('GameListEditor', () => {
     act(() => setState({ bases: [] }))
     expect(screen.getByText('This database is closed.')).toBeTruthy()
     unmount()
+  })
+})
+
+describe('Guard', () => {
+  it('keeps a failing view to itself and lets it try again', async () => {
+    const { Guard } = await import('../../src/renderer/src/components/Guard')
+    let fail = true
+    const Boom = () => { if (fail) throw new Error('kaboom'); return <span>fine now</span> }
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { rerender } = render(<div><span>board</span><Guard name="Opening tree" resetKey="a"><Boom /></Guard></div>)
+    expect(screen.getByRole('alert').textContent).toContain('Opening tree ran into a problem.')
+    expect(screen.getByText('kaboom')).toBeTruthy()
+    expect(screen.getByText('board')).toBeTruthy()
+    fail = false
+    fireEvent.click(screen.getByText('Try again'))
+    expect(screen.getByText('fine now')).toBeTruthy()
+    fail = true
+    rerender(<div><Guard name="Opening tree" resetKey="b"><Boom /></Guard></div>)
+    fail = false
+    rerender(<div><Guard name="Opening tree" resetKey="c"><Boom /></Guard></div>)
+    expect(screen.getByText('fine now')).toBeTruthy()
+    err.mockRestore()
   })
 })
