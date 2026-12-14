@@ -51,6 +51,7 @@ export const COMMANDS: Command[] = [
   { id: 'base.openPgn', label: 'Database: Open PGN File…', key: `${mod}⇧O`, run: () => A.openBaseDialog() },
   { id: 'base.create', label: 'Database: New…', run: () => A.createBaseDialog() },
   { id: 'base.importPgn', label: 'Database: Import PGN File…', run: () => A.importPgnInto() },
+  { id: 'settings.importScidvspc', label: 'Settings: Import Scid vs. Mac Settings (Engines, Databases, Books)', run: () => void A.importScidvspc() },
   { id: 'base.cleanup', label: 'Database: Clean Up (Repeated Games, Names, Opening Codes)…', run: () => C.openCleanup() },
   { id: 'base.exportPgn', label: 'Database: Export as PGN…', run: () => { const s = C.cleanupSlot(); if (s != null) C.exportGames(s, 'pgn') } },
   { id: 'base.exportPdf', label: 'Database: Export as PDF…', run: () => { const s = C.cleanupSlot(); if (s != null) C.exportGames(s, 'pdf') } },

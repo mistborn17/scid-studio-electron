@@ -16,6 +16,7 @@ import { gamesHtml } from './pdf'
 import { readGames, gamesPage, gamesTex } from './gameExport'
 import * as Xfcc from './xfcc'
 import { ecoBook } from './ecobook'
+import { readScidvspc, planImport } from './scidvspc'
 
 const scid = new ScidCore()
 /** The most games one PDF holds; past this the page gets too slow to lay out. */
@@ -115,6 +116,8 @@ function buildMenu() {
         { label: 'Export Database as Web Page…', click: cmd('base.exportHtml') },
         { label: 'Export Database as LaTeX…', click: cmd('base.exportTex') },
         { label: 'Clean Up Database…', click: cmd('base.cleanup') },
+        { type: 'separator' },
+        { label: 'Import Scid vs. Mac Settings', click: cmd('settings.importScidvspc') },
         { type: 'separator' },
         { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: cmd('tab.close') },
         ...(isMac ? [] : [{ role: 'quit' as const }])
@@ -357,6 +360,10 @@ function registerIpc() {
   const pub = (s: ReturnType<typeof loadSettings>) => ({ ...s, lichessToken: undefined, xfcc: undefined })
   h('settings:get', () => pub(loadSettings()))
   h('settings:set', (patch) => { delete patch.lichessToken; delete patch.xfcc; return pub(saveSettings(patch)) })
+  h('settings:importScidvspc', () => {
+    const plan = planImport(loadSettings(), readScidvspc())
+    return { dir: plan.dir, added: plan.added, skippedEngines: plan.skippedEngines, settings: pub(saveSettings(plan.patch)) }
+  })
 
   // Lichess opening explorer
   h('lichess:explorer', (db: 'masters' | 'lichess', fen: string, play: string[]) => explorer(db, fen, play))

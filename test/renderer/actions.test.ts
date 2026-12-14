@@ -418,3 +418,44 @@ describe('layout, engines and books', () => {
     await flush()
   })
 })
+
+describe('Scid vs. Mac settings', () => {
+  it('brings them over once at startup and says what came over', async () => {
+    S.settings.importScidvspc.mockResolvedValueOnce({
+      dir: '/h/.scidvspc', skippedEngines: [{ name: 'Crafty', why: 'it is an xboard engine' }],
+      added: { engines: ['Stockfish 16'], bases: ['/b/a.si4', '/b/c.pgn'], books: ['/k/gm.bin'], playerNames: [] },
+      settings: { ...(await S.settings.get()), engines: [{ id: 'svp-sf', name: 'Stockfish 16', path: '/sf' }], scidvspcImported: 5 }
+    })
+    await A.init()
+    expect(S.settings.importScidvspc).toHaveBeenCalledTimes(1)
+    expect(getState().toast?.text).toBe('Brought over from Scid vs. Mac: 1 engine, 2 databases and 1 opening book.')
+    expect(getState().activeEngine).toBe('svp-sf')
+    expect(getState().activeBook).toBe('/k/gm.bin')
+    expect(getState().logs.some((l) => l.includes('left out engine Crafty, because it is an xboard engine'))).toBe(true)
+    // Already done (the main process saved when): the next start doesn't do it again.
+    await S.settings.set({ scidvspcImported: 5 })
+    await A.init()
+    expect(S.settings.importScidvspc).toHaveBeenCalledTimes(1)
+  })
+
+  it('says what happened when run from the menu, even with nothing new', async () => {
+    S.settings.importScidvspc.mockResolvedValueOnce({ dir: null, skippedEngines: [], added: { engines: [], bases: [], books: [], playerNames: [] }, settings: await S.settings.get() })
+    await A.importScidvspc()
+    expect(getState().toast?.text).toBe('No Scid vs. Mac settings found in ~/.scidvspc.')
+    S.settings.importScidvspc.mockResolvedValueOnce({ dir: '/h', skippedEngines: [], added: { engines: [], bases: [], books: [], playerNames: [] }, settings: await S.settings.get() })
+    await A.importScidvspc()
+    expect(getState().toast?.text).toBe('Everything from Scid vs. Mac is already here.')
+    S.settings.importScidvspc.mockResolvedValueOnce({ dir: '/h', skippedEngines: [{ name: 'X', why: 'gone' }], added: { engines: [], bases: [], books: [], playerNames: ['me'] }, settings: await S.settings.get() })
+    await A.importScidvspc()
+    expect(getState().toast?.text).toBe('Brought over from Scid vs. Mac: your player name.')
+    S.settings.importScidvspc.mockResolvedValueOnce({ dir: '/h', skippedEngines: [{ name: 'X', why: 'gone' }], added: { engines: [], bases: [], books: [], playerNames: [] }, settings: await S.settings.get() })
+    await A.importScidvspc()
+    expect(getState().toast?.text).toContain('1 engine was left out')
+    S.settings.importScidvspc.mockRejectedValueOnce(new Error('disk on fire'))
+    expect(await A.importScidvspc()).toBeNull()
+    expect(getState().toast).toMatchObject({ text: 'disk on fire', kind: 'error' })
+    S.settings.importScidvspc.mockRejectedValueOnce(new Error('quiet'))
+    await A.importScidvspc(true)
+    expect(getState().logs.at(-1)).toContain('quiet')
+  })
+})

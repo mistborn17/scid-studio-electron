@@ -36,7 +36,7 @@ export function spawnEngine(config: EngineConfig): { proc: ChildProcessWithoutNu
   if (!existsSync(path)) throw new Error(`Engine not found: ${path}`)
   const proc = builtin
     ? spawn(process.execPath, [path], { stdio: 'pipe', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
-    : spawn(path, [], { stdio: 'pipe' })
+    : spawn(path, config.args ?? [], { stdio: 'pipe', ...(config.dir && existsSync(config.dir) ? { cwd: config.dir } : {}) })
   return { proc, wasm: builtin }
 }
 

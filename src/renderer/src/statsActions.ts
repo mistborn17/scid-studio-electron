@@ -7,7 +7,7 @@ let seq = 0
 /** Opens the player stats tab, for your Lichess account when one is connected. */
 export function openStats(player?: string) {
   const s = getState()
-  const name = player ?? (s.stats.player || s.settings?.lichessSync?.username || '')
+  const name = player ?? (s.stats.player || s.settings?.lichessSync?.username || s.settings?.myNames?.[0] || '')
   if (name !== s.stats.player) setStats({ player: name })
   A.singleTab('stats')
 }

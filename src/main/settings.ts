@@ -2,7 +2,11 @@ import { app } from 'electron'
 import { join } from 'path'
 import { readFileSync, writeFileSync, mkdirSync } from 'fs'
 
-export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
+export interface EngineConfig {
+  id: string; name: string; path: string; options?: Record<string, string | number | boolean>
+  /** Command-line arguments and the folder to start in, for engines brought over from Scid. */
+  args?: string[]; dir?: string
+}
 export interface LichessSync {
   enabled: boolean
   username: string
@@ -45,6 +49,10 @@ export interface Settings {
   xfcc?: XfccServer[]
   /** Correspondence games played by email. */
   ccEmail?: unknown[]
+  /** When Scid vs. PC's settings were last brought over from ~/.scidvspc. */
+  scidvspcImported?: number
+  /** The names you play under, so your own games can be found. */
+  myNames?: string[]
 }
 /** A game and a position in it, kept to come back to. */
 export interface Bookmark {

@@ -41,6 +41,8 @@ export async function init() {
   const samples = await studio.app.samples()
   const s2 = getState().settings!
   if (!s2.books.length && samples.books.length) setState({ settings: await studio.settings.set({ books: samples.books }) })
+  // Scid vs. PC / Scid vs. Mac: bring over its engines, databases and books once.
+  if (!getState().settings!.scidvspcImported) await importScidvspc(true)
   const st = getState().settings!
   setState({ activeEngine: st.engines[0]?.id ?? null, activeBook: st.books[0] ?? null })
   // Reopen what was open last time.
@@ -49,6 +51,43 @@ export async function init() {
     for (const p of await studio.app.pendingOpen()) await openBase(p)
   }
 }
+
+/**
+ * Brings over engines, recent databases and opening books from Scid vs. PC / Scid vs. Mac's
+ * ~/.scidvspc folder. Only adds what isn't there yet, so running it again is safe.
+ * At startup (`auto`) it says something only when it found anything.
+ */
+export async function importScidvspc(auto = false) {
+  try {
+    const r = await studio.settings.importScidvspc()
+    setState({ settings: r.settings })
+    const { engines, bases, books, playerNames } = r.added
+    const parts = [
+      engines.length && `${engines.length} engine${engines.length === 1 ? '' : 's'}`,
+      bases.length && `${bases.length} database${bases.length === 1 ? '' : 's'}`,
+      books.length && `${books.length} opening book${books.length === 1 ? '' : 's'}`,
+      playerNames.length && `your player name${playerNames.length === 1 ? '' : 's'}`
+    ].filter(Boolean) as string[]
+    for (const e of engines) log(`Scid vs. Mac: added engine ${e}`)
+    for (const b of bases) log(`Scid vs. Mac: added recent database ${b}`)
+    for (const b of books) log(`Scid vs. Mac: added book ${b}`)
+    for (const e of r.skippedEngines) log(`Scid vs. Mac: left out engine ${e.name}, because ${e.why}`)
+    // What Scid used is what's in use here too.
+    const firstEngine = r.settings.engines.find((e) => e.name === engines[0])
+    if (firstEngine && !getState().engineOn) setState({ activeEngine: firstEngine.id })
+    else if (!getState().activeEngine && r.settings.engines[0]) setState({ activeEngine: r.settings.engines[0].id })
+    if (books.length) setState({ activeBook: books[0] })
+    if (parts.length) toast(`Brought over from Scid vs. Mac: ${joinAnd(parts)}.`)
+    else if (!auto) toast(!r.dir ? 'No Scid vs. Mac settings found in ~/.scidvspc.' : r.skippedEngines.length ? `Nothing new to bring over. ${r.skippedEngines.length} engine${r.skippedEngines.length === 1 ? ' was' : 's were'} left out; the Output panel says why.` : 'Everything from Scid vs. Mac is already here.')
+    return r
+  } catch (e) {
+    if (!auto) toast(errText(e), 'error')
+    else log(`Scid vs. Mac settings: ${errText(e)}`)
+    return null
+  }
+}
+
+const joinAnd = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
 function errText(e: unknown) {
   return String((e as Error)?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')

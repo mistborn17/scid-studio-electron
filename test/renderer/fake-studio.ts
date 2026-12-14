@@ -71,7 +71,8 @@ export function makeStudio() {
     },
     settings: {
       get: vi.fn(async () => current),
-      set: vi.fn(async (p: any) => { current = { ...current, ...p }; return current })
+      set: vi.fn(async (p: any) => { current = { ...current, ...p }; return current }),
+      importScidvspc: vi.fn(async () => { current = { ...current, scidvspcImported: 1 }; return { dir: null, added: { engines: [] as string[], bases: [] as string[], books: [] as string[], playerNames: [] as string[] }, skippedEngines: [] as { name: string; why: string }[], settings: current } })
     },
     lichess: {
       explorer: vi.fn(async () => ({ white: 0, draws: 0, black: 0, moves: [], opening: null })),

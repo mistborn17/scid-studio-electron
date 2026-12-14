@@ -2,7 +2,9 @@ import type { CcServer, XfccGame, XfccMove, EmailGame } from './lib/corr'
 import type { RepCard } from './lib/repertoire'
 export interface BaseInfo { slot: number; name: string; file: string; numGames: number; filterCount: number; readOnly: boolean; memoryOnly?: boolean; clipbase: boolean }
 export interface TreeRow { san: string; total: number; pct: number; score: number; draws: number; elo: number | null; perf: number | null; year: number | null; eco: string }
-export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean> }
+export interface EngineConfig { id: string; name: string; path: string; options?: Record<string, string | number | boolean>; args?: string[]; dir?: string }
+/** What was brought over from Scid vs. PC / Scid vs. Mac. */
+export interface ScidvspcImport { dir: string | null; added: { engines: string[]; bases: string[]; books: string[]; playerNames: string[] }; skippedEngines: { name: string; why: string }[]; settings: Settings }
 export interface EngineLine { multipv: number; depth: number; seldepth?: number; scoreCp?: number; mate?: number; nodes?: number; nps?: number; time?: number; pv: string[] }
 export interface EngineUpdate { fen: string; lines: EngineLine[]; engineName: string; running: boolean; /** 0 the main engine, 1 the second one. */ which?: number }
 export interface Settings {
@@ -31,6 +33,10 @@ export interface Settings {
   sound?: { on: boolean; volume: number }
   /** Correspondence games played by email. */
   ccEmail?: EmailGame[]
+  /** When Scid vs. PC's settings were last brought over. */
+  scidvspcImported?: number
+  /** The names you play under. */
+  myNames?: string[]
 }
 /** How the engine annotates games: search depth, which side, and what to clear first. */
 export interface AnnotateSettings { depth: number; side: 'auto' | 'both' | 'white' | 'black'; clean: boolean; skipBook: boolean }
@@ -101,7 +107,7 @@ interface StudioApi {
     saveReport(html: string, name: string, kind: 'html' | 'pdf'): Promise<string | null>
   }
   app: { samples(): Promise<{ bases: string[]; books: string[] }>; revealFile(p: string): Promise<void>; pendingOpen(): Promise<string[]>; openExternal(url: string): Promise<void> }
-  settings: { get(): Promise<Settings>; set(p: Partial<Settings>): Promise<Settings> }
+  settings: { get(): Promise<Settings>; set(p: Partial<Settings>): Promise<Settings>; importScidvspc(): Promise<ScidvspcImport> }
   lichess: {
     explorer(db: 'masters' | 'lichess', fen: string, play: string[]): Promise<ExplorerResult>
     setToken(token: string): Promise<boolean>
