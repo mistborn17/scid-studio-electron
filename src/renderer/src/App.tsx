@@ -151,7 +151,7 @@ function TitleBar() {
   useEffect(() => { document.title = `${title} — Scid Studio` }, [title])
   return (
     <div className="titlebar">
-      <div className="title-search" onClick={() => setState({ palette: 'games' })}>{Icon.search()} Search games… <span className="dim">⌘P</span></div>
+      <div className="title-search" onClick={() => setState({ palette: 'games' })}>{Icon.search()} Search games and commands… <span className="dim">⌘P</span></div>
       <div className="title-text">{title}</div>
     </div>
   )

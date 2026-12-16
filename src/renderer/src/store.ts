@@ -378,6 +378,8 @@ export interface State {
   panelTab: 'engine' | 'log'
   settings: Settings | null
   flipped: boolean
+  /** Turns the board round in trainers and other views that pick a side for you (puzzles, Play, daily training…). */
+  viewFlip: boolean
   engineOn: boolean
   engineUpdate: EngineUpdate | null
   engineError: string
@@ -436,6 +438,7 @@ export const initialState = (): State => ({
   panelTab: 'engine',
   settings: null,
   flipped: false,
+  viewFlip: false,
   engineOn: false,
   engineUpdate: null,
   engineError: '',

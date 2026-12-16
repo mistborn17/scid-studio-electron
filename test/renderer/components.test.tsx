@@ -291,12 +291,30 @@ describe('CommandPalette', () => {
     expect(getState().palette).toBeNull()
   })
 
+  it('finds commands from the game search too', async () => {
+    render(<CommandPalette />)
+    act(() => setState({ palette: 'games' }))
+    const box = () => screen.getByPlaceholderText(/Search games/)
+    fireEvent.change(box(), { target: { value: 'flip' } })
+    expect(screen.getByText('Board: Flip')).toBeTruthy()
+    expect(screen.getByText(/^Command/)).toBeTruthy()
+    // Other words for it work too, and > lists commands only.
+    fireEvent.change(box(), { target: { value: 'rotate screen' } })
+    expect(screen.getByText('Board: Flip')).toBeTruthy()
+    fireEvent.change(box(), { target: { value: '>daily' } })
+    expect(screen.getByText('Train: Daily Training (openings and endgames)')).toBeTruthy()
+    fireEvent.change(box(), { target: { value: 'flip' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    await tick(10)
+    expect(getState().flipped).toBe(true)
+  })
+
   it('finds games in the current database', async () => {
     S.list = S.scid.list
     S.scid.list.mockResolvedValue({ filterCount: 2, text: '12\tCarlsen\tCaruana\t1-0\t2018.11.09\tWCh\n13\tCarlsen\tCaruana\t=-=\t????.??.??\t?\n' })
     render(<CommandPalette />)
     act(() => setState({ palette: 'games' }))
-    expect(screen.getByText('Type a player, event or site name')).toBeTruthy()
+    expect(screen.getByText('Type a player, event or site name, or a command such as flip')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(/Search games/), { target: { value: 'carlsen' } })
     await tick(10)
     expect(S.scid.list).not.toHaveBeenCalled()
@@ -309,7 +327,7 @@ describe('CommandPalette', () => {
     expect(screen.getByText('WCh · 2018.11.09')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(/Search games/), { target: { value: ' ' } })
     await tick(150)
-    expect(screen.getByText('No games found')).toBeTruthy()
+    expect(screen.getByText('No games or commands found')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(/Search games/), { target: { value: 'carlsen' } })
     await tick(150)
     fireEvent.keyDown(screen.getByPlaceholderText(/Search games/), { key: 'Enter' })

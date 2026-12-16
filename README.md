@@ -67,6 +67,13 @@ A fast desktop chess database app that looks and works like VS Code. It runs Sci
 
 All the features planned in [docs/PRD.md](docs/PRD.md) are built, apart from an engine options editor and importing broadcasts. The PRD also has the full plan.
 
+## What's new since 0.3.0
+
+These changes come with the next release.
+
+- **Flip any board.** Every board has a ⇅ button at its bottom right corner, and ⌘F works everywhere. In puzzles, daily training, the repertoire trainer, Play and the other trainers, it shows the position from the other side without changing which side you play.
+- **Commands in the search bar.** The search bar at the top (⌘P) finds commands as well as games: type "flip" and Board: Flip is the first result. Words like "rotate" find it too, and typing > lists only commands.
+
 ## What's new in 0.3.0
 
 These changes come with version 0.3.0.

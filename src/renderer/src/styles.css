@@ -698,3 +698,8 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .daily-pick { width: 1%; white-space: nowrap; }
 .daily-pick label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
 .daily-group { margin-top: 8px; }
+
+/* Flip button beside boards that pick a side for you */
+.board-flip { position: absolute; right: -26px; bottom: 0; width: 22px; height: 22px; padding: 0; border-radius: 4px; background: var(--bg3); color: var(--fg-dim); font-size: 13px; line-height: 1; opacity: .7; z-index: 3; }
+.board-flip:hover { opacity: 1; color: var(--fg-strong); }
+.board-flip.on { color: var(--accent); opacity: 1; }

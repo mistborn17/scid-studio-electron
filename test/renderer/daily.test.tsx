@@ -216,3 +216,29 @@ describe('daily training', () => {
     expect(screen.getByText("Start today's training")).toBeTruthy()
   })
 })
+
+describe('flipping the board', () => {
+  it('turns trainer boards round with ⌘F or the button, and leaves games alone', async () => {
+    const A = await import('../../src/renderer/src/actions')
+    await Dy.openDaily()
+    Dy.startDrill('italian:white')
+    render(<DailyEditor />)
+    expect(cg.configs.at(-1)?.orientation ?? cg.sets.at(-1)?.orientation).toBe('white')
+    await act(async () => { fireEvent.click(screen.getByLabelText('Flip board')) })
+    expect(getState().viewFlip).toBe(true)
+    expect(cg.sets.at(-1)?.orientation).toBe('black')
+    // The game's own side doesn't change.
+    expect(getState().flipped).toBe(false)
+    act(() => A.getFlip())
+    expect(getState().viewFlip).toBe(false)
+    expect(cg.sets.at(-1)?.orientation).toBe('white')
+    // In the position editor it turns that board.
+    setState({ tabs: [{ kind: 'setup', id: 'setup', preview: false } as any], activeId: 'setup' } as any)
+    A.getFlip()
+    expect(getState().setup.orientation).toBe('black')
+    // In a game it flips the game board.
+    A.newGame()
+    A.getFlip()
+    expect(getState()).toMatchObject({ flipped: true, viewFlip: false })
+  })
+})

@@ -25,7 +25,8 @@ const mac = navigator.platform.toLowerCase().includes('mac')
 const mod = mac ? '⌘' : 'Ctrl+'
 const alt = mac ? '⌥' : 'Alt+'
 
-export interface Command { id: string; label: string; key?: string; run: () => void }
+/** `also`: other words people search for, such as "rotate" for flipping the board. */
+export interface Command { id: string; label: string; key?: string; also?: string; run: () => void }
 
 export const COMMANDS: Command[] = [
   { id: 'game.new', label: 'Game: New Game', key: `${mod}N`, run: () => A.newGame() },
@@ -59,7 +60,7 @@ export const COMMANDS: Command[] = [
   { id: 'base.exportHtml', label: 'Database: Export as Web Page…', run: () => { const s = C.cleanupSlot(); if (s != null) C.exportGames(s, 'html') } },
   { id: 'base.exportTex', label: 'Database: Export as LaTeX…', run: () => { const s = C.cleanupSlot(); if (s != null) C.exportGames(s, 'tex') } },
   { id: 'quickOpen', label: 'Go to Game…', key: `${mod}P`, run: () => setState({ palette: 'games' }) },
-  { id: 'board.flip', label: 'Board: Flip', key: `${mod}F`, run: () => A.getFlip() },
+  { id: 'board.flip', label: 'Board: Flip', key: `${mod}F`, also: 'flip screen rotate turn round other side view as black white orientation', run: () => A.getFlip() },
   { id: 'pos.copyFen', label: 'Position: Copy FEN', key: `${mod}⇧C`, run: () => copyFen() },
   { id: 'pos.copyPgn', label: 'Game: Copy PGN', run: () => copyPgn() },
   { id: 'pos.paste', label: 'Position: Paste FEN or PGN', key: `${mod}⇧V`, run: () => paste() },

@@ -6,6 +6,8 @@ import type { DrawShape } from 'chessground/draw'
 import { chessgroundDests } from 'chessops/compat'
 import { needs960 } from '../lib/chess960'
 import { positionFromFen } from '../lib/game'
+import { useStore } from '../store'
+import { getFlip } from '../actions'
 
 interface Props {
   fen: string
@@ -22,10 +24,14 @@ interface Props {
   drawn?: DrawShape[]
   /** Called when the user draws or erases an arrow or a square. */
   onDraw?: (shapes: DrawShape[]) => void
+  /** The board's owner keeps its own side (a game, flipped with ⌘F), so the shared trainer flip doesn't apply. */
+  ownFlip?: boolean
 }
 
 /** Lichess's board (chessground): instant drag and click moves, premove-free analysis mode. */
-export function Board({ fen, lastMove, check, orientation, shapes, resetKey, movableColor, onMove, drawn, onDraw }: Props) {
+export function Board({ fen, lastMove, check, orientation: side, shapes, resetKey, movableColor, onMove, drawn, onDraw, ownFlip }: Props) {
+  const viewFlip = useStore((s) => s.viewFlip)
+  const orientation = !ownFlip && viewFlip ? (side === 'white' ? 'black' : 'white') : side
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
   const moveRef = useRef(onMove)
@@ -93,6 +99,7 @@ export function Board({ fen, lastMove, check, orientation, shapes, resetKey, mov
   return (
     <div className="board-wrap">
       <div ref={el} className="cg-board-host" />
+      {<button className={'board-flip' + (!ownFlip && viewFlip ? ' on' : '')} title="Flip board (⌘F)" aria-label="Flip board" onClick={() => getFlip()}>⇅</button>}
       {promo && (
         <div className="promo" onClick={() => { setPromo(null); api.current?.set({ fen }) }}>
           <div className="promo-choices cg-wrap" onClick={(e) => e.stopPropagation()}>

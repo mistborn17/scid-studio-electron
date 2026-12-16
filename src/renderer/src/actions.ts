@@ -715,7 +715,16 @@ export async function removeBook(p: string) {
 
 export { errText }
 
-export function getFlip() { setState((s) => ({ flipped: !s.flipped })) }
+/**
+ * Flips the board in front. A game's board keeps its own side; boards that show your side
+ * (puzzles, Play, the trainers, a tournament) turn round together; the position editor has its own.
+ */
+export function getFlip() {
+  const kind = activeTab()?.kind
+  if (kind === 'setup') { setState((s) => ({ setup: { ...s.setup, orientation: s.setup.orientation === 'white' ? 'black' : 'white' } })); return }
+  if (kind && kind !== 'game' && kind !== 'list' && kind !== 'welcome') { setState((s) => ({ viewFlip: !s.viewFlip })); return }
+  setState((s) => ({ flipped: !s.flipped }))
+}
 
 export function resizeLayout(key: 'sidebar' | 'panel' | 'notation', delta: number, min: number, max: number) {
   const s = getState().settings

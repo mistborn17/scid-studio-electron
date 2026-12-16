@@ -64,6 +64,7 @@ export function GameEditor({ tab }: { tab: GameTab }) {
             lastMove={c.uci || undefined}
             check={c.check}
             orientation={flipped ? 'black' : 'white'}
+            ownFlip
             shapes={shapes}
             drawn={drawn}
             onDraw={(sh) => A.setShapes(sh, tab.id)}
@@ -96,7 +97,6 @@ export function GameEditor({ tab }: { tab: GameTab }) {
           <button title="Undo (⌘Z)" disabled={!H.canUndo(tab.id)} onClick={() => A.undo()}>↶</button>
           <button title="Redo (⌘⇧Z)" disabled={!H.canRedo(tab.id)} onClick={() => A.redo()}>↷</button>
           <span className="sep" />
-          <button title="Flip board (⌘F)" onClick={() => A.getFlip()}>⇅</button>
           <button title="Promote variation" disabled={!c.parent} onClick={() => A.promoteCursor()}>⤒</button>
           <button title="Delete from here (Delete)" disabled={!c.parent} onClick={() => A.deleteFromCursor()}>✕</button>
           <button title={`Add the moves up to here to my ${flipped ? 'Black' : 'White'} repertoire`} disabled={!c.parent} onClick={() => Rep.addGameToRep(false)}>♜+</button>
