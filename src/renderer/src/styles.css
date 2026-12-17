@@ -133,7 +133,7 @@ body.resizing-x *, body.resizing-y * { pointer-events: none; }
 .notation-col { flex: none; display: flex; flex-direction: column; background: var(--bg2); min-width: 0; max-width: 65%; overflow-y: auto; overflow-x: hidden; }
 /* Everything in the column keeps its size; the moves get the rest, never less than a few lines, and the column scrolls when it is short. */
 .notation-col > * { flex: none; }
-.notation-col > .notation { flex: 1 0 140px; min-height: 140px; }
+.notation-col > .notation { flex: 1 0 140px; min-height: 140px; overscroll-behavior: contain; }
 .game-head { padding: 10px 14px 8px; border-bottom: 1px solid var(--border); }
 .players { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg-strong); }
 .players .pl { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -303,6 +303,7 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .puzzle .board-col { flex: 1; }
 .puzzle-empty { display: grid; place-items: center; width: 100%; height: 100%; border: 1px dashed var(--border); border-radius: 6px; }
 .puzzle-side { flex: none; width: 360px; background: var(--bg2); padding: 18px 20px; overflow: auto; display: flex; flex-direction: column; gap: 12px; user-select: text; }
+.puzzle-side > *, .corr-list > *, .corr-form > * { flex-shrink: 0; }
 .puzzle-side h2 { margin: 0; font-weight: 500; }
 .puzzle-msg { font-size: 14px; color: var(--fg-strong); display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); }
 .puzzle-msg.good { border-color: #3a8a4a; }
@@ -342,7 +343,7 @@ cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, trans
 .play-clock { font-family: ui-monospace, Menlo, monospace; font-size: 18px; padding: 2px 8px; border-radius: 4px; opacity: .6; }
 .play-clock.running { opacity: 1; background: var(--sel); }
 .play-clock.low.running { color: var(--err); }
-.play-moves { max-height: 220px; overflow: auto; display: grid; grid-template-columns: 1fr; font-size: 13px; }
+.play-moves { max-height: 220px; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: 1fr; font-size: 13px; }
 .play-move-row { display: grid; grid-template-columns: 36px 1fr 1fr; gap: 4px; padding: 1px 0; }
 .play-setup { border-top: 1px solid var(--border); padding-top: 10px; }
 

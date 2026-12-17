@@ -73,6 +73,7 @@ These changes come with the next release.
 
 - **Flip any board.** Every board has a ⇅ button at its bottom right corner, and ⌘F works everywhere. In puzzles, daily training, the repertoire trainer, Play and the other trainers, it shows the position from the other side without changing which side you play.
 - **Commands in the search bar.** The search bar at the top (⌘P) finds commands as well as games: type "flip" and Board: Flip is the first result. Words like "rotate" find it too, and typing > lists only commands.
+- **Scrolling in the side panes.** After a game against the engine, the move list no longer shrinks to nothing, and while you play it keeps the newest move in view. Going through a game's moves scrolls only the move list, so the column around it stays where you left it. The Output panel stops jumping to the bottom while you read older lines.
 
 ## What's new in 0.3.0
 
@@ -135,6 +136,7 @@ npm run coverage     # tests with a coverage report in coverage/
 
 - **Main process** (`src/main`): menus, dialogs, settings, UCI engines (live analysis and a second engine for game review), Polyglot books, Lichess, tablebase and Wikibooks requests, game pulling, and the Scid core.
 - **Scid core** (`native/`): Scid vs. PC 4.27's C++ compiled into a Node-API module (`native/scidcore.cpp`). Every call runs on a background thread, so the window never waits.
+- **How they talk**: the window asks the main process over IPC, and the main process calls the C++ module, which answers with a Promise from a worker thread. [docs/NATIVE.md](docs/NATIVE.md) follows one call from a click to the C++ and back.
 - **Renderer** (`src/renderer`): React, [chessground](https://github.com/lichess-org/chessground) for the board and [chessops](https://github.com/niklasf/chessops) for rules and PGN.
 
 ## Credits and license

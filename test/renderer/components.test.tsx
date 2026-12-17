@@ -139,7 +139,9 @@ describe('GameEditor', () => {
     const el = screen.getByText('Nf3').closest('.mv') as HTMLElement
     el.getBoundingClientRect = () => ({ top: 500, bottom: 520 } as DOMRect)
     act(() => A.nav('end'))
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    // Only the move list scrolls, so the column around it stays put.
+    expect(document.querySelector('.notation')!.scrollTop).toBeGreaterThan(0)
+    expect(document.querySelector('.notation-col')!.scrollTop).toBe(0)
   })
 
   it('invites a first move in an empty game', () => {

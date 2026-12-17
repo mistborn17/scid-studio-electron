@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { Board } from './Board'
 import type { MoveNode } from '../lib/game'
@@ -114,8 +114,13 @@ export function MoveList({ moves }: { moves: MoveNode[] }) {
     if (white || !rows.length || rows[rows.length - 1].no !== no) rows.push({ no })
     rows[rows.length - 1][white ? 'w' : 'b'] = m.san
   }
+  // Keep the newest move in view, unless you've scrolled up to read earlier ones.
+  const box = useRef<HTMLDivElement>(null)
+  const stick = useRef(true)
+  useEffect(() => { const el = box.current; if (el && stick.current) el.scrollTop = el.scrollHeight }, [moves.length])
+  const onScroll = () => { const el = box.current; if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24 }
   return (
-    <div className="play-moves mono">
+    <div className="play-moves mono" ref={box} onScroll={onScroll}>
       {rows.map((r) => <div key={r.no} className="play-move-row"><span className="dim">{r.no}.</span><span>{r.w ?? '…'}</span><span>{r.b ?? ''}</span></div>)}
     </div>
   )

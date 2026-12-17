@@ -103,6 +103,8 @@ function Lines({ fen, lines, game }: { fen?: string; lines: EngineLine[]; game: 
 function LogPanel() {
   const logs = useStore((s) => s.logs)
   const ref = useRef<HTMLPreElement>(null)
-  useEffect(() => { ref.current?.scrollTo(0, ref.current.scrollHeight) }, [logs])
-  return <pre className="log" ref={ref}>{logs.join('\n')}</pre>
+  const stick = useRef(true)
+  useEffect(() => { if (stick.current) ref.current?.scrollTo(0, ref.current.scrollHeight) }, [logs])
+  const onScroll = () => { const el = ref.current; if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24 }
+  return <pre className="log" ref={ref} onScroll={onScroll}>{logs.join('\n')}</pre>
 }

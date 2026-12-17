@@ -79,7 +79,10 @@ function devScreenshots(w: BrowserWindow, shot: string, script?: string) {
     await wait(Number(process.env.STUDIO_DELAY ?? 2500))
     const steps: string[] = script ? readFileSync(script, 'utf8').split('\n// ---\n') : ['']
     for (let i = 0; i < steps.length; i++) {
-      try { if (steps[i].trim()) { const r = await w.webContents.executeJavaScript(steps[i]); if (typeof r === 'string') console.log('result', i, r) } } catch (e) { console.error('step', i, e) }
+      try { if (steps[i].trim()) { const r = await w.webContents.executeJavaScript(steps[i]); if (typeof r === 'string') console.log('result', i, r)
+            // A step can end with "WHEEL x y deltaY" to scroll there with a real mouse wheel.
+            const m = typeof r === 'string' && /^WHEEL (\d+) (\d+) (-?\d+)/.exec(r)
+            if (m) for (let k = 0; k < 5; k++) { w.webContents.sendInputEvent({ type: 'mouseWheel', x: +m[1], y: +m[2], deltaX: 0, deltaY: +m[3], canScroll: true } as Electron.MouseWheelInputEvent); await wait(60) } } } catch (e) { console.error('step', i, e) }
       await wait(Number(process.env.STUDIO_WAIT ?? 1200))
       const img = await w.webContents.capturePage()
       const out = shot.replace(/\.png$/, `-${i}.png`)

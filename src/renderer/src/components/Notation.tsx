@@ -29,7 +29,8 @@ export function Notation({ model, rev, cursorId, tabId }: Props) {
     if (el) {
       el.classList.add('active')
       const r = el.getBoundingClientRect(), b = root.getBoundingClientRect()
-      if (r.top < b.top + 4 || r.bottom > b.bottom - 4) el.scrollIntoView({ block: 'center' })
+      // Scroll only the move list itself, so the panes around it never jump.
+      if (r.top < b.top + 4 || r.bottom > b.bottom - 4) root.scrollTop += r.top - b.top - (root.clientHeight - (r.bottom - r.top)) / 2
     } else root.scrollTop = 0
   }, [cursorId, rev, editing])
 
