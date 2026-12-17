@@ -29,7 +29,7 @@ npm run dev          # runs the app with live reload
 | `native` | Scid's C++ core and the Node-API wrapper `scidcore.cpp` |
 | `scripts` | Native build, Stockfish copy, Homebrew cask update |
 | `test` | Vitest tests for the main process and the renderer |
-| `docs` | The PRD and screenshots |
+| `docs` | The user guide, architecture, testing, releasing and other docs ([docs/README.md](docs/README.md)), the PRD and screenshots |
 | `Casks` | The Homebrew cask |
 
 The window never talks to Node directly. To add something that needs the main process:
@@ -39,7 +39,7 @@ The window never talks to Node directly. To add something that needs the main pr
 3. Add its type to `StudioApi` in `src/renderer/src/api.ts`.
 4. Add a fake for it in `test/renderer/fake-studio.ts`.
 
-UI state lives in `store.ts`; anything that changes it goes in `actions.ts`, so components stay small.
+UI state lives in `store.ts`; anything that changes it goes in `actions.ts` or one of the other actions files, so components stay small. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) walks through the layers and one feature from end to end, and [docs/NATIVE.md](docs/NATIVE.md) covers adding a call to the Scid core.
 
 ## Before you open a pull request
 
@@ -49,7 +49,7 @@ npm test
 npm run coverage     # keep coverage of our own code at about 95%
 ```
 
-- Add tests for new code. Main-process code uses the Electron stand-in in `test/main/electron-mock.ts`; renderer code uses `test/renderer/fake-studio.ts` and Testing Library.
+- Add tests for new code. [docs/TESTING.md](docs/TESTING.md) explains the fakes and how to check a change in the running app. Main-process code uses the Electron stand-in in `test/main/electron-mock.ts`; renderer code uses `test/renderer/fake-studio.ts` and Testing Library.
 - Keep the app quick: no work on the window's thread that can take more than a frame. Heavy work goes in the Scid core or the main process.
 - Write UI text in plain, everyday English.
 - Don't change the vendored Scid C++ in `native/` unless you have to; if you do, say why in the pull request.

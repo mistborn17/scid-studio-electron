@@ -101,7 +101,7 @@ brew update
 brew upgrade --cask scid-studio
 ```
 
-Version 0.2.0 is out on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page, for Apple silicon and Intel Macs. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open. The release build is ready to sign and notarise once an Apple Developer ID is added; see [docs/SIGNING.md](docs/SIGNING.md).
+The latest version is on the [Releases](https://github.com/mistborn17/scid-studio-electron/releases) page, for Apple silicon and Intel Macs. You can also download the .dmg from there. The app is not signed with an Apple developer certificate yet, so the cask removes macOS's quarantine flag after installing. If you install from the .dmg instead and macOS refuses to open it, right-click the app and choose Open. The release build is ready to sign and notarise once an Apple Developer ID is added; see [docs/SIGNING.md](docs/SIGNING.md).
 
 ## Build and run on a Mac
 
@@ -121,6 +121,12 @@ On Linux, install a C++ compiler and zlib headers first, then use the same comma
 
 Every `brew install` and manual download counts as a download of a release file. The Download stats workflow saves the counts every day on the [stats branch](https://github.com/mistborn17/scid-studio-electron/blob/stats/README.md), with totals for the last 7 and 30 days. GitHub keeps visits and clones for only 14 days, so the workflow saves those too once a token with push access is added as the `TRAFFIC_TOKEN` secret. To see the numbers now, run `npm run downloads`.
 
+## Docs
+
+- [User guide](docs/USER_GUIDE.md): every view, training and all keyboard shortcuts.
+- [Your data](docs/DATA.md): where your games, settings and training progress are kept.
+- [Architecture](docs/ARCHITECTURE.md), [the C++ core and Node](docs/NATIVE.md), [testing](docs/TESTING.md) and [releasing](docs/RELEASING.md), for working on the code.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -131,6 +137,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 npm test             # unit tests
 npm run coverage     # tests with a coverage report in coverage/
 ```
+
+[docs/TESTING.md](docs/TESTING.md) explains the test setup and how to run the real app from a script.
 
 ## How it's built
 

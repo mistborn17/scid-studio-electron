@@ -2,7 +2,7 @@
 
 Status: draft, open for editing
 Owner: mistborn
-Last updated: 2026-12-13
+Last updated: 2026-12-17
 
 ## 1. Summary
 
@@ -26,7 +26,7 @@ Scid vs. Mac is powerful, but its Tk interface is slow, dated and awkward on mac
 
 ## 4. Non-goals (for now)
 
-- Playing games against an engine or online.
+- Playing games online (playing the engine and correspondence chess are done).
 - Re-implementing every Scid feature (crosstables, player reports, pattern search, CQL, tablebases) in the first release.
 - A web or mobile version.
 
@@ -156,6 +156,16 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 | 15 | Move sounds | Sounds for moves, captures and checks | Done: sounds for moves, captures, castling, check and mate, made with Web Audio; on by default, switched with View > Move Sounds (⌘⌥S), volume in Board, Pieces and Sound |
 | 16 | Correspondence chess | Play correspondence games by ICCF's Xfcc or email | Done: Engine > Correspondence Chess (⌘⌥C). Xfcc servers (GetMyGames, MakeAMove) with passwords sealed by the OS keychain; games grouped by whose move it is with time left; draw offers, accepting, resigning and notes; email games send the move and PGN through the mail program and read the pasted reply |
 
+### 6.10 Added in December 2026
+
+| Feature | What it does | Status |
+|---|---|---|
+| Daily training | A short session each day, like Lotus Chess: new opening lines and endgames are shown once, then played from memory, with spaced repetition, a streak and a calendar | Done |
+| Bring over Scid vs. Mac | Engines, databases, opening books and player names from `~/.scidvspc`, on first run or from Settings | Done |
+| Flip any board | A ⇅ button on every board and ⌘F everywhere, including the trainers, without changing which side you play | Done |
+| Commands in the search bar | The search bar finds commands as well as games; > lists only commands | Done |
+| Docs | A user guide, where data is kept, the architecture, the C++ and Node link, testing and releasing ([docs/README.md](README.md)) | Done |
+
 ## Screenshots
 
 The app as it stands, taken from the running build.
@@ -176,6 +186,8 @@ The app as it stands, taken from the running build.
 - **Packaging**: electron-builder (dmg and zip for macOS, AppImage for Linux, NSIS for Windows).
 - **License**: GPL-3.0-or-later, matching Scid and chessground.
 
+The details are in [ARCHITECTURE.md](ARCHITECTURE.md) and [NATIVE.md](NATIVE.md).
+
 ## 8. Performance targets
 
 | Action | Target |
@@ -193,9 +205,9 @@ The app as it stands, taken from the running build.
 1. **M1, foundation**: workbench, databases, game editor, tree, books, engines. Done.
 2. **M2, no Tcl**: Scid's C++ as a native module, Tcl removed from the build. Done.
 3. **M3, Lichess and learning**: game import and auto-pull, Learn tab, game review. Done.
-4. **M4, training**: puzzles, opponent prep, repertoire trainer, play the engine, guess the move (6.8 items 1 to 4 and 10).
-5. **M5, database tools**: search, board editor, eval graph and arrows, player stats, cleanup and export (6.8 items 5 to 9).
-6. **M6, release**: Homebrew install, signed and notarized macOS build, auto-update.
+4. **M4, training**: puzzles, opponent prep, repertoire trainer, play the engine, guess the move (6.8 items 1 to 4 and 10), daily training (6.10). Done.
+5. **M5, database tools**: search, board editor, eval graph and arrows, player stats, cleanup and export (6.8 items 5 to 9). Done.
+6. **M6, release**: Homebrew install (done), signed and notarized macOS build (the workflow is ready, waiting for an Apple Developer ID), auto-update (planned).
 
 ## 10. Open questions
 

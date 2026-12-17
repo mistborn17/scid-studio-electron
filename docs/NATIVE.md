@@ -7,7 +7,7 @@ This page follows one call from a click in the window down to the C++ and back.
 ## The picture
 
 ```
- Renderer (React, sandboxed)          Main process (Node)                    C++ (scidcore.node)
+ Renderer (React, no Node)            Main process (Node)                    C++ (scidcore.node)
  ───────────────────────────          ───────────────────                    ───────────────────
  studio.scid.list(slot, …)    ─IPC─▶  ipcMain.handle('scid:list')   ─call─▶  List()  → queues a Worker
    (src/renderer/src/api.ts)          → ScidCore.list()                        returns a Promise at once
