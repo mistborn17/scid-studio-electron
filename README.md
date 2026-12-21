@@ -1,9 +1,9 @@
 # Download stats
 
-Updated 2026-12-20 by the Download stats workflow. Every `brew install` and manual download counts as a download of a release file.
+Updated 2026-12-21 by the Download stats workflow. Every `brew install` and manual download counts as a download of a release file.
 
 - **All downloads:** 14
-- **Last 7 days:** 9
+- **Last 7 days:** 0
 - **Last 30 days:** 14
 - **Visits and clones:** not recorded. Add a token with push access as the TRAFFIC_TOKEN secret to record them.
 
