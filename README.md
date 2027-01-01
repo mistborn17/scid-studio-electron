@@ -1,6 +1,6 @@
 # Download stats
 
-Updated 2026-12-31 by the Download stats workflow. Every `brew install` and manual download counts as a download of a release file.
+Updated 2027-01-01 by the Download stats workflow. Every `brew install` and manual download counts as a download of a release file.
 
 - **All downloads:** 16
 - **Last 7 days:** 2
