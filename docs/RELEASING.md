@@ -17,7 +17,7 @@ A release is made by pushing a version tag. GitHub builds the Mac app, publishes
 
 6. **Watch the Release workflow** on the Actions tab. The last one took about 10 minutes.
 
-The version in the tag and in `package.json` should match, because the file names of the built app come from `package.json`.
+The version in the tag and in `package.json` must match, because the file names of the built app come from `package.json`. The Release workflow checks this first and stops before building if they differ.
 
 ## What the Release workflow does
 
