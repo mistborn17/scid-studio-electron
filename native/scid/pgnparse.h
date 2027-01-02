@@ -81,6 +81,7 @@ class PgnParser
     void   GetRestOfWord_WithDots (char * buffer);
     void   GetRestOfWord_Letters (char * buffer);
     errorT ExtractPgnTag (const char * buffer, Game * game);
+    void   AddLineComment (char * buffer, Game * game);
 
     bool   EndOfInput();
     tokenT GetRestOfCastling (char * buffer);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
-import { mkdtempSync, writeFileSync } from 'fs'
+import { mkdtempSync, writeFileSync, copyFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 
@@ -25,7 +25,7 @@ describe('ScidCore', () => {
 
   it('starts once, with a clipbase that stays open', async () => {
     await scid.start()
-    expect(scid.version).toBe('4.27')
+    expect(scid.version).toBe('5.0')
     const [clip] = await scid.bases()
     expect(clip).toMatchObject({ name: 'Clipbase', file: CLIPBASE, clipbase: true, readOnly: false, numGames: 0 })
     expect(await scid.close(clip.slot)).toBe(true)
@@ -273,5 +273,21 @@ describe('ScidCore cleanup', () => {
     expect(Object.values(st.codes).reduce((a, c) => a + c[0], 0)).toBe(2)
     expect(Object.values(st.codes).every((c) => c[4] === c[0])).toBe(true)     // all unfinished
     await scid.close(b.slot)
+  })
+  it('opens and saves into a database that Scid vs. PC 5.0 made', async () => {
+    // test/fixtures/scid5 was written by 5.0's own pgnscid; the file format is still Scid 4.0's.
+    const d = mkdtempSync(join(tmpdir(), 'scid5-'))
+    for (const x of ['si4', 'sn4', 'sg4']) copyFileSync(resolve(`test/fixtures/scid5/made5.${x}`), join(d, `made5.${x}`))
+    const b = await scid.open(join(d, 'made5.si4'))
+    expect(b).toMatchObject({ numGames: 3, readOnly: false, memoryOnly: false })
+    const rows = (await scid.list(b.slot, '', 1, 10)).text.split('\n').filter(Boolean).map((l) => l.split('\t').slice(1, 3))
+    expect(rows).toEqual([['Morphy, Paul', 'Duke Karl / Count Isouard'], ['Anderssen, Adolf', 'Kieseritzky, Lionel'], ['A', 'B']])
+    const g = await scid.game(b.slot, 3)
+    expect(g.pgn).toContain('1.g3 {A comment on this move to make the list longer.} 1...a5')
+    expect(await scid.save(b.slot, 3, g.pgn.replace('[Event "Long"]', '[Event "Edited"]'))).toMatchObject({ number: 3, numGames: 3 })
+    await scid.close(b.slot)
+    const again = await scid.open(join(d, 'made5.si4'))
+    expect((await scid.game(again.slot, 3)).pgn).toContain('[Event "Edited"]')
+    await scid.close(again.slot)
   })
 })

@@ -72,7 +72,7 @@ describe('startup', () => {
     await A.init()
     const s = getState()
     expect(s.ready).toBe(true)
-    expect(s.scidVersion).toBe('4.27')
+    expect(s.scidVersion).toBe('5.0')
     expect(s.activeEngine).toBe('sf')
     expect(s.activeBook).toBe('/b/Elo.bin')
     expect(S.scid.open).toHaveBeenCalledWith('/d/a.si4')

@@ -18,8 +18,12 @@
 #include "misc.h"
 #include "stralloc.h"
 #include "namebase.h"
+#include <vector>
 
-const uint SPELL_HASH_SIZE = 4096;
+const uint SPELL_HASH_SIZE = 65536;
+
+struct spellReadStateT;
+struct spellIndexT;
 
 struct bioNoteT {
     char * text;
@@ -67,6 +71,7 @@ class SpellChecker
 
     spellCheckNodeT * Names [256];
     spellCheckNodeT * HashNames [SPELL_HASH_SIZE];
+    spellIndexT * Index;   // Names sorted for prefix searches, built when needed
            // HashNames[] gives fast access to correct names only.
     presuffixNodeT * Prefixes;  // Prefix substitutions
     presuffixNodeT * Suffixes;  // Suffix substitutions
@@ -74,6 +79,7 @@ class SpellChecker
 
     void Init (void);
     void Destroy (void);
+    void PrefixMatches (const char * searchName, std::vector<spellCheckNodeT *> * matches);
 
   public:
     SpellChecker ()  { Init(); }
@@ -100,6 +106,10 @@ class SpellChecker
     const char * GetComment (const char * name);
     const char * GetCommentExact (const char * name);
     errorT ReadSpellCheckFile (const char * filename, bool checkPlayerOrder);
+    static errorT ReadSpellCheckFiles (const char * filename, bool checkPlayerOrder,
+                                       SpellChecker ** checkers, uint count);
+    errorT ProcessLine (char * name, char * comment, spellReadStateT * st,
+                        bool checkPlayerOrder);
     errorT AddPrefixSuffix (char * str);
     void AddBioData (spellCheckNodeT * node, const char * str);
     const bioNoteT * GetBioData (const char * name);

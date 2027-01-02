@@ -1446,8 +1446,8 @@ inline int
 calcHomePawnMask (pieceT pawn, pieceT * board)
 {
     ASSERT (pawn == WP  ||  pawn == BP);
-    register pieceT * bd = &(board[ (pawn == WP ? H2 : H7) ]);
-    register int result = 0;
+    pieceT * bd = &(board[ (pawn == WP ? H2 : H7) ]);
+    int result = 0;
     if (*bd == pawn) { result |= 128; }  bd--;   // H-fyle pawn
     if (*bd == pawn) { result |=  64; }  bd--;   // G-fyle pawn
     if (*bd == pawn) { result |=  32; }  bd--;   // F-fyle pawn
@@ -1465,7 +1465,7 @@ calcHomePawnMask (pieceT pawn, pieceT * board)
 inline uint
 updateHomePawnMask (uint oldMask, fyleT f)
 {
-    register uint newMask = oldMask;
+    uint newMask = oldMask;
     newMask &= ~((uint) 1 << f);
     return newMask;
 }
@@ -2275,7 +2275,6 @@ void Game::LaTexDrawMarkCodes(TextBuffer * tb, const char *originalStr)
     char *drawColor = NULL;
     bool inCode = false;
     char *startLocation = NULL;
-    char *endLocation = NULL;
     char **tabmark;
     char **tabarg;
     char **arg;
@@ -2299,7 +2298,6 @@ void Game::LaTexDrawMarkCodes(TextBuffer * tb, const char *originalStr)
             // See a code-ending ']', so end the code.
             inCode = false;
             startLocation += 2;
-            endLocation = in;
             *in = 0;
             tabmark = strExplode(startLocation, ' ');
 
@@ -2423,8 +2421,8 @@ void Game::LaTexWriteChessboard(TextBuffer * tb, const char *san, const char *co
     // const char *diagramStr = "\\begin{center}\n\\vspace{1ex}\n\\chessboard\n\\vspace{1ex}\n\\end{center}\n";
     const char *diagramStrStart = "\\begin{center}\n\\vspace{1ex}\n\\chessboard[showmover=true";
     const char *diagramStrStop = "]\\vspace{1ex}\n\\end{center}\n";
-    char temp[1000];
-    char fenStr[1000];
+    char temp[FEN_MAX_LEN + 30];
+    char fenStr[FEN_MAX_LEN];
 
     // chessboard is only available from mainline :-(
     //
@@ -2523,12 +2521,8 @@ errorT Game::LaTexWriteMoveList(TextBuffer * tb, uint plyCount, moveT * oldCurre
     const char *postCommentStr = "";
     const char *preVariationBlockStr = "\n\\begin{longfbox}[margin-left=2em, breakable=true, border-right-style=none, border-top-style=none,]\n";
     const char *postVariationBlockStr = "\\end{longfbox}\n";
-    // const char *preVariationStr = "\\textcolor{VariationColor}{ ( \\variation{";
-    // const char *postVariationStr = "} }\n";
     const char *restartVariationStr = "\\textcolor{VariationColor}{ \\variation{";
     const char *stopVariationStr = "} }\n\n";
-    // const char *preSubVariationStr = "\\textcolor{VariationColor}{ ( \\variation[invar]{";
-    // const char *postSubVariationStr = "} }\n";
     const char *restartSubVariationStr = "\\textcolor{VariationColor}{ \\variation[invar]{";
     const char *stopSubVariationStr = "} }\n\n";
 
@@ -3095,9 +3089,10 @@ Game::WriteMoveList (TextBuffer *tb, uint plyCount,
     const char * startColumn = "\t";
     const char * nextColumn = "\t";
     const char * endColumn = "\n";
-    const char * endTable = "\n";
+    const char * endTable = "";  // only set for HTML
     const char * newline = "\n";
     bool printDiagrams = false;
+    bool lineEnded = true;
 
     // Needed for the odd case concerning comments/nullmoves/variations
     static uint inNullMove = 0;
@@ -3121,8 +3116,14 @@ Game::WriteMoveList (TextBuffer *tb, uint plyCount,
     }
 
     if (IsHtmlFormat()  &&  VarDepth == 0) { tb->PrintString ("<b>"); }
-    if ((PgnStyle & PGN_STYLE_COLUMN)  &&  VarDepth == 0) {
-        tb->PrintString (startTable);
+    if ((PgnStyle & PGN_STYLE_COLUMN)  &&  VarDepth == 0 ) {
+        // PGN_STYLE_COLUMN has a problem with blank lines, including two blank lines before move 1.
+        // which breaks Chessbase import apparently https://sourceforge.net/p/scidvspc/tickets/89/
+        // This hack seems to work S.A.
+        if (IsHtmlFormat())
+           tb->PrintString (startTable);
+        else
+           startTable = "";
     }
 
     if (IsPlainFormat()  &&  inComment) {
@@ -3405,6 +3406,7 @@ Game::WriteMoveList (TextBuffer *tb, uint plyCount,
                         commentLine = true;
                     } else {
                         tb->SetIndent (tb->GetIndent() - 4); tb->Indent();
+                        if (IsPlainFormat()) { commentLine = true; }
                     }
                 } else {
                     tb->PrintSpace();
@@ -3440,7 +3442,7 @@ Game::WriteMoveList (TextBuffer *tb, uint plyCount,
         if ((PgnStyle & PGN_STYLE_VARS)  &&  (m->numVariations > 0)) {
             if ((PgnStyle & PGN_STYLE_COLUMN)  &&  VarDepth == 0) {
                 if (! endedColumn) {
-                    if (CurrentPos->GetToMove() == WHITE) {
+                    if (CurrentPos->GetToMove() == WHITE  &&  !commentLine) {
                         tb->PauseTranslations ();
                         tb->PrintString (nextColumn);
                         tb->ResumeTranslations ();
@@ -3521,10 +3523,12 @@ Game::WriteMoveList (TextBuffer *tb, uint plyCount,
 
         if ((PgnStyle & PGN_STYLE_COLUMN)  &&  VarDepth == 0) {
             if (endedColumn) { tb->PrintString(startTable); }
-            if (!endedColumn  &&  CurrentPos->GetToMove() == BLACK) {
+            // An indented comment has already ended the line
+            if (!endedColumn  &&  !commentLine  &&  CurrentPos->GetToMove() == BLACK) {
                 tb->PrintString (endColumn);
                 endedColumn = true;
             }
+            lineEnded = endedColumn || commentLine;
         }
 
 
@@ -3546,8 +3550,30 @@ Game::WriteMoveList (TextBuffer *tb, uint plyCount,
     if (IsHtmlFormat()  &&  VarDepth == 0) { tb->PrintString ("</b>"); }
     if ((PgnStyle & PGN_STYLE_COLUMN)  &&  VarDepth == 0) {
         tb->PrintString(endTable);
+        // Result on its own line, but no blank line before it
+        if (!lineEnded  &&  !IsHtmlFormat()) { tb->PrintString (endColumn); }
     }
     return OK;
+}
+
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// printTag():
+//      Print one PGN tag. The PGN standard writes " and \ inside
+//      tag values as \" and \\.
+//
+static void
+printTag (TextBuffer * tb, const char * tag, const char * value, const char * newline)
+{
+    std::string s = "[";
+    s += tag;
+    s += " \"";
+    for (; *value != 0; value++) {
+        if (*value == '"' || *value == '\\') { s += '\\'; }
+        s += *value;
+    }
+    s += "\"]";
+    s += newline;
+    tb->PrintString (s.c_str());
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3696,18 +3722,13 @@ Game::WritePGN (TextBuffer * tb, uint stopLocation)
         uint wrapColumn = tb->GetWrapColumn();
         tb->SetWrapColumn (99999);
         if (IsColorFormat()) { tb->PrintString ("<tag>"); }
-        sprintf (temp, "[Event \"%s\"]%s", EventStr, newline);
-        tb->PrintString (temp);
-        sprintf (temp, "[Site \"%s\"]%s", SiteStr, newline);
-        tb->PrintString (temp);
+        printTag (tb, "Event", EventStr, newline);
+        printTag (tb, "Site", SiteStr, newline);
         sprintf (temp, "[Date \"%s\"]%s", dateStr, newline);
         tb->PrintString (temp);
-        sprintf (temp, "[Round \"%s\"]%s", RoundStr, newline);
-        tb->PrintString (temp);
-        sprintf (temp, "[White \"%s\"]%s", WhiteStr, newline);
-        tb->PrintString (temp);
-        sprintf (temp, "[Black \"%s\"]%s", BlackStr, newline);
-        tb->PrintString (temp);
+        printTag (tb, "Round", RoundStr, newline);
+        printTag (tb, "White", WhiteStr, newline);
+        printTag (tb, "Black", BlackStr, newline);
         sprintf (temp, "[Result \"%s\"]%s", RESULT_LONGSTR[Result], newline);
         tb->PrintString (temp);
 
@@ -3743,9 +3764,7 @@ Game::WritePGN (TextBuffer * tb, uint stopLocation)
 
             // Now print other tags
             for (uint i=0; i < NumTags; i++) {
-                sprintf (temp, "[%s \"%s\"]%s",
-                         TagList[i].tag, TagList[i].value, newline);
-                tb->PrintString (temp);
+                printTag (tb, TagList[i].tag, TagList[i].value, newline);
             }
         }
         // Finally, write the FEN tag if necessary:
@@ -3805,14 +3824,11 @@ Game::WritePGNGraphToLatex(TextBuffer * tb)
         const uint arrcnt = (!NumHalfMoves)? 1 : NumHalfMoves;
 #ifdef _MSC_VER /* no support for C99 VLAs */
         double * scores = (double *) _alloca(arrcnt * sizeof(double));
-        char   * events = (char   *) _alloca(arrcnt * sizeof(char));
 #else
         double scores[arrcnt];
-        char   events[arrcnt];
 #endif
         for (uint i = 0; i < arrcnt; i++) {
                 scores[i] = 0;
-                events[i] = ' ';
         }
 
         double maxScore = 0;
@@ -3862,9 +3878,6 @@ Game::WritePGNGraphToLatex(TextBuffer * tb)
                     // get maxes later because of new compressions on y scales
                     // maxScore = (scores[x] > maxScore) ? scores[x] : maxScore;
                     // minScore = (scores[x] < minScore) ? scores[x] : minScore;
-                }
-                if (strstr(m->comment, "BLUNDER") != NULL) {
-                        events[x] = 'B';
                 }
             }
             MoveForward();
@@ -3931,28 +3944,20 @@ Game::WritePGNGraphToLatex(TextBuffer * tb)
         }
         */
 
-        int maxY = 5;
-        int minY = -5;
-        // int minX = 1;
-
         double yscale=0.014;
 
         if (maxScore > 10) {
-           maxY = 15;
            yscale+=0.008;
         } else {
            if (maxScore > 3) {
-              maxY = 10;
               yscale+=0.004;
            }
         }
 
         if (minScore < -10) {
-           minY = -15;
            yscale+=0.008;
         } else {
            if (minScore < -3) {
-              minY = -10;
               yscale+=0.004;
            }
         }

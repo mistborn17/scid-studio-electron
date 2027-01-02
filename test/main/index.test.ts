@@ -36,7 +36,7 @@ async function boot(opts: { platform?: string; argv?: string[]; rendererUrl?: st
   env = makeElectron()
   engines = []
   scid = {
-    version: '4.27', error: '',
+    version: '5.0', error: '',
     start: vi.fn(async () => { if (opts.startError) throw new Error('core missing') }),
     bases: vi.fn(async () => []), open: vi.fn(async (p: string) => ({ slot: 2, file: p })), create: vi.fn(async () => ({ slot: 3 })),
     close: vi.fn(async () => true), list: vi.fn(), filterText: vi.fn(), game: vi.fn(), save: vi.fn(),
@@ -105,8 +105,8 @@ describe('main process', () => {
 
   it('wires the Scid core', async () => {
     const { call } = env
-    expect(await call('scid:version')).toBe('4.27')
-    expect(await call('scid:status')).toEqual({ version: '4.27', error: '' })
+    expect(await call('scid:version')).toBe('5.0')
+    expect(await call('scid:status')).toEqual({ version: '5.0', error: '' })
     await call('scid:bases'); await call('scid:create', '/n'); await call('scid:list', 1, '', 1, 5); await call('scid:filterText', 1, 'x')
     await call('scid:game', 1, 2); await call('scid:save', 1, 0, 'pgn'); await call('scid:importFile', 1, '/p.pgn'); await call('scid:importText', 1, 'pgn')
     await call('scid:tree', 1, '', ['e2e4'])

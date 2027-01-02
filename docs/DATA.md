@@ -4,7 +4,7 @@ Scid Studio keeps your games in the database files you open, and everything else
 
 ## Your games
 
-Your games live in your own Scid databases (`.si4`, with its `.sn4` and `.sg4` files beside it) and PGN files, wherever you keep them. Scid Studio reads and writes them in place, in the same format as Scid vs. Mac, so both apps can open the same files.
+Your games live in your own Scid databases (`.si4`, with its `.sn4` and `.sg4` files beside it) and PGN files, wherever you keep them. Scid Studio reads and writes them in place, in the same format as Scid vs. Mac, so both apps can open the same files. That holds for Scid vs. PC 4.x and 5.0, which use the same format.
 
 - A **PGN file** opens as a database in memory. Changes to it stay in memory until you export the games, or save a game to a `.si4` database.
 - The **Clipbase** is a database in memory only. It empties when you quit.

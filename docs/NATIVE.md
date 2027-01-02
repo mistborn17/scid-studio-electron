@@ -27,7 +27,7 @@ There are three hops and three languages of "process":
 
 ## 1. The C++ side: `native/scidcore.cpp`
 
-`native/scid/` is Scid vs. PC 4.27's own C++ (index, name base, game file, filters, positions, PGN parser, opening book), left as it is. `native/scidcore.cpp` is the only file written for this app. It replaces Scid's `tkscid.cpp`, the Tcl glue, with Node-API glue for the operations the app needs.
+`native/scid/` is Scid vs. PC 5.0's own C++ (index, name base, game file, filters, positions, PGN parser, opening book), left as it is. `native/scidcore.cpp` is the only file written for this app. It replaces Scid's `tkscid.cpp`, the Tcl glue, with Node-API glue for the operations the app needs.
 
 **State.** The C++ keeps the open databases in a map from a slot number to a `Base` (index, name base, game file, filter, sort order and a cache of tree results). JavaScript only ever holds the slot number. The ECO book is a single global `PBook`.
 

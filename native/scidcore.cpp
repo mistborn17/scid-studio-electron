@@ -48,7 +48,7 @@ namespace {
 std::mutex scidMutex;
 PBook * ecoBook = nullptr;
 
-const char * kVersion = "4.27";
+const char * kVersion = SCID_VERSION_STRING;  // from common.h
 
 // ---------------------------------------------------------------- helpers
 

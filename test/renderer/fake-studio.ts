@@ -14,8 +14,8 @@ export function makeStudio() {
   const studio = {
     platform: 'darwin',
     scid: {
-      version: vi.fn(async () => '4.27'),
-      status: vi.fn(async () => ({ version: '4.27', error: '' })),
+      version: vi.fn(async () => '5.0'),
+      status: vi.fn(async () => ({ version: '5.0', error: '' })),
       bases: vi.fn(async () => [] as any[]),
       open: vi.fn(async (p: string) => ({ slot: 2, name: 'db', file: p, numGames: 3, filterCount: 3, readOnly: false, clipbase: false })),
       create: vi.fn(async (p: string) => ({ slot: 3, name: 'new', file: p, numGames: 0, filterCount: 0, readOnly: false, clipbase: false })),

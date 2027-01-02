@@ -16,7 +16,7 @@ describe('App', () => {
   it('starts on the welcome page and shows the core version', async () => {
     await S.settings.set({ recentBases: ['/d/Recent.si4'] })
     render(<App />)
-    await waitFor(() => expect(screen.getByText('Scid 4.27')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Scid 5.0')).toBeTruthy())
     expect(screen.getByText('Scid Studio')).toBeTruthy()
     expect(document.title).toBe('Welcome — Scid Studio')
     fireEvent.click(screen.getAllByText('Recent', { selector: 'a' }).at(-1)!)

@@ -34,7 +34,7 @@ static uint stdStartPawnHash = 0;
 
 Position::Position(const Position& p)
 {
-    memcpy (this, &p, sizeof(Position));
+    *this = p;
 }
 
 inline void
@@ -667,7 +667,7 @@ Position::StdStart (void)
             startPositionTemplate = new Position();
             startPositionTemplate->StdStart();
         }
-        memcpy (this, startPositionTemplate, sizeof(Position));
+            *this = *startPositionTemplate;
 	}
     return;
 }
@@ -819,7 +819,7 @@ Position::GenerateMoves (MoveList * mlist, pieceT pieceType,
 
 	if (LegalMoves.Size() > 0 && pieceType == EMPTY && genType == GEN_ALL_MOVES) {
 		if(mlist != NULL)
-			memcpy (mlist, &LegalMoves, sizeof(MoveList));
+		  *mlist = LegalMoves;
 		return;
 	}
 
@@ -902,7 +902,7 @@ Position::GenerateMoves (MoveList * mlist, pieceT pieceType,
     }
 
 	if (pieceType == EMPTY && genType == GEN_ALL_MOVES && mlist != NULL)
-		memcpy (&LegalMoves, mlist, sizeof(MoveList));
+	  LegalMoves = *mlist;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3212,7 +3212,7 @@ Position::Compare (Position * p)
 void
 Position::CopyFrom (Position * src)
 {
-  memcpy (this, src, sizeof(Position));
+  *this = *src;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~

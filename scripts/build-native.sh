@@ -28,11 +28,13 @@ fi
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 cd "$SRC"
 SOURCES=(scidcore.cpp scid/*.cpp scid/universalchardet/*.cpp)
+# A changed header can change the layout of a class, so it rebuilds everything.
+NEWEST_H="$(ls -t scid/*.h scid/universalchardet/*.h | head -1)"
 echo "Compiling ${#SOURCES[@]} files with $CXX"
 pids=()
 for f in "${SOURCES[@]}"; do
   o="$OBJ/$(echo "$f" | tr / _).o"
-  if [ -f "$o" ] && [ "$o" -nt "$f" ]; then continue; fi
+  if [ -f "$o" ] && [ "$o" -nt "$f" ] && [ "$o" -nt "$NEWEST_H" ]; then continue; fi
   std=-std=c++11; [ "$f" = scidcore.cpp ] && std=-std=c++17
   "$CXX" "${FLAGS[@]}" "$std" -c "$f" -o "$o" &
   pids+=($!)

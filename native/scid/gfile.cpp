@@ -30,7 +30,7 @@ inline void
 clearBlockData (gfBlockT * blk)
 {
     blk->length = 0;
-    register byte * b = blk->data;
+    byte * b = blk->data;
     memset( b, 0, GF_BLOCKSIZE );
 //     for (register uint i = GF_BLOCKSIZE; i > 0; i--, b++) { *b = 0; } 
 }
@@ -53,6 +53,7 @@ GFile::Init ()
     Cache[0]->dirty = 0;
     Cache[0]->length = 0;
     CurrentBlock = Cache[0];    
+    LastReadBlock = -1;
     FileMode = FMODE_None;
 }
 
@@ -62,6 +63,22 @@ uint
 GFile::GetFileSize() {
     if (NumBlocks == 0) { return 0; }
     return (NumBlocks - 1) * GF_BLOCKSIZE  + LastBlockSize;
+}
+
+
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// GFile::~GFile(): closes the file WITHOUT flushing it (call Close()
+//      first to write a dirty block) and frees the block cache.
+GFile::~GFile ()
+{
+    if (Handle != NULL) {
+        Handle->Close ();
+        delete Handle;
+    }
+    for (uint i=0; i < CacheSize; i++) {
+        delete Cache[i];
+    }
+    delete[] Cache;
 }
 
 
@@ -142,13 +159,6 @@ GFile::Open (const char * filename, fileModeT fmode, const char * suffix)
         Handle = NULL;
         return ERROR_FileOpen;
     }
-
-    // Set the buffer size for buffered I/O on this file to be
-    // GF_BLOCKSIZE for efficiency.
-    // This seems to make tree or position searches on large databases
-    // a little faster (maybe up to 10%) from my observations.
-
-    Handle->SetBufferSize (GF_BLOCKSIZE);
 
     CurrentBlock->blockNum = -1;
     Offset = 0;
@@ -246,11 +256,26 @@ errorT
   if (endBlockNum != blockNum  ||  (uint)blockNum >= NumBlocks) {
     return ERROR_CorruptData;
   }
+  if (CurrentBlock->blockNum != blockNum  &&  blockNum != LastReadBlock + 1) {
+    // Not reading in file order (eg a sorted base), so the rest of
+    // the block is probably not needed: read just this game.
+    if (CurrentBlock->dirty) { Flush (CurrentBlock); }
+    if (Handle->Seek (offset) != OK) { return ERROR_FileSeek; }
+    if (Handle->ReadNBytes ((char *)CurrentBlock->data, length) != OK) {
+      return ERROR_FileRead;
+    }
+    Offset = offset + length;
+    CurrentBlock->blockNum = -1;
+    LastReadBlock = blockNum;
+    bb->ProvideExternal (CurrentBlock->data, length);
+    return OK;
+  }
   if (CurrentBlock->blockNum != blockNum) {
     if (Fetch (CurrentBlock, blockNum) != OK) {
       return ERROR_FileRead;
     }
   }
+  LastReadBlock = blockNum;
   bb->ProvideExternal (&(CurrentBlock->data[offset % GF_BLOCKSIZE]),
                          length);
   return OK;

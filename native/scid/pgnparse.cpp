@@ -336,16 +336,15 @@ PgnParser::ExtractPgnTag (const char * buffer, Game * game)
     while (*buffer != '"'  &&  *buffer != 0) { buffer++; }
     if (*buffer != '"') { return ERROR_PGNTag; }
     buffer++;
-    // Find the end of the tag value: it is the last double-quote (")
-    // on this line.
+    // Find the end of the tag value: it is the first double-quote (")
+    // that is not escaped. The PGN standard writes \" and \\ inside tag values.
     length = 0;
-    uint lastQuoteIndex = 0;
     bool seenEndQuote = false;
     while (*buffer != 0 && !seenEndQuote) {
         if (*buffer == '"') {
-            lastQuoteIndex = length;
             seenEndQuote = true;
         } else {
+            if (*buffer == '\\' && (buffer[1] == '"' || buffer[1] == '\\')) { buffer++; }
             if (length == maxTagLength)
                 return ERROR_PGNTag;
             value[length] = *buffer;
@@ -354,7 +353,7 @@ PgnParser::ExtractPgnTag (const char * buffer, Game * game)
         buffer++;
     }
     if (! seenEndQuote) { return ERROR_PGNTag; }
-    value[lastQuoteIndex] = 0;
+    value[length] = 0;
 
     if (CharDetector)
         CharDetector->detect(value, length);
@@ -965,7 +964,7 @@ PgnParser::GetGameToken (char * buffer, uint bufSize)
 static inline char *
 firstNonBlank (char * s)
 {
-    register char *x = s;
+    char *x = s;
     while (*x) {
         if (! charIsSpace(*x))  { return x; }
         x++;
@@ -1033,6 +1032,26 @@ PgnParser::GetNextToken (char * buffer, uint bufSize)
     return GetGameToken (buffer, bufSize);
 }
 
+
+// PgnParser::AddLineComment():
+//      A line starting with ";" is a comment until the end of the line.
+//      Store it like a {} comment, with any braces in it made into
+//      ( and ), so it can be written back as {}. Lines starting with
+//      "%" are ignored.
+//
+void
+PgnParser::AddLineComment (char * buffer, Game * game)
+{
+    char * s = firstNonBlank (buffer);
+    if (*s != ';') { return; }
+    s = firstNonBlank (s + 1);
+    strTrimRight (s);
+    if (*s == 0) { return; }
+    strConvertBraces (s);
+    if (CharDetector)
+        CharDetector->detect (s, strLength (s));
+    game->AppendMoveComment (s);
+}
 
 errorT
 PgnParser::ParseMoves (Game * game)
@@ -1162,7 +1181,8 @@ PgnParser::ParseMoves (Game * game, char * buffer, uint bufSize)
             break;
 
         case TOKEN_LineComment:
-            break;  // Line comments inside a game are just ignored.
+            AddLineComment (buffer, game);
+            break;
 
         case TOKEN_CommentEnd:
             if (commentErrorCount < maxCommentErrorsPerGame) {
@@ -1255,6 +1275,10 @@ PgnParser::ParseGame (Game * game)
             if (pgnRes != OK && pgnRes != ERROR_PGNTagNull && pgnRes != ERROR_InvalidFEN ) {
                 LogError ("Error reading tag: ", buffer);
             }
+
+        } else if (token == TOKEN_LineComment  &&  ParseMode == PARSE_Header) {
+            // A ";" comment between the tags and the moves:
+            AddLineComment (buffer, game);
 
         } else if (token == TOKEN_LineComment) {
             // Add the line to the pre-game text if necessary:

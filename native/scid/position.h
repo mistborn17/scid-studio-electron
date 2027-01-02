@@ -45,7 +45,8 @@ const uint
     FEN_COMPACT = 0,
     FEN_BOARD = 1,
     FEN_CASTLING_EP = 2,
-    FEN_ALL_FIELDS = 3;
+    FEN_ALL_FIELDS = 3,
+    FEN_MAX_LEN = 100; // https://chess.stackexchange.com/questions/30004/longest-possible-fen
 
 
 // Flags that Position::GenerateMoves() recognises:
@@ -79,7 +80,7 @@ private:
 
     pieceT          Board[66];      // the actual board + a color square
                                     // and a NULL square.
-    uint            Count[2];       // count of pieces & pawns each
+    uint            Count[3];       // count of pieces & pawns each
     byte            Material[16];   // count of each type of piece
     byte            ListPos[64];    // ListPos stores the position in
                                         // List[][] for the piece on

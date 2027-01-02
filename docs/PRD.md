@@ -164,6 +164,7 @@ Checked against Scid vs. Mac's own windows and menus in December 2026. Roughly i
 | Bring over Scid vs. Mac | Engines, databases, opening books and player names from `~/.scidvspc`, on first run or from Settings | Done |
 | Flip any board | A ⇅ button on every board and ⌘F everywhere, including the trainers, without changing which side you play | Done |
 | Commands in the search bar | The search bar finds commands as well as games; > lists only commands | Done |
+| Scid vs. PC 5.0 | The Scid core updated to 5.0's C++: 5.0 databases open and save, with 5.0's faster reading and compacting and its fixes | Done |
 | Docs | A user guide, where data is kept, the architecture, the C++ and Node link, testing and releasing ([docs/README.md](README.md)) | Done |
 
 ## Screenshots
@@ -181,7 +182,7 @@ The app as it stands, taken from the running build.
 ## 7. Architecture
 
 - **Electron main process**: windows, menus, settings, file dialogs, UCI engines, Polyglot book lookups, Lichess requests.
-- **Scid core**: Scid vs. PC 4.27's C++ (index, namebase, game file, PGN parser, tree search) compiled into a Node native module. Heavy calls run on background threads so the window never blocks. No Tcl or Tk.
+- **Scid core**: Scid vs. PC 5.0's C++ (index, namebase, game file, PGN parser, tree search) compiled into a Node native module. Heavy calls run on background threads so the window never blocks. No Tcl or Tk.
 - **Renderer**: React 19 and TypeScript, chessground for the board, chessops for rules and PGN, a virtualized list for games.
 - **Packaging**: electron-builder (dmg and zip for macOS, AppImage for Linux, NSIS for Windows).
 - **License**: GPL-3.0-or-later, matching Scid and chessground.
